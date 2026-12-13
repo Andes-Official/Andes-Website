@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useState } from "react";
 import { useLocation, Link, useNavigate } from "react-router-dom";
-import logoIcon from "../assets/logo.jpg";
+import AndesLogo from "./AndesLogo";
 import { useAuth } from "../context/AuthContext";
 import { useOrder } from "../context/OrderContext";
 import { subscribeToWallet } from "../services/walletService";
@@ -109,11 +109,12 @@ const Navbar = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[60px] md:h-[72px] flex items-center justify-between gap-4">
           {/* Logo */}
           <Link to="/" onClick={() => handleNavClick("/")} className="flex items-center gap-2.5 shrink-0 group">
-            <img
-              src={logoIcon}
+            <AndesLogo
+              withWhiteBg
+              interactive
               alt="Andes Laundry"
-              className={`h-8 w-8 rounded-lg object-contain bg-white p-0.5 transition-all ${
-                isHeroOverlay ? "ring-1 ring-white/30" : "border border-slate-200"
+              className={`h-8 w-8 rounded-lg p-1 transition-all ${
+                isHeroOverlay ? "ring-1 ring-white/30 shadow-sm" : "border border-slate-200"
               }`}
             />
             <span
