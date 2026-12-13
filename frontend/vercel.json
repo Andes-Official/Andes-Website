@@ -53,7 +53,7 @@
       "handle": "filesystem"
     },
     {
-      "src": "^/(about|how-it-works|andes-assured|other|privacypolicy|download|services|contact|cococalculator|signup|login|order|order-confirmation|dashboard(/.*)?|team(/.*)?)$",
+      "src": "^/(about|how-it-works|andes-assured|other|privacypolicy|download|services|contact|cococalculator|signup|login|order|order-confirmation|qr(/.*)?|go|dashboard(/.*)?|team(/.*)?)$",
       "dest": "/index.html"
     },
     {

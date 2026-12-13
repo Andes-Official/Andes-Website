@@ -19,6 +19,7 @@ import Working from "./pages/Working";
 import AndesAssured from "./pages/AndesAssured";
 import AboutPage from "./pages/AboutPage";
 import ContactUs from "./pages/ContactUs";
+import SmartQrRedirect from "./pages/SmartQrRedirect";
 
 // Secondary, legal, checkout & logged-in dashboard pages stay code-split
 const TermsAndConditions = lazy(() => import("./pages/TermsAndConditions"));
@@ -97,6 +98,16 @@ function App() {
         {toastPortal}
         <AiChatWidget />
       </>
+    );
+  }
+
+  if (location.pathname === '/qr' || location.pathname.startsWith('/qr/') || location.pathname === '/go') {
+    return (
+      <Routes>
+        <Route path="/qr" element={<SmartQrRedirect />} />
+        <Route path="/qr/:campaign" element={<SmartQrRedirect />} />
+        <Route path="/go" element={<SmartQrRedirect />} />
+      </Routes>
     );
   }
 
