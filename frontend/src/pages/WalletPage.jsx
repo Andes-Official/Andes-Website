@@ -7,11 +7,9 @@ import {
   subscribeToWallet,
   subscribeToWalletTransactions,
   creditWalletTopUp,
+  creditWalletTopUpZoho,
 } from '../services/walletService';
-import {
-  initiatePhonePeWebUtilityPayment,
-  isPhonePeWebEnabled,
-} from '../services/paymentService';
+import { payWithZoho, refundZohoPayment } from '../services/zohoPaymentService';
 import {
   FaWallet,
   FaArrowDown,
@@ -44,8 +42,6 @@ const WalletPage = () => {
   const [txLoading, setTxLoading] = useState(true);
   const [topUpAmount, setTopUpAmount] = useState('500');
   const [toppingUp, setToppingUp] = useState(false);
-
-  const phonePeWebEnabled = isPhonePeWebEnabled();
 
   useEffect(() => {
     if (!currentUser?.uid) return;
@@ -103,20 +99,40 @@ const WalletPage = () => {
     }
 
     setToppingUp(true);
+    let zohoPayment = null;
     try {
-      const res = await initiatePhonePeWebUtilityPayment({
-        user: currentUser,
+      zohoPayment = await payWithZoho({
         amount: numeric,
-        prefix: 'WALLET',
-        returnPath: '/dashboard/wallet',
+        description: 'Andes Wallet top-up',
+        name: currentUser?.name || currentUser?.fullName || '',
+        email: currentUser?.email || '',
+        phone: currentUser?.mobile || currentUser?.phoneNumber || '',
       });
-      if (res.redirectUrl) {
-        window.location.href = res.redirectUrl;
-        return;
+      const res = await creditWalletTopUpZoho({
+        paymentId: zohoPayment.payment_id,
+        sessionId: zohoPayment.payments_session_id,
+        signature: zohoPayment.signature,
+      });
+      if (res?.status === 'COMPLETED') {
+        toast.success(`₹${numeric} added to your Andes Wallet!`);
+      } else {
+        toast.info('Payment received. Your wallet will update shortly.');
       }
-      toast.info(res.message);
     } catch (err) {
-      toast.error(err?.message || 'Could not initiate wallet top-up.');
+      if (zohoPayment?.payment_id) {
+        const refunded = await refundZohoPayment({
+          paymentId: zohoPayment.payment_id,
+          sessionId: zohoPayment.payments_session_id,
+          signature: zohoPayment.signature,
+        }).catch(() => null);
+        toast.error(
+          refunded
+            ? `${err?.message || 'Could not credit wallet.'} Your Zoho payment was refunded.`
+            : err?.message || 'Could not credit wallet top-up. Please contact support.'
+        );
+      } else {
+        toast.error(err?.message || 'Could not complete wallet top-up.');
+      }
     } finally {
       setToppingUp(false);
     }
@@ -230,14 +246,12 @@ const WalletPage = () => {
               </button>
             </div>
 
-            {!phonePeWebEnabled && (
-              <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569]">
-                <FaInfoCircle className="text-brand mt-0.5 shrink-0" />
-                <span>
-                  Online PhonePe Web top-up activates automatically once the web merchant callback URL is enabled. Existing wallet credits are immediately spendable at web checkout!
-                </span>
-              </div>
-            )}
+            <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569]">
+              <FaInfoCircle className="text-brand mt-0.5 shrink-0" />
+              <span>
+                Secured via Zoho Payments (UPI, cards, net banking, and wallets). Wallet balance syncs instantly with the Andes mobile app.
+              </span>
+            </div>
           </form>
         </section>
       </div>

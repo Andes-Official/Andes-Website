@@ -11,15 +11,13 @@ import {
   isRenewalSuggested,
   validateSubscriptionCoupon,
   activateSubscriptionViaServer,
+  activateSubscriptionViaZoho,
   PIECE_KEYS,
   PIECE_LABELS,
 } from '../services/subscriptionService';
 import StudentVerificationModal from '../components/StudentVerificationModal';
 import { DEFAULT_APP_CONFIG, fetchAppConfig } from '../services/appConfigService';
-import {
-  initiatePhonePeWebUtilityPayment,
-  isPhonePeWebEnabled,
-} from '../services/paymentService';
+import { payWithZoho, refundZohoPayment } from '../services/zohoPaymentService';
 import {
   FaCrown,
   FaCheckCircle,
@@ -49,7 +47,6 @@ const SubscriptionsPage = () => {
   const [liveStatus, setLiveStatus] = useState(null);
   const [offerData, setOfferData] = useState(null);
   const [studentModalOpen, setStudentModalOpen] = useState(false);
-  const phonePeWebEnabled = isPhonePeWebEnabled();
   const activeSub = useMemo(
     () => getActiveSubscriptionSummary(currentUser, liveStatus),
     [currentUser, liveStatus]
@@ -202,25 +199,45 @@ const SubscriptionsPage = () => {
       return;
     }
     setPurchasing(true);
+    let zohoPayment = null;
     try {
-      const res = await initiatePhonePeWebUtilityPayment({
-        user: currentUser,
+      zohoPayment = await payWithZoho({
         amount: effectivePrice,
-        prefix: 'SUB',
-        returnPath: '/dashboard/subscriptions',
-        metadata: {
-          planId: selectedPlan.id,
-          ...(couponState.applied ? { couponCode: couponState.applied.code } : {}),
-        },
+        description: `Andes ${selectedPlan.label}`,
+        name: currentUser?.name || currentUser?.fullName || '',
+        email: currentUser?.email || '',
+        phone: currentUser?.mobile || currentUser?.phoneNumber || '',
       });
 
-      if (res.redirectUrl) {
-        window.location.href = res.redirectUrl;
-        return;
+      const res = await activateSubscriptionViaZoho({
+        paymentId: zohoPayment.payment_id,
+        sessionId: zohoPayment.payments_session_id,
+        signature: zohoPayment.signature,
+        planId: selectedPlan.id,
+        couponCode: couponState.applied?.code || '',
+      });
+
+      if (res?.active) {
+        toast.success(`Your ${selectedPlan.label} is now active!`);
+        await refreshCurrentUser?.();
+      } else {
+        throw new Error('Plan could not be activated yet.');
       }
-      toast.info(res.message);
     } catch (err) {
-      toast.error(err?.message || 'Could not start plan checkout.');
+      if (zohoPayment?.payment_id) {
+        const refunded = await refundZohoPayment({
+          paymentId: zohoPayment.payment_id,
+          sessionId: zohoPayment.payments_session_id,
+          signature: zohoPayment.signature,
+        }).catch(() => null);
+        toast.error(
+          refunded
+            ? `${err?.message || 'Could not activate plan.'} Your Zoho payment was refunded.`
+            : err?.message || 'Could not activate plan. Please contact support.'
+        );
+      } else {
+        toast.error(err?.message || 'Could not complete plan checkout.');
+      }
     } finally {
       setPurchasing(false);
     }
@@ -719,14 +736,12 @@ const SubscriptionsPage = () => {
             </p>
           )}
 
-          {!phonePeWebEnabled && (
-            <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569]">
-              <FaInfoCircle className="text-brand mt-0.5 shrink-0" />
-              <span>
-                Web subscription checkout via PhonePe activates once merchant web callbacks are enabled. Any active plan purchased on the Andes app is automatically recognized and applied here.
-              </span>
-            </div>
-          )}
+          <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569]">
+            <FaInfoCircle className="text-brand mt-0.5 shrink-0" />
+            <span>
+              Pay securely via Zoho Payments (UPI, cards, net banking, and wallets). Active plans sync automatically across web and the Andes mobile app.
+            </span>
+          </div>
 
           <div className="flex justify-end">
             <button

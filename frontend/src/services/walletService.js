@@ -98,3 +98,12 @@ export async function creditWalletTopUp(merchantTransactionId) {
   const res = await fn({ merchantTransactionId });
   return res.data || {};
 }
+
+/**
+ * Credit a verified Zoho Payments wallet top-up via `walletTopUpZoho`.
+ */
+export async function creditWalletTopUpZoho({ paymentId, sessionId, signature }) {
+  const fn = httpsCallable(functions, 'walletTopUpZoho');
+  const res = await fn({ paymentId, sessionId, signature });
+  return res.data || {};
+}

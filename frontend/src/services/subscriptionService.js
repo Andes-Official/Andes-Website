@@ -358,6 +358,24 @@ export async function activateSubscriptionViaServer(merchantTransactionId) {
   return res.data || {};
 }
 
+export async function activateSubscriptionViaZoho({
+  paymentId,
+  sessionId,
+  signature,
+  planId,
+  couponCode = '',
+}) {
+  const fn = httpsCallable(functions, 'activateSubscriptionZoho');
+  const res = await fn({
+    paymentId,
+    sessionId,
+    signature,
+    planId,
+    ...(couponCode ? { couponCode: String(couponCode).trim().toUpperCase() } : {}),
+  });
+  return res.data || {};
+}
+
 /**
  * Quick client-side check before asking the server, which makes the final call:
  * college address ending in .edu.in or .ac.in with a college name before it.
