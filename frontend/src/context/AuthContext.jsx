@@ -171,7 +171,7 @@ export const AuthProvider = ({ children }) => {
         const googleEmail = googleProvider?.email && !isSyntheticEmail(googleProvider.email) ? googleProvider.email : '';
         const appleEmail = appleProvider?.email && !isSyntheticEmail(appleProvider.email) ? appleProvider.email : '';
         const authEmail = user.email && !isSyntheticEmail(user.email) ? user.email : '';
-        const rawEmail = authEmail || googleEmail || appleEmail || directEmail || legacyData.email || '';
+        const rawEmail = googleEmail || appleEmail || authEmail || directEmail || legacyData.email || '';
         const cleanEmail = isSyntheticEmail(rawEmail) ? '' : rawEmail;
         const staff = isStaffEmail(cleanEmail);
         const displayName =

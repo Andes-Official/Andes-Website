@@ -1,5 +1,11 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { sendEmailVerification } from 'firebase/auth';
+import { initializeApp, getApps, getApp } from 'firebase/app';
+import {
+  getAuth,
+  signInWithCustomToken,
+  sendEmailVerification,
+  signOut,
+} from 'firebase/auth';
 import {
   FaGraduationCap,
   FaEnvelope,
@@ -8,7 +14,7 @@ import {
   FaRedo,
   FaArrowLeft,
 } from 'react-icons/fa';
-import { auth } from '../firebase';
+import { auth, firebaseConfig } from '../firebase';
 import {
   looksLikeCollegeEmail,
   startStudentVerification,
@@ -128,14 +134,28 @@ const StudentVerificationModal = ({ open, initialEmail = '', onClose, onVerified
     setError('');
     setInfo('');
     try {
-      await startStudentVerification(cleaned);
-      const user = auth.currentUser;
-      if (!user) {
-        throw new Error('Please sign in again to verify your student email.');
+      const startRes = await startStudentVerification(cleaned);
+      if (startRes?.helperToken) {
+        // Send verification link via an isolated secondary Firebase Auth instance
+        // so the customer's primary session & Google/Email login are NEVER touched.
+        const helperApp = getApps().some((a) => a.name === 'andes-student-verify-helper')
+          ? getApp('andes-student-verify-helper')
+          : initializeApp(firebaseConfig, 'andes-student-verify-helper');
+        const helperAuth = getAuth(helperApp);
+        try {
+          const cred = await signInWithCustomToken(helperAuth, startRes.helperToken);
+          await sendEmailVerification(cred.user);
+        } finally {
+          await signOut(helperAuth).catch(() => {});
+        }
+      } else {
+        const user = auth.currentUser;
+        if (!user) {
+          throw new Error('Please sign in again to verify your student email.');
+        }
+        await user.reload();
+        await sendEmailVerification(auth.currentUser);
       }
-      await user.getIdToken(true);
-      await user.reload();
-      await sendEmailVerification(auth.currentUser);
       setLinkSent(true);
       setInfo('Verification link sent! Check your inbox (and Spam folder).');
       setResendIn(30);

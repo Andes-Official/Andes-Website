@@ -437,7 +437,7 @@ export function invalidateSubscriptionOfferCache() {
 
 export async function startStudentVerification(email) {
   const fn = httpsCallable(functions, 'startStudentVerification');
-  const res = await fn({ email: String(email || '').trim().toLowerCase() });
+  const res = await fn({ email: String(email || '').trim().toLowerCase(), useHelper: true });
   return res?.data || {};
 }
 
