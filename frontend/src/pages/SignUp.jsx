@@ -22,13 +22,15 @@ const SignUp = () => {
     const { sendPhoneOtp, verifyPhoneOtp, googleSignIn, appleSignIn, currentUser } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
-    const from = location.state?.from?.pathname || '/dashboard';
+    const from =
+        location.state?.from?.pathname ||
+        (typeof location.state?.from === 'string' ? location.state.from : '/dashboard');
 
     useEffect(() => {
-        if (currentUser) {
+        if (currentUser && !loading) {
             navigate(from, { replace: true });
         }
-    }, [currentUser, navigate, from]);
+    }, [currentUser, loading, navigate, from]);
 
     const handleSendOtp = async (e) => {
         e.preventDefault();
@@ -77,28 +79,38 @@ const SignUp = () => {
     };
 
     const handleGoogleSignIn = async () => {
+        if (loading) return;
         setError('');
+        setLoading(true);
         try {
             await googleSignIn();
             navigate(from, { replace: true });
         } catch (err) {
-            if (err?.code === 'auth/popup-closed-by-user') return;
-            setError(err?.message || 'Failed to sign in with Google');
+            if (err?.code !== 'auth/popup-closed-by-user') {
+                setError(err?.message || 'Failed to sign in with Google');
+            }
+        } finally {
+            setLoading(false);
         }
     };
 
     const handleAppleSignIn = async () => {
+        if (loading) return;
         setError('');
+        setLoading(true);
         try {
             await appleSignIn();
             navigate(from, { replace: true });
         } catch (err) {
-            if (err?.code === 'auth/popup-closed-by-user') return;
-            if (err?.code === 'auth/operation-not-allowed') {
-                setError('Apple Sign-In is not enabled for web yet. Please use Mobile OTP or Google.');
-            } else {
-                setError(err?.message || 'Failed to sign in with Apple');
+            if (err?.code !== 'auth/popup-closed-by-user') {
+                if (err?.code === 'auth/operation-not-allowed') {
+                    setError('Apple Sign-In is not enabled for web yet. Please use Mobile OTP or Google.');
+                } else {
+                    setError(err?.message || 'Failed to sign in with Apple');
+                }
             }
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -200,6 +212,7 @@ const SignUp = () => {
                         variant="secondary"
                         className="w-full flex items-center justify-center gap-3 py-3"
                         onClick={handleGoogleSignIn}
+                        disabled={loading}
                         type="button"
                     >
                         <FcGoogle className="text-xl" />
@@ -209,7 +222,8 @@ const SignUp = () => {
                     <button
                         type="button"
                         onClick={handleAppleSignIn}
-                        className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl bg-[#081B33] hover:bg-black text-white font-semibold text-sm transition-colors"
+                        disabled={loading}
+                        className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl bg-[#081B33] hover:bg-black text-white font-semibold text-sm transition-colors disabled:opacity-50"
                     >
                         <FaApple className="text-lg" />
                         <span>Continue with Apple</span>

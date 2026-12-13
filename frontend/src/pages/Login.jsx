@@ -124,40 +124,46 @@ const Login = () => {
     };
 
     const handleGoogleSignIn = async () => {
+        if (loading) return;
         setError('');
         setMessage('');
+        setLoading(true);
         try {
             await googleSignIn();
             navigate(from, { replace: true });
         } catch (err) {
-            if (err?.code === 'auth/popup-closed-by-user') {
-                return;
+            if (err?.code !== 'auth/popup-closed-by-user') {
+                if (err?.code === 'auth/user-disabled') {
+                    setError('This legacy account was merged. Sign in with Mobile OTP once to finish syncing Google sign-in.');
+                } else {
+                    setError(err?.message || 'Failed to sign in with Google.');
+                }
             }
-            if (err?.code === 'auth/user-disabled') {
-                setError('This legacy account was merged. Sign in with Mobile OTP once to finish syncing Google sign-in.');
-            } else {
-                setError(err?.message || 'Failed to sign in with Google.');
-            }
+        } finally {
+            setLoading(false);
         }
     };
 
     const handleAppleSignIn = async () => {
+        if (loading) return;
         setError('');
         setMessage('');
+        setLoading(true);
         try {
             await appleSignIn();
             navigate(from, { replace: true });
         } catch (err) {
-            if (err?.code === 'auth/popup-closed-by-user') {
-                return;
+            if (err?.code !== 'auth/popup-closed-by-user') {
+                if (err?.code === 'auth/operation-not-allowed') {
+                    setError('Apple Sign-In is not enabled for web yet. Please use Mobile OTP or Google.');
+                } else if (err?.code === 'auth/user-disabled') {
+                    setError('This legacy account was merged. Sign in with Mobile OTP once to finish syncing.');
+                } else {
+                    setError(err?.message || 'Failed to sign in with Apple.');
+                }
             }
-            if (err?.code === 'auth/operation-not-allowed') {
-                setError('Apple Sign-In is not enabled for web yet. Please use Mobile OTP or Google.');
-            } else if (err?.code === 'auth/user-disabled') {
-                setError('This legacy account was merged. Sign in with Mobile OTP once to finish syncing.');
-            } else {
-                setError(err?.message || 'Failed to sign in with Apple.');
-            }
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -351,6 +357,7 @@ const Login = () => {
                                     variant="secondary"
                                     className="w-full flex items-center justify-center gap-3 py-3"
                                     onClick={handleGoogleSignIn}
+                                    disabled={loading}
                                     type="button"
                                 >
                                     <FcGoogle className="text-xl" />
@@ -360,7 +367,8 @@ const Login = () => {
                                 <button
                                     type="button"
                                     onClick={handleAppleSignIn}
-                                    className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl bg-[#081B33] hover:bg-black text-white font-semibold text-sm transition-colors"
+                                    disabled={loading}
+                                    className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl bg-[#081B33] hover:bg-black text-white font-semibold text-sm transition-colors disabled:opacity-50"
                                 >
                                     <FaApple className="text-lg" />
                                     <span>Continue with Apple</span>

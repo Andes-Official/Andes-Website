@@ -3,6 +3,8 @@ import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useAuth } from '../context/AuthContext';
 import { useOrder } from '../context/OrderContext';
+import { toast } from 'react-toastify';
+import { FcGoogle } from 'react-icons/fc';
 import logoIcon from '../assets/logo.jpg';
 import ConfirmModal from './common/ConfirmModal';
 import {
@@ -19,6 +21,7 @@ import {
   FaBars,
   FaTimes,
   FaShoppingBag,
+  FaApple,
 } from 'react-icons/fa';
 
 const isHostelResident = (user) => {
@@ -30,12 +33,37 @@ const isHostelResident = (user) => {
 };
 
 const DashboardLayout = () => {
-  const { logout, currentUser } = useAuth();
+  const { logout, currentUser, linkGoogleAccount, linkAppleAccount } = useAuth();
   const { totalItems } = useOrder();
   const navigate = useNavigate();
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
+  const [dismissedLinkBanner, setDismissedLinkBanner] = useState(false);
+  const [linkingSocial, setLinkingSocial] = useState(false);
+
+  const handleQuickLink = async (provider) => {
+    if (linkingSocial) return;
+    setLinkingSocial(true);
+    try {
+      const res = provider === 'apple' ? await linkAppleAccount() : await linkGoogleAccount();
+      toast.success(
+        res?.merged
+          ? `Account synced and ${provider === 'apple' ? 'Apple' : 'Google'} linked!`
+          : `${provider === 'apple' ? 'Apple' : 'Google'} account connected!`
+      );
+    } catch (err) {
+      if (err?.code !== 'auth/popup-closed-by-user') {
+        toast.error(
+          err?.code === 'auth/operation-not-allowed'
+            ? 'Apple Sign-In is not enabled for web yet.'
+            : err?.message || 'Could not link account.'
+        );
+      }
+    } finally {
+      setLinkingSocial(false);
+    }
+  };
 
   const showHostelTab = isHostelResident(currentUser);
   const displayName = currentUser?.name || currentUser?.fullName || currentUser?.displayName || 'Customer';
@@ -237,6 +265,46 @@ const DashboardLayout = () => {
 
         {/* Page Outlet — extra bottom padding on mobile for Bottom Nav */}
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 pb-24 lg:pb-10">
+          {currentUser?.needsEmailLink && !dismissedLinkBanner && (
+            <div className="mb-6 rounded-2xl bg-white border border-[#D4E6FA] shadow-soft p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-[#081B33]">
+                  Connect your Google or Apple account
+                </p>
+                <p className="text-xs text-[#475569] mt-0.5">
+                  Add a primary email so your receipts, web login, and iPhone/Android app stay in sync.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={linkingSocial}
+                  onClick={() => handleQuickLink('google')}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F8FAFC] hover:bg-slate-100 border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] transition-colors disabled:opacity-50"
+                >
+                  <FcGoogle className="text-base" />
+                  <span>Google</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={linkingSocial}
+                  onClick={() => handleQuickLink('apple')}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#081B33] hover:bg-black text-white text-xs font-semibold transition-colors disabled:opacity-50"
+                >
+                  <FaApple className="text-sm" />
+                  <span>Apple</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDismissedLinkBanner(true)}
+                  aria-label="Dismiss"
+                  className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+                >
+                  <FaTimes size={11} />
+                </button>
+              </div>
+            </div>
+          )}
           <Outlet />
         </main>
       </div>
@@ -267,7 +335,7 @@ const DashboardLayout = () => {
       <ConfirmModal
         open={logoutModalOpen}
         title="Sign out of Andes?"
-        description="You can sign back in anytime with your mobile number or linked Google account."
+        description="You can sign back in anytime with your mobile number, Google, or Apple account."
         confirmLabel="Sign out"
         onConfirm={handleConfirmLogout}
         onCancel={() => setLogoutModalOpen(false)}

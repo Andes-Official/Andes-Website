@@ -80,8 +80,9 @@ const WalletPage = () => {
       })
       .finally(() => {
         if (active) {
-          searchParams.delete('merchantTransactionId');
-          setSearchParams(searchParams, { replace: true });
+          const next = new URLSearchParams(searchParams);
+          next.delete('merchantTransactionId');
+          setSearchParams(next, { replace: true });
         }
       });
 

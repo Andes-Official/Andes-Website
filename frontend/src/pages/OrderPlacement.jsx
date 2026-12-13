@@ -437,18 +437,12 @@ const OrderPlacement = () => {
       });
     } catch (error) {
       console.error('Order placement failed:', error);
-      if (!zohoPayment && error?.payment_id && error?.signature) {
-        zohoPayment = {
-          payment_id: error.payment_id,
-          payments_session_id: error.payments_session_id,
-          signature: error.signature,
-        };
-      }
       // Roll back wallet spend if order creation failed
       if (walletDebitId) {
         await reverseWalletSpend(walletDebitId).catch(() => {});
       }
-      if (zohoPayment?.payment_id) {
+      // Only auto-refund via Zoho when payment was already verified as paid
+      if (zohoPayment?.payment_id && zohoPayment?.verified) {
         const refunded = await refundZohoPayment({
           paymentId: zohoPayment.payment_id,
           sessionId: zohoPayment.payments_session_id,

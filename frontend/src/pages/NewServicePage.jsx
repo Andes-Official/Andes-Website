@@ -363,7 +363,15 @@ const NewServicePage = () => {
             <ServiceModeToggle
               activeMode={activeMode}
               cartMode={cartMode}
-              onSwitch={setServiceMode}
+              instantEnabled={appConfig.instantEnabled !== false}
+              instantPausedMessage={appConfig.instantPausedMessage}
+              onSwitch={(mode) => {
+                if (mode === 'instant' && appConfig.instantEnabled === false) {
+                  toast.info(appConfig.instantPausedMessage || 'Andes Instant is currently paused.');
+                  return;
+                }
+                setServiceMode(mode);
+              }}
             />
           </div>
         </div>
@@ -776,8 +784,15 @@ const NewServicePage = () => {
   );
 };
 
-const ServiceModeToggle = ({ activeMode, cartMode, onSwitch }) => {
+const ServiceModeToggle = ({
+  activeMode,
+  cartMode,
+  instantEnabled = true,
+  instantPausedMessage = '',
+  onSwitch,
+}) => {
   const isLocked = Boolean(cartMode);
+  const instantDisabled = !instantEnabled || (isLocked && cartMode !== 'instant');
 
   return (
     <div className="inline-flex flex-col items-start lg:items-end gap-1.5">
@@ -801,15 +816,16 @@ const ServiceModeToggle = ({ activeMode, cartMode, onSwitch }) => {
           id="toggle-instant-service"
           type="button"
           onClick={() => onSwitch('instant')}
-          disabled={isLocked && cartMode !== 'instant'}
+          disabled={instantDisabled}
+          title={!instantEnabled ? instantPausedMessage : undefined}
           className={`flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all ${
             activeMode === 'instant'
               ? 'bg-[#0A6FD8] text-white shadow-xs'
               : 'text-[#526071] hover:text-[#081B33]'
-          } ${isLocked && cartMode !== 'instant' ? 'opacity-45 cursor-not-allowed' : ''}`}
+          } ${instantDisabled ? 'opacity-45 cursor-not-allowed' : ''}`}
         >
           <FaBolt size={11} className={activeMode === 'instant' ? 'text-amber-300' : ''} />
-          <span>Instant · 4h</span>
+          <span>{instantEnabled ? 'Instant · 4h' : 'Instant · Paused'}</span>
         </button>
       </div>
       {isLocked && (

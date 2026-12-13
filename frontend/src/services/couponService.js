@@ -106,6 +106,7 @@ export async function fetchAvailableCoupons(uid) {
       );
       snap.docs.forEach((d) => {
         const data = d.data() || {};
+        if (!isCouponCurrentlyActive(data)) return;
         const code = String(data.couponCode || data.code || '').trim().toUpperCase();
         if (!code) return;
         const existing = byCode.get(code) || {};
@@ -153,7 +154,7 @@ export async function validateAndComputeCoupon({ code, uid, itemTotal, couponsLi
         };
       }
     } catch {
-      // non-fatal
+      return { valid: false, error: 'Could not verify coupon eligibility. Please try again.' };
     }
   }
 
@@ -189,7 +190,7 @@ export async function validateAndComputeCoupon({ code, uid, itemTotal, couponsLi
         }
       }
     } catch {
-      // non-fatal
+      return { valid: false, error: 'Could not verify coupon usage limit. Please try again.' };
     }
   }
 

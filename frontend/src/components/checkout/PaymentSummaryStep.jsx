@@ -536,7 +536,20 @@ const PaymentSummaryStep = ({
         </div>
       </section>
 
-      {/* 6. PAYMENT METHOD (UPI-Only Pay on Delivery — No Cash Policy) */}
+      {/* 6. PAYMENT METHOD (skipped cleanly when payable is ₹0) */}
+      {finalTotal <= 0 ? (
+        <section className="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+            <FaCheck size={15} />
+          </div>
+          <div>
+            <p className="text-sm font-bold text-emerald-950">No payment needed (₹0 payable)</p>
+            <p className="text-xs text-emerald-800 mt-0.5">
+              Your pass, coupon, or wallet covers this order completely. Tap below to confirm pickup directly.
+            </p>
+          </div>
+        </section>
+      ) : (
       <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-5 space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <h3 className="font-display font-bold text-base text-[#0F172A]">Payment method</h3>
@@ -586,6 +599,7 @@ const PaymentSummaryStep = ({
           </button>
         </div>
       </section>
+      )}
 
       {/* Pass Savings Upsell for non-subscribers when cart matches a pass */}
       {!activeSubscription?.active && passUpsell && (
@@ -744,7 +758,9 @@ const PaymentSummaryStep = ({
           >
             {loading
               ? 'Placing order...'
-              : paymentMethod === 'zoho' && finalTotal > 0
+              : finalTotal <= 0
+              ? 'Confirm order (₹0)'
+              : paymentMethod === 'zoho'
               ? `Pay ₹${finalTotal.toFixed(0)} online`
               : 'Place order'}
           </button>

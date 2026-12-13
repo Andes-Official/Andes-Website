@@ -15,6 +15,7 @@ import {
 } from '../services/orderService';
 import { checkPhonePePaymentStatus } from '../services/paymentService';
 import { fetchAppConfig } from '../services/appConfigService';
+import { getActiveSubscriptionSummary } from '../services/subscriptionService';
 import ConfirmModal from '../components/common/ConfirmModal';
 import OrderHelpModal from '../components/OrderHelpModal';
 import {
@@ -246,7 +247,8 @@ const MyOrders = () => {
 
   // Order help (Shreya AI) modal state
   const [helpOrder, setHelpOrder] = useState(null);
-  const [aiChatEnabled, setAiChatEnabled] = useState(true);
+  const [aiChatEnabled, setAiChatEnabled] = useState(false);
+  const activeSub = useMemo(() => getActiveSubscriptionSummary(currentUser), [currentUser]);
 
   useEffect(() => {
     fetchAppConfig()
@@ -505,7 +507,7 @@ const MyOrders = () => {
                             key={k}
                             className="text-xs font-medium text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-1 rounded-lg"
                           >
-                            {k.replace(/_(regular|instant|premium)$/i, '')} × {qty}
+                            {k.replace(/_(regular|instant|premium|deal)$/i, '')} × {qty}
                           </span>
                         ))
                       ) : (
@@ -794,7 +796,7 @@ const MyOrders = () => {
                         <span>-₹{subCovered.toFixed(0)}</span>
                       </div>
                     ) : (
-                      currentUser?.subscriptionActive && (
+                      activeSub.active && (
                         <div className="rounded-lg bg-slate-100 border border-slate-200 px-3 py-2 text-xs text-[#475569]">
                           <span className="font-semibold text-[#0F172A]">
                             Your plan doesn&apos;t cover this order.

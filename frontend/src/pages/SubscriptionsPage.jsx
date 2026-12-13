@@ -130,8 +130,9 @@ const SubscriptionsPage = () => {
       })
       .finally(() => {
         if (alive) {
-          searchParams.delete('merchantTransactionId');
-          setSearchParams(searchParams, { replace: true });
+          const next = new URLSearchParams(searchParams);
+          next.delete('merchantTransactionId');
+          setSearchParams(next, { replace: true });
         }
       });
 
@@ -193,9 +194,13 @@ const SubscriptionsPage = () => {
   };
 
   const handleSubscribe = async () => {
-    if (!selectedPlan || !currentUser) return;
+    if (purchasing || !selectedPlan || !currentUser || appConfig.subscriptionsEnabled === false) return;
     if (selectedPlan.isStudent && !studentVerification) {
       setStudentModalOpen(true);
+      return;
+    }
+    if (effectivePrice <= 0) {
+      toast.info('₹0 pass activations cannot be processed through Zoho. Please contact support to apply this coupon.');
       return;
     }
     setPurchasing(true);
