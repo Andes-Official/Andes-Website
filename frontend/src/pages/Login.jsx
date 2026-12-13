@@ -5,6 +5,7 @@ import Button from '../components/common/Button';
 import Input from '../components/common/Input';
 import { Helmet } from 'react-helmet-async';
 import { FcGoogle } from 'react-icons/fc';
+import { FaApple } from 'react-icons/fa';
 
 const Login = () => {
     const [mode, setMode] = useState('phone'); // 'phone' | 'email'
@@ -39,6 +40,7 @@ const Login = () => {
         login,
         resetPassword,
         googleSignIn,
+        appleSignIn,
         currentUser
     } = useAuth();
     const navigate = useNavigate();
@@ -135,6 +137,26 @@ const Login = () => {
                 setError('This legacy account was merged. Sign in with Mobile OTP once to finish syncing Google sign-in.');
             } else {
                 setError(err?.message || 'Failed to sign in with Google.');
+            }
+        }
+    };
+
+    const handleAppleSignIn = async () => {
+        setError('');
+        setMessage('');
+        try {
+            await appleSignIn();
+            navigate(from, { replace: true });
+        } catch (err) {
+            if (err?.code === 'auth/popup-closed-by-user') {
+                return;
+            }
+            if (err?.code === 'auth/operation-not-allowed') {
+                setError('Apple Sign-In is not enabled for web yet. Please use Mobile OTP or Google.');
+            } else if (err?.code === 'auth/user-disabled') {
+                setError('This legacy account was merged. Sign in with Mobile OTP once to finish syncing.');
+            } else {
+                setError(err?.message || 'Failed to sign in with Apple.');
             }
         }
     };
@@ -250,7 +272,7 @@ const Login = () => {
                                 mode === 'email' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
                             }`}
                         >
-                            Email / Google
+                            Email / Social
                         </button>
                     </div>
                 )}
@@ -324,7 +346,7 @@ const Login = () => {
                 ) : (
                     <>
                         {!showReset && (
-                            <div>
+                            <div className="space-y-2.5">
                                 <Button
                                     variant="secondary"
                                     className="w-full flex items-center justify-center gap-3 py-3"
@@ -334,6 +356,15 @@ const Login = () => {
                                     <FcGoogle className="text-xl" />
                                     Continue with Google
                                 </Button>
+
+                                <button
+                                    type="button"
+                                    onClick={handleAppleSignIn}
+                                    className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl bg-[#081B33] hover:bg-black text-white font-semibold text-sm transition-colors"
+                                >
+                                    <FaApple className="text-lg" />
+                                    <span>Continue with Apple</span>
+                                </button>
 
                                 <div className="relative flex items-center justify-center text-sm mt-5 mb-5">
                                     <div className="absolute inset-0 flex items-center">

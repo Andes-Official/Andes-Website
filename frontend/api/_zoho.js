@@ -85,50 +85,57 @@ export async function requireSignedInUser(req) {
 }
 
 let cachedAccess = { token: '', expiresAt: 0 };
+let inFlightAccess = null;
 
-async function accessToken() {
+async function accessToken(forceRefresh = false) {
   const cfg = zohoConfig();
   const now = Date.now();
-  if (cachedAccess.token && cachedAccess.expiresAt > now + 60_000) {
+  if (!forceRefresh && cachedAccess.token && cachedAccess.expiresAt > now + 60_000) {
     return cachedAccess.token;
   }
   if (hasRefresh(cfg)) {
-    const form = new URLSearchParams({
-      refresh_token: cfg.refreshToken,
-      client_id: cfg.clientId,
-      client_secret: cfg.clientSecret,
-      grant_type: 'refresh_token',
+    if (!forceRefresh && inFlightAccess) return inFlightAccess;
+    inFlightAccess = (async () => {
+      const form = new URLSearchParams({
+        refresh_token: cfg.refreshToken,
+        client_id: cfg.clientId,
+        client_secret: cfg.clientSecret,
+        grant_type: 'refresh_token',
+      });
+      const res = await fetch('https://accounts.zoho.in/oauth/v2/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: form,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.access_token) {
+        const err = new Error('Zoho Payments could not refresh its login.');
+        err.status = 503;
+        err.code = 'zoho_auth';
+        throw err;
+      }
+      const ttl = Number(data.expires_in) || 3600;
+      cachedAccess = {
+        token: String(data.access_token),
+        expiresAt: Date.now() + ttl * 1000,
+      };
+      return cachedAccess.token;
+    })().finally(() => {
+      inFlightAccess = null;
     });
-    const res = await fetch('https://accounts.zoho.in/oauth/v2/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: form,
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.access_token) {
-      const err = new Error('Zoho Payments could not refresh its login.');
-      err.status = 503;
-      err.code = 'zoho_auth';
-      throw err;
-    }
-    const ttl = Number(data.expires_in) || 3600;
-    cachedAccess = {
-      token: String(data.access_token),
-      expiresAt: now + ttl * 1000,
-    };
-    return cachedAccess.token;
+    return inFlightAccess;
   }
   if (cfg.oauth) return cfg.oauth;
   const missing = configError(['oauth']);
   throw missing;
 }
 
-export async function zohoRequest(path, { method = 'GET', body } = {}) {
+export async function zohoRequest(path, { method = 'GET', body } = {}, retried = false) {
   const missing = configError(['accountId', 'oauth']);
   if (missing) throw missing;
 
   const cfg = zohoConfig();
-  const token = await accessToken();
+  const token = await accessToken(retried);
   const url = new URL(`${API_ROOT}${path}`);
   url.searchParams.set('account_id', cfg.accountId);
 
@@ -140,6 +147,10 @@ export async function zohoRequest(path, { method = 'GET', body } = {}) {
     },
     body: body ? JSON.stringify(body) : undefined,
   });
+  if (res.status === 401 && !retried && hasRefresh(cfg)) {
+    cachedAccess = { token: '', expiresAt: 0 };
+    return zohoRequest(path, { method, body }, true);
+  }
   const data = await res.json().catch(() => ({}));
   const code = data.code;
   const okCode = code === undefined || code === 0 || code === '0';

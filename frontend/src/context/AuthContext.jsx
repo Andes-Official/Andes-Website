@@ -8,6 +8,7 @@ import {
     onAuthStateChanged,
     sendPasswordResetEmail,
     GoogleAuthProvider,
+    OAuthProvider,
     signInWithPopup,
     signInWithCredential,
     RecaptchaVerifier,
@@ -166,9 +167,11 @@ export const AuthProvider = ({ children }) => {
         const docData = { ...legacyData, ...directData };
         const providers = (user.providerData || []).map((p) => p.providerId);
         const googleProvider = (user.providerData || []).find((p) => p.providerId === 'google.com');
+        const appleProvider = (user.providerData || []).find((p) => p.providerId === 'apple.com');
         const googleEmail = googleProvider?.email && !isSyntheticEmail(googleProvider.email) ? googleProvider.email : '';
+        const appleEmail = appleProvider?.email && !isSyntheticEmail(appleProvider.email) ? appleProvider.email : '';
         const authEmail = user.email && !isSyntheticEmail(user.email) ? user.email : '';
-        const rawEmail = authEmail || googleEmail || directEmail || legacyData.email || '';
+        const rawEmail = authEmail || googleEmail || appleEmail || directEmail || legacyData.email || '';
         const cleanEmail = isSyntheticEmail(rawEmail) ? '' : rawEmail;
         const staff = isStaffEmail(cleanEmail);
         const displayName =
@@ -176,6 +179,7 @@ export const AuthProvider = ({ children }) => {
             legacyData.name ||
             docData.displayName ||
             googleProvider?.displayName ||
+            appleProvider?.displayName ||
             user.displayName ||
             '';
         const mobile = user.phoneNumber || directData.mobile || legacyData.mobile || docData.phone || '';
@@ -186,7 +190,7 @@ export const AuthProvider = ({ children }) => {
             user.metadata?.creationTime ||
             null;
 
-        const hasEmailProvider = Boolean(authEmail || googleEmail);
+        const hasEmailProvider = Boolean(authEmail || googleEmail || appleEmail);
 
         const hydrated = {
             ...docData,
@@ -477,6 +481,70 @@ export const AuthProvider = ({ children }) => {
         return user;
     };
 
+    // 10. Apple Sign In
+    const appleSignIn = async () => {
+        const provider = new OAuthProvider('apple.com');
+        provider.addScope('email');
+        provider.addScope('name');
+        const result = await signInWithPopup(auth, provider);
+        const user = result.user;
+        const appleProfile = (user.providerData || []).find((p) => p.providerId === 'apple.com');
+        await upsertUserProfile(user, {
+            name: user.displayName || appleProfile?.displayName || '',
+            email: user.email || appleProfile?.email || '',
+            authProvider: 'apple',
+        });
+        return user;
+    };
+
+    // 11. Link Apple ID to a signed-in Phone-only account (auto-merges on collision)
+    const linkAppleAccount = async () => {
+        if (!auth.currentUser) {
+            throw new Error('You must be signed in to link Apple.');
+        }
+        const provider = new OAuthProvider('apple.com');
+        provider.addScope('email');
+        provider.addScope('name');
+        try {
+            const result = await linkWithPopup(auth.currentUser, provider);
+            await result.user.reload();
+            const appleProvider = (result.user.providerData || []).find((p) => p.providerId === 'apple.com');
+            const appleEmail = appleProvider?.email || result.user.email || '';
+            const appleName = appleProvider?.displayName || result.user.displayName || '';
+            await upsertUserProfile(result.user, {
+                ...(appleName ? { name: appleName, fullName: appleName } : {}),
+                ...(appleEmail ? { email: appleEmail } : {}),
+            });
+            return { merged: false, user: result.user };
+        } catch (err) {
+            if (err?.code !== 'auth/credential-already-in-use') {
+                throw err;
+            }
+            const pendingCred = OAuthProvider.credentialFromError(err);
+            const helperApp = getApps().some((a) => a.name === 'andes-merge-helper')
+                ? getApp('andes-merge-helper')
+                : initializeApp(firebaseConfig, 'andes-merge-helper');
+            const helperAuth = getAuth(helperApp);
+
+            let helperRes;
+            try {
+                helperRes = pendingCred
+                    ? await signInWithCredential(helperAuth, pendingCred)
+                    : await signInWithPopup(helperAuth, provider);
+                const webIdToken = await helperRes.user.getIdToken(true);
+                await signOut(helperAuth);
+
+                const mergeFn = httpsCallable(functions, 'mergeWebAccountIntoMobile');
+                const mergeRes = await mergeFn({ webIdToken });
+                await auth.currentUser.reload();
+                await hydrateUser(auth.currentUser);
+                return { merged: true, mergeResult: mergeRes.data, user: auth.currentUser };
+            } finally {
+                await signOut(helperAuth).catch(() => {});
+            }
+        }
+    };
+
     const value = {
         currentUser,
         loading,
@@ -488,11 +556,13 @@ export const AuthProvider = ({ children }) => {
         confirmLinkPhoneOtp,
         completeMergeIntoMobile,
         linkGoogleAccount,
+        linkAppleAccount,
         signup,
         login,
         logout,
         resetPassword,
         googleSignIn,
+        appleSignIn,
     };
 
     return (

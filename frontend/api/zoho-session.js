@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import {
   configError,
   money,
@@ -30,7 +31,7 @@ export default async function handler(req, res) {
       .replace(/\s+/g, ' ')
       .trim()
       .slice(0, 120) || 'Andes laundry order';
-    const reference = `ANDES${Date.now()}`.slice(0, 50);
+    const reference = `ANDES${Date.now()}${crypto.randomBytes(2).toString('hex')}`.slice(0, 50);
     const phone = String(body.phone || '').replace(/\D/g, '').slice(-10);
     const email = String(body.email || '').trim();
     const name = String(body.name || '').trim().slice(0, 80);

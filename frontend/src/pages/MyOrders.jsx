@@ -163,6 +163,7 @@ const OrderOtpCard = ({ order }) => {
   const pickupPending = order.pickupOtpVerified !== true;
 
   useEffect(() => {
+    setPrivateOtp(null);
     if (!order?.id || (!deliveryPending && !pickupPending)) return;
     return subscribeToOrderOtp(order.id, setPrivateOtp);
   }, [order?.id, deliveryPending, pickupPending]);
@@ -341,8 +342,18 @@ const MyOrders = () => {
     if (!cancelOrder) return;
     setCancelling(true);
     try {
-      await cancelOrderViaServer(cancelOrder.id, cancelReason, cancelNote);
-      toast.success('Order cancelled. Any wallet balance used has been refunded.');
+      const res = await cancelOrderViaServer(cancelOrder.id, cancelReason, cancelNote);
+      const parts = [];
+      if (Number(res?.walletRefund || 0) > 0) parts.push(`₹${res.walletRefund} refunded to wallet`);
+      if (Number(res?.zohoRefund || 0) > 0) parts.push(`₹${res.zohoRefund} online refund initiated`);
+      if (Number(res?.phonepeRefund || 0) > 0) parts.push(`₹${res.phonepeRefund} PhonePe refund initiated`);
+      if (res?.zohoRefundNeedsReview || res?.phonepeRefundNeedsReview || res?.walletRefundNeedsReview) {
+        toast.info('Order cancelled. Your refund has been flagged for our team to process promptly.');
+      } else if (parts.length > 0) {
+        toast.success(`Order cancelled. ${parts.join(' · ')}.`);
+      } else {
+        toast.success('Order cancelled.');
+      }
       setCancelOrder(null);
       setCancelNote('');
     } catch (err) {
@@ -878,7 +889,7 @@ const MyOrders = () => {
       <ConfirmModal
         open={Boolean(cancelOrder)}
         title="Cancel this order?"
-        description="Please tell us why you're cancelling. Any Andes Wallet balance spent on this order will be refunded automatically."
+        description="Please tell us why you're cancelling. Any online payment or Andes Wallet balance used on this order will be refunded automatically."
         confirmLabel="Cancel order"
         loading={cancelling}
         onConfirm={handleConfirmCancel}

@@ -15,7 +15,10 @@ function loadZohoScript() {
     script.src = SCRIPT_SRC;
     script.async = true;
     script.onload = () => resolve();
-    script.onerror = () => reject(new Error('Could not load Zoho Payments.'));
+    script.onerror = () => {
+      script.remove();
+      reject(new Error('Could not load Zoho Payments.'));
+    };
     document.head.appendChild(script);
   });
 }

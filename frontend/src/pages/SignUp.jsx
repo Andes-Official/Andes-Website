@@ -5,6 +5,7 @@ import Button from '../components/common/Button';
 import Input from '../components/common/Input';
 import { Helmet } from 'react-helmet-async';
 import { FcGoogle } from 'react-icons/fc';
+import { FaApple } from 'react-icons/fa';
 
 const SignUp = () => {
     const [name, setName] = useState('');
@@ -18,7 +19,7 @@ const SignUp = () => {
     const [message, setMessage] = useState('');
     const [loading, setLoading] = useState(false);
 
-    const { sendPhoneOtp, verifyPhoneOtp, googleSignIn, currentUser } = useAuth();
+    const { sendPhoneOtp, verifyPhoneOtp, googleSignIn, appleSignIn, currentUser } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
     const from = location.state?.from?.pathname || '/dashboard';
@@ -80,8 +81,24 @@ const SignUp = () => {
         try {
             await googleSignIn();
             navigate(from, { replace: true });
-        } catch {
-            setError('Failed to sign in with Google');
+        } catch (err) {
+            if (err?.code === 'auth/popup-closed-by-user') return;
+            setError(err?.message || 'Failed to sign in with Google');
+        }
+    };
+
+    const handleAppleSignIn = async () => {
+        setError('');
+        try {
+            await appleSignIn();
+            navigate(from, { replace: true });
+        } catch (err) {
+            if (err?.code === 'auth/popup-closed-by-user') return;
+            if (err?.code === 'auth/operation-not-allowed') {
+                setError('Apple Sign-In is not enabled for web yet. Please use Mobile OTP or Google.');
+            } else {
+                setError(err?.message || 'Failed to sign in with Apple');
+            }
         }
     };
 
@@ -178,15 +195,26 @@ const SignUp = () => {
                     <span className="relative bg-white px-4 text-slate-500">Or</span>
                 </div>
 
-                <Button
-                    variant="secondary"
-                    className="w-full flex items-center justify-center gap-3 py-3"
-                    onClick={handleGoogleSignIn}
-                    type="button"
-                >
-                    <FcGoogle className="text-xl" />
-                    Continue with Google
-                </Button>
+                <div className="space-y-2.5">
+                    <Button
+                        variant="secondary"
+                        className="w-full flex items-center justify-center gap-3 py-3"
+                        onClick={handleGoogleSignIn}
+                        type="button"
+                    >
+                        <FcGoogle className="text-xl" />
+                        Continue with Google
+                    </Button>
+
+                    <button
+                        type="button"
+                        onClick={handleAppleSignIn}
+                        className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl bg-[#081B33] hover:bg-black text-white font-semibold text-sm transition-colors"
+                    >
+                        <FaApple className="text-lg" />
+                        <span>Continue with Apple</span>
+                    </button>
+                </div>
 
                 <div className="text-center">
                     <p className="text-sm text-slate-600">

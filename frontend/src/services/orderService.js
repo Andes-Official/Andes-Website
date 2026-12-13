@@ -106,16 +106,21 @@ export function buildCartDetailsPayload({
 
   const area = addressObj?.area || extractAreaFromText(fullAddressText) || 'Pune';
   const fallbackCoords = getCoordsForArea(area);
-  const latitude = Number.isFinite(Number(addressObj?.location?.latitude))
-    ? Number(addressObj.location.latitude)
+  const rawLat = addressObj?.location?.latitude;
+  const rawLng = addressObj?.location?.longitude;
+  const parsedLat = rawLat !== null && rawLat !== undefined && rawLat !== '' ? Number(rawLat) : NaN;
+  const parsedLng = rawLng !== null && rawLng !== undefined && rawLng !== '' ? Number(rawLng) : NaN;
+  const latitude = Number.isFinite(parsedLat) && parsedLat !== 0
+    ? parsedLat
     : fallbackCoords.latitude ?? DEFAULT_PUNE_COORDS.latitude;
-  const longitude = Number.isFinite(Number(addressObj?.location?.longitude))
-    ? Number(addressObj.location.longitude)
+  const longitude = Number.isFinite(parsedLng) && parsedLng !== 0
+    ? parsedLng
     : fallbackCoords.longitude ?? DEFAULT_PUNE_COORDS.longitude;
 
   const effectiveConvenienceFee = Number(convenienceFee || 0);
   const effectiveDeliveryFee = Number(deliveryFee || 0);
   const effectiveOtherCharges = Number(otherCharges || 0);
+  const effectiveSubDiscount = Number(subscriptionOrderFields?.subscriptionEstimate?.discount || 0);
   const effectiveCouponDiscount = Number(couponDiscount || 0);
   const effectiveWalletUsed = Number(walletAmountUsed || 0);
 
@@ -123,7 +128,7 @@ export function buildCartDetailsPayload({
     0,
     Number(
       (
-        itemSubtotal +
+        Math.max(0, itemSubtotal - effectiveSubDiscount) +
         effectiveConvenienceFee +
         effectiveDeliveryFee +
         effectiveOtherCharges -

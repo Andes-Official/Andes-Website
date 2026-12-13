@@ -8,10 +8,10 @@ import AddressList from '../components/AddressList';
 import StudentVerificationModal from '../components/StudentVerificationModal';
 import { fetchSubscriptionOffer } from '../services/subscriptionService';
 import { FcGoogle } from 'react-icons/fc';
-import { FaCheckCircle, FaEdit, FaSave, FaTimes, FaGraduationCap } from 'react-icons/fa';
+import { FaCheckCircle, FaEdit, FaSave, FaTimes, FaGraduationCap, FaApple } from 'react-icons/fa';
 
 const Profile = () => {
-  const { currentUser, linkGoogleAccount, refreshCurrentUser } = useAuth();
+  const { currentUser, linkGoogleAccount, linkAppleAccount, refreshCurrentUser } = useAuth();
 
   const displayName = currentUser?.name || currentUser?.fullName || '';
   const [editingName, setEditingName] = useState(false);
@@ -102,6 +102,30 @@ const Profile = () => {
       toast.success(msg);
     } catch (err) {
       const msg = err?.message || 'Could not link Google account.';
+      setLinkError(msg);
+      toast.error(msg);
+    } finally {
+      setLinking(false);
+    }
+  };
+
+  const handleLinkApple = async () => {
+    setLinkError('');
+    setLinkStatus('');
+    setLinking(true);
+    try {
+      const res = await linkAppleAccount();
+      const msg = res?.merged
+        ? 'Existing web account merged and Apple ID linked.'
+        : 'Apple ID linked successfully.';
+      setLinkStatus(msg);
+      toast.success(msg);
+    } catch (err) {
+      if (err?.code === 'auth/popup-closed-by-user') return;
+      const msg =
+        err?.code === 'auth/operation-not-allowed'
+          ? 'Apple Sign-In is not enabled for web yet.'
+          : err?.message || 'Could not link Apple ID.';
       setLinkError(msg);
       toast.error(msg);
     } finally {
@@ -296,23 +320,34 @@ const Profile = () => {
             )}
           </div>
 
-          {/* Unified Auth: Google Account Linking */}
+          {/* Unified Auth: Google / Apple Account Linking */}
           {currentUser?.needsEmailLink && (
             <div className="p-4 bg-brand-light/60 border border-brand/20 rounded-xl space-y-3">
               <p className="text-xs sm:text-sm text-[#0F172A]">
-                Link your Google account so you can also sign in with email and keep your web & mobile history unified.
+                Link your Google or Apple account so you can also sign in with email and keep your web &amp; mobile history unified.
               </p>
               {linkStatus && <p className="text-xs font-semibold text-emerald-700">{linkStatus}</p>}
               {linkError && <p className="text-xs font-semibold text-red-600">{linkError}</p>}
-              <button
-                type="button"
-                onClick={handleLinkGoogle}
-                disabled={linking}
-                className="btn-secondary w-full"
-              >
-                <FcGoogle className="text-lg" />
-                <span>{linking ? 'Linking...' : 'Link Google email'}</span>
-              </button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleLinkGoogle}
+                  disabled={linking}
+                  className="btn-secondary w-full"
+                >
+                  <FcGoogle className="text-lg" />
+                  <span>{linking ? 'Linking...' : 'Link Google'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLinkApple}
+                  disabled={linking}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#081B33] hover:bg-black text-white text-xs font-semibold transition-colors disabled:opacity-50"
+                >
+                  <FaApple className="text-base" />
+                  <span>{linking ? 'Linking...' : 'Link Apple'}</span>
+                </button>
+              </div>
             </div>
           )}
 
