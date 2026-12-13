@@ -45,9 +45,6 @@ export default async function handler(req, res) {
         invoice_number: reference,
         expires_in: 900,
         meta_data: [{ key: 'source', value: 'preview_web' }],
-        configurations: {
-          allowed_payment_methods: ['upi', 'card', 'net_banking', 'wallet'],
-        },
       },
     });
 
