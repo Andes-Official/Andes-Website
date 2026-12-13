@@ -109,10 +109,7 @@ export function formatSlotDateLabel(date, offsetDays = 0) {
 }
 
 export const PICKUP_TIME_WINDOWS = [
-  { id: 'morning', label: '9:00 AM - 12:00 PM', startHour: 9, endHour: 12 },
-  { id: 'afternoon', label: '12:00 PM - 3:00 PM', startHour: 12, endHour: 15 },
-  { id: 'evening', label: '3:00 PM - 6:00 PM', startHour: 15, endHour: 18 },
-  { id: 'night', label: '6:00 PM - 9:00 PM', startHour: 18, endHour: 21 },
+  { id: 'evening', label: '6:00 PM - 10:00 PM', startHour: 18, endHour: 22 },
 ];
 
 function parseSlotEndHour(label, fallback = 21) {

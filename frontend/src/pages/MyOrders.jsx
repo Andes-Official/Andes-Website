@@ -14,7 +14,9 @@ import {
   RATING_LABELS,
 } from '../services/orderService';
 import { checkPhonePePaymentStatus } from '../services/paymentService';
+import { fetchAppConfig } from '../services/appConfigService';
 import ConfirmModal from '../components/common/ConfirmModal';
+import OrderHelpModal from '../components/OrderHelpModal';
 import {
   FaBoxOpen,
   FaCheck,
@@ -240,6 +242,16 @@ const MyOrders = () => {
   const [reviewText, setReviewText] = useState('');
   const [submittingRating, setSubmittingRating] = useState(false);
   const [ratingSubmitted, setRatingSubmitted] = useState(false);
+
+  // Order help (Shreya AI) modal state
+  const [helpOrder, setHelpOrder] = useState(null);
+  const [aiChatEnabled, setAiChatEnabled] = useState(true);
+
+  useEffect(() => {
+    fetchAppConfig()
+      .then((cfg) => setAiChatEnabled(Boolean(cfg?.aiChatEnabled)))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!currentUser?.uid) {
@@ -601,14 +613,14 @@ const MyOrders = () => {
                       </a>
                     )}
 
-                    <Link
-                      to="/dashboard/complaints"
-                      state={{ orderId: order.id }}
+                    <button
+                      type="button"
+                      onClick={() => setHelpOrder(order)}
                       className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-[#475569] hover:text-[#0F172A] hover:bg-slate-100 transition-colors"
                     >
                       <FaLifeRing size={11} />
-                      <span>Need help?</span>
-                    </Link>
+                      <span>Get help</span>
+                    </button>
                   </div>
 
                   {cancellable && (
@@ -665,8 +677,16 @@ const MyOrders = () => {
 
               {/* Timeline */}
               {String(selectedOrder.status || '').toLowerCase().includes('cancel') ? (
-                <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-800">
-                  This order was cancelled.
+                <div className="flex items-start gap-3.5 p-4 rounded-xl bg-red-50 border border-red-200">
+                  <div className="w-8 h-8 rounded-full bg-red-600 text-white flex items-center justify-center shrink-0">
+                    <FaTimes size={12} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-red-900">Order Cancelled</p>
+                    <p className="text-xs text-red-700 mt-0.5">
+                      {selectedOrder.cancellationReason || 'This order was cancelled.'}
+                    </p>
+                  </div>
                 </div>
               ) : (() => {
                 const currentIdx = getStepIndex(selectedOrder.status);
@@ -679,10 +699,10 @@ const MyOrders = () => {
                       const done = !unconfirmed && idx <= currentIdx;
                       const active = unconfirmed ? isConfirmStep : idx === currentIdx;
                       const Icon = unconfirmed && isConfirmStep ? FaClock : step.icon;
-                      const label = unconfirmed && isConfirmStep ? 'Confirming order' : step.label;
+                      const label = isConfirmStep ? 'Order Confirmed' : step.label;
                       let subtext = '';
                       if (unconfirmed && isConfirmStep) {
-                        subtext = 'Waiting for Pune ops team to confirm your pickup slot';
+                        subtext = 'Order placed · Waiting for confirmation';
                       } else if (isConfirmStep && active) {
                         subtext = sched.isFutureDay
                           ? `Confirmed · Pickup scheduled for ${sched.displayPickup}`
@@ -748,9 +768,30 @@ const MyOrders = () => {
               {/* Bill & Schedule Details */}
               {(() => {
                 const sched = getPickupScheduleInfo(selectedOrder);
+                const subCovered = Number(
+                  selectedOrder.subscriptionDiscount ??
+                    selectedOrder.subscriptionEstimate?.discount ??
+                    0
+                );
+                const subActuallyApplied = subCovered > 0;
                 return (
                   <div className="bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-4 space-y-2 text-sm">
                     <p className="font-semibold text-[#0F172A] mb-1">Order details</p>
+                    {subActuallyApplied ? (
+                      <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-800 flex items-center justify-between">
+                        <span>Your subscription is applied</span>
+                        <span>-₹{subCovered.toFixed(0)}</span>
+                      </div>
+                    ) : (
+                      currentUser?.subscriptionActive && (
+                        <div className="rounded-lg bg-slate-100 border border-slate-200 px-3 py-2 text-xs text-[#475569]">
+                          <span className="font-semibold text-[#0F172A]">
+                            Your plan doesn&apos;t cover this order.
+                          </span>{' '}
+                          Regular rates apply for non-plan items, Express orders, or exhausted allowance.
+                        </div>
+                      )
+                    )}
                     <div className="flex justify-between text-xs gap-4">
                       <span className="text-[#475569]">Pickup slot</span>
                       <span className="font-medium text-[#0F172A] text-right">{sched.displayPickup}</span>
@@ -808,10 +849,30 @@ const MyOrders = () => {
                   </a>
                 </div>
               )}
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = selectedOrder;
+                    setSelectedOrderId(null);
+                    setHelpOrder(target);
+                  }}
+                  className="w-full py-2.5 px-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#EDF5FD] hover:border-[#0A6FD8]/40 text-xs font-semibold text-[#081B33] hover:text-[#0A6FD8] inline-flex items-center justify-center gap-2 transition-colors"
+                >
+                  <FaLifeRing size={12} />
+                  <span>Get help with this order</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
       )}
+
+      <OrderHelpModal
+        order={helpOrder}
+        aiChatEnabled={aiChatEnabled}
+        onClose={() => setHelpOrder(null)}
+      />
 
       {/* Cancel Order Modal (calls cancelMyOrder Cloud Function) */}
       <ConfirmModal

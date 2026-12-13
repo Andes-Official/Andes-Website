@@ -5,8 +5,10 @@ import { toast } from 'react-toastify';
 import { useAuth } from '../context/AuthContext';
 import { db } from '../firebase';
 import AddressList from '../components/AddressList';
+import StudentVerificationModal from '../components/StudentVerificationModal';
+import { fetchSubscriptionOffer } from '../services/subscriptionService';
 import { FcGoogle } from 'react-icons/fc';
-import { FaCheckCircle, FaEdit, FaSave, FaTimes } from 'react-icons/fa';
+import { FaCheckCircle, FaEdit, FaSave, FaTimes, FaGraduationCap } from 'react-icons/fa';
 
 const Profile = () => {
   const { currentUser, linkGoogleAccount, refreshCurrentUser } = useAuth();
@@ -20,9 +22,25 @@ const Profile = () => {
   const [linkError, setLinkError] = useState('');
   const [linking, setLinking] = useState(false);
 
+  const [studentVerification, setStudentVerification] = useState(null);
+  const [studentModalOpen, setStudentModalOpen] = useState(false);
+
   useEffect(() => {
     setNameInput(displayName);
   }, [displayName]);
+
+  useEffect(() => {
+    if (!currentUser?.uid) return;
+    let alive = true;
+    fetchSubscriptionOffer(currentUser.uid)
+      .then((res) => {
+        if (alive) setStudentVerification(res?.studentVerification || null);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [currentUser?.uid]);
 
   const formatDate = (date) => {
     if (!date) return 'N/A';
@@ -228,6 +246,56 @@ const Profile = () => {
             </div>
           </div>
 
+          {/* Student Verification Email */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-semibold text-[#475569] inline-flex items-center gap-1.5">
+                <FaGraduationCap className="text-[#0A6FD8]" size={12} />
+                <span>Verified student email</span>
+              </label>
+              {!studentVerification && (
+                <button
+                  type="button"
+                  onClick={() => setStudentModalOpen(true)}
+                  className="text-xs font-semibold text-brand hover:underline"
+                >
+                  Verify college email
+                </button>
+              )}
+            </div>
+            {studentVerification ? (
+              <div className="px-4 py-3 rounded-xl bg-emerald-50/60 border border-emerald-200/80 text-sm font-medium text-[#0F172A] flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-[#081B33]">
+                    {studentVerification.email}
+                  </p>
+                  <p className="text-[11px] text-emerald-800 mt-0.5">
+                    Valid until{' '}
+                    {studentVerification.expiresAt.toLocaleDateString('en-IN', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })}
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-white border border-emerald-200 px-2.5 py-0.5 rounded-full shrink-0">
+                  <FaCheckCircle size={10} /> Verified
+                </span>
+              </div>
+            ) : (
+              <div className="px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569] flex items-center justify-between gap-3">
+                <span>Not verified yet. Verify your college email (.edu.in / .ac.in) to unlock Student Plans.</span>
+                <button
+                  type="button"
+                  onClick={() => setStudentModalOpen(true)}
+                  className="px-3 py-1.5 rounded-lg bg-[#081B33] hover:bg-[#0A6FD8] text-white text-xs font-semibold transition-colors shrink-0"
+                >
+                  Verify
+                </button>
+              </div>
+            )}
+          </div>
+
           {/* Unified Auth: Google Account Linking */}
           {currentUser?.needsEmailLink && (
             <div className="p-4 bg-brand-light/60 border border-brand/20 rounded-xl space-y-3">
@@ -270,6 +338,15 @@ const Profile = () => {
         </div>
         <AddressList selectable={false} />
       </section>
+
+      <StudentVerificationModal
+        open={studentModalOpen}
+        onClose={() => setStudentModalOpen(false)}
+        onVerified={(verification) => {
+          setStudentVerification(verification);
+          toast.success('Student email verified! You can now access Student Plans.');
+        }}
+      />
     </div>
   );
 };

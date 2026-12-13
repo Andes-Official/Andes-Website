@@ -226,6 +226,11 @@ const GroupedServiceCard = ({ group, serviceMode = 'regular', onShowInfo, active
                 <span className={`tabular-nums font-bold ${active ? 'text-[#0A6FD8]' : 'text-[#081B33]'}`}>
                   ₹{variant.price}
                 </span>
+                {variant.service?.original > variant.price && (
+                  <span className="text-[10px] text-slate-400 line-through tabular-nums">
+                    ₹{variant.service.original}
+                  </span>
+                )}
                 {vQty > 0 && (
                   <span className="px-1.5 py-0.2 rounded-full bg-[#0A6FD8] text-white text-[9px] font-bold tabular-nums">
                     ×{vQty}

@@ -115,8 +115,8 @@ const CartSidebar = ({
                   ₹{item.price}/{item.unit}
                   {breakdown?.coveredQty > 0 && (
                     <span className="ml-1.5 text-[11px] font-semibold text-emerald-700">
-                      · {breakdown.coveredQty} covered
-                      {breakdown.extraQty > 0 ? `, ${breakdown.extraQty} extra` : ''}
+                      · {breakdown.coveredQty} free with plan
+                      {breakdown.extraQty > 0 ? ` + ${breakdown.extraQty} × ₹${item.price}` : ''}
                     </span>
                   )}
                 </p>

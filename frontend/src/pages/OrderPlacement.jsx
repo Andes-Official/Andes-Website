@@ -78,7 +78,7 @@ const OrderPlacement = () => {
   const [selectedWindow, setSelectedWindow] = useState(
     dateOptions[0]?.windows?.find((w) => !w.passed)?.label ||
       dateOptions[0]?.windows?.[0]?.label ||
-      '6:00 PM - 9:00 PM'
+      '6:00 PM - 10:00 PM'
   );
 
   // Wallet state
@@ -512,6 +512,7 @@ const OrderPlacement = () => {
             minOrderValue={minOrderValue}
             onNext={handleProceedToSummary}
             addToCart={addToCart}
+            planCover={planCover}
           />
         ) : (
           <PaymentSummaryStep

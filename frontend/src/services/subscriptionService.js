@@ -66,8 +66,46 @@ export function planPieceKeyFor(item, cartMode = 'regular') {
   if (planKgServiceKeyFor(item, cartMode)) return null;
   const raw = String(item?.name || item?.displayName || '').replace(/_regular$/i, '');
   const n = baseName(raw);
+  // Plans cover plain ironing only: Saree ironing is always charged (mirrors mobile/server).
+  if (/\bsarees?\b/.test(n)) return null;
   if (/\biron(ing)?\b|\bpress(ing)?\b/.test(n)) return 'iron';
   return null;
+}
+
+function formatCarriedOver(carried, kgService = 'wash_iron') {
+  if (!carried || typeof carried !== 'object') return '';
+  const parts = [];
+  const kg = Number(carried.kg || 0);
+  if (Number.isFinite(kg) && kg > 0) {
+    const label = kgService === 'wash_fold' ? 'Wash & Fold' : 'Wash & Iron';
+    parts.push(`${Number.isInteger(kg) ? kg : kg.toFixed(1)} kg ${label}`);
+  }
+  const pieces = carried.pieces && typeof carried.pieces === 'object' ? carried.pieces : {};
+  for (const k of PIECE_KEYS) {
+    const n = Math.floor(Number(pieces[k] || 0));
+    if (n > 0) parts.push(`${n} ${PIECE_LABELS[k] || k}`);
+  }
+  return parts.join(', ');
+}
+
+/**
+ * Returns true when any active bucket (kg or pieces) has reached 80%+ usage,
+ * matching `PlanStatus.renewSuggested()` on the mobile app.
+ */
+export function isRenewalSuggested(activeSub) {
+  if (!activeSub?.active) return false;
+  if (activeSub.kind !== 'piece' && activeSub.planKg > 0) {
+    if (activeSub.usedKg / activeSub.planKg >= 0.8) return true;
+  }
+  if (activeSub.kind !== 'kg' && activeSub.pieces) {
+    for (const k of PIECE_KEYS) {
+      const total = Number(activeSub.pieces[k] || 0);
+      if (total <= 0) continue;
+      const used = Number(activeSub.usedPieces?.[k] || 0);
+      if (used / total >= 0.8) return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -124,6 +162,10 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
       startDate: toDateObj(user?.subscriptionStartDate),
       expiryDate,
       couponCode: user?.subscriptionCouponCode || '',
+      carriedOver: formatCarriedOver(
+        plan.carriedOver || user?.subscriptionPlan?.carriedOver,
+        plan.kgService
+      ),
     };
   }
 
@@ -191,6 +233,7 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
     startDate: toDateObj(user.subscriptionStartDate),
     expiryDate,
     couponCode: user.subscriptionCouponCode || '',
+    carriedOver: formatCarriedOver(rawPlan?.carriedOver, rawPlan?.kgService),
   };
 }
 
@@ -236,6 +279,13 @@ function normalizePlanDoc(docSnap, isStudent = false) {
     badge: d.badge || '',
     bonusText: d.bonusText || d.bonus || '',
     highlights: Array.isArray(d.highlights) ? d.highlights.filter(Boolean).slice(0, 6) : [],
+    cardLines: Array.isArray(d.cardLines)
+      ? d.cardLines.map((s) => String(s || '').trim()).filter(Boolean)
+      : [],
+    terms: Array.isArray(d.terms)
+      ? d.terms.map((s) => String(s || '').trim()).filter(Boolean)
+      : [],
+    pickupSummary: String(d.pickupSummary || '').trim(),
     pickupCount: Number(d.pickups?.count || 0),
     pickupPer: d.pickups?.per === 'week' ? 'week' : 'month',
     maxKgPerPickup: Number(d.maxKgPerPickup || 0),
@@ -306,6 +356,91 @@ export async function activateSubscriptionViaServer(merchantTransactionId) {
   const fn = httpsCallable(functions, 'activateSubscription');
   const res = await fn({ merchantTransactionId });
   return res.data || {};
+}
+
+/**
+ * Quick client-side check before asking the server, which makes the final call:
+ * college address ending in .edu.in or .ac.in with a college name before it.
+ */
+export function looksLikeCollegeEmail(input) {
+  const e = String(input || '').trim().toLowerCase();
+  if (!/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(e)) return false;
+  const domain = e.slice(e.lastIndexOf('@') + 1);
+  return ['.edu.in', '.ac.in'].some((s) => domain.endsWith(s) && domain.length > s.length);
+}
+
+/**
+ * Parse `{ email, expiresAt }` from `getSubscriptionOffer` / `confirmStudentEmail`.
+ * Returns null if missing or already expired.
+ */
+export function parseStudentVerification(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const email = String(raw.email || '').trim();
+  const expiresAt = raw.expiresAt ? new Date(raw.expiresAt) : null;
+  if (!email || !expiresAt || Number.isNaN(expiresAt.getTime())) return null;
+  if (expiresAt.getTime() <= Date.now()) return null;
+  return { email, expiresAt };
+}
+
+let offerCache = { uid: null, data: null, fetchedAt: 0 };
+
+/**
+ * Fetches student verification status, student referral credits, and audience
+ * from the `getSubscriptionOffer` Cloud Function (cached 30s per user).
+ */
+export async function fetchSubscriptionOffer(uid = null, force = false) {
+  const now = Date.now();
+  if (
+    !force &&
+    uid &&
+    offerCache.uid === uid &&
+    offerCache.data &&
+    now - offerCache.fetchedAt < 30 * 1000
+  ) {
+    return offerCache.data;
+  }
+  const fn = httpsCallable(functions, 'getSubscriptionOffer');
+  const res = await fn();
+  const data = res?.data || {};
+  const normalized = {
+    ...data,
+    studentVerification: parseStudentVerification(data.studentVerification),
+    studentReferral: data.studentReferral || { enabled: false, credits: 0, price: 699 },
+  };
+  if (uid) {
+    offerCache = { uid, data: normalized, fetchedAt: now };
+  }
+  return normalized;
+}
+
+export function invalidateSubscriptionOfferCache() {
+  offerCache = { uid: null, data: null, fetchedAt: 0 };
+}
+
+export async function startStudentVerification(email) {
+  const fn = httpsCallable(functions, 'startStudentVerification');
+  const res = await fn({ email: String(email || '').trim().toLowerCase() });
+  return res?.data || {};
+}
+
+export async function confirmStudentEmail() {
+  const fn = httpsCallable(functions, 'confirmStudentEmail');
+  const res = await fn();
+  const data = res?.data || {};
+  if (data.verified === true) {
+    const verification = parseStudentVerification(data);
+    if (verification) {
+      invalidateSubscriptionOfferCache();
+      return { verified: true, verification };
+    }
+  }
+  return {
+    verified: false,
+    message:
+      typeof data.message === 'string' && data.message.trim()
+        ? data.message.trim()
+        : "We haven't seen the link tapped yet. Open the email from Andes (check Spam too), tap the link, then come back here.",
+  };
 }
 
 /**
