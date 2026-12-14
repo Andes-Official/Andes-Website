@@ -2,6 +2,7 @@ import React, { useEffect, useMemo } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { FaApple, FaGooglePlay, FaGlobe } from 'react-icons/fa';
+import { trackEvent, flushAnalytics } from '../utils/analytics';
 
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.andes.laundry';
 const APP_STORE_URL = 'https://apps.apple.com/in/app/andes/id6747010488';
@@ -54,6 +55,12 @@ export default function SmartQrRedirect() {
           transport_type: 'beacon',
         });
       }
+      trackEvent('QR Code Scanned', {
+        platform,
+        campaign: source,
+        destination: targetUrl,
+      });
+      flushAnalytics();
     } catch {
       // ignore analytics errors
     }

@@ -20,7 +20,7 @@ import {
   FaMinus,
 } from "react-icons/fa";
 import { toast } from "react-toastify";
-import { track } from "@amplitude/unified";
+import { trackEvent } from "../utils/analytics";
 
 import { useAuth } from "../context/AuthContext";
 import { useOrder } from "../context/OrderContext";
@@ -533,7 +533,11 @@ const LandingPage = () => {
 
   const handleHeroSubmit = (e) => {
     e.preventDefault();
-    track("Pickup Availability Checked");
+    trackEvent("Pickup Availability Checked", {
+      area_query: String(areaQuery || "").trim() || null,
+      mode: isInstant ? "instant" : "regular",
+      already_verified: Boolean(coverageResult?.ok),
+    });
     setShowSuggestions(false);
     if (coverageResult?.ok) {
       navigate(isInstant ? "/services?mode=instant" : "/services");
@@ -577,6 +581,7 @@ const LandingPage = () => {
     try {
       await navigator.clipboard.writeText(code);
       setCopiedCode(code);
+      trackEvent("Coupon Copied", { coupon_code: code });
       setTimeout(() => setCopiedCode((prev) => (prev === code ? null : prev)), 2000);
       toast.success(`Code ${code} copied! ${desc || "Apply it at checkout."}`);
     } catch {

@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useAuth } from '../context/AuthContext';
+import { trackEvent, trackRevenue } from '../utils/analytics';
 import {
   subscribeToWallet,
   subscribeToWalletTransactions,
@@ -71,6 +72,20 @@ const WalletPage = () => {
         if (!active) return;
         if (res?.status === 'COMPLETED') {
           toast.success('Wallet top-up credited!');
+          const creditedAmount = Number(res?.amount || 0);
+          trackEvent('Wallet Top Up Completed', {
+            transaction_id: txnId,
+            amount: creditedAmount,
+          });
+          if (creditedAmount > 0) {
+            trackRevenue({
+              productId: 'andes_wallet_topup',
+              price: creditedAmount,
+              quantity: 1,
+              revenueType: 'wallet_topup',
+              properties: { transaction_id: txnId },
+            });
+          }
         } else {
           toast.info('Payment is still processing. Your wallet will update once confirmed.');
         }
@@ -100,6 +115,7 @@ const WalletPage = () => {
     }
 
     setToppingUp(true);
+    trackEvent('Wallet Top Up Initiated', { amount: numeric });
     let zohoPayment = null;
     try {
       zohoPayment = await payWithZoho({

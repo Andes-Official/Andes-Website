@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useAuth } from '../context/AuthContext';
+import { trackEvent, trackRevenue } from '../utils/analytics';
 import {
   fetchSubscriptionPlans,
   fetchLiveSubscriptionStatus,
@@ -120,6 +121,21 @@ const SubscriptionsPage = () => {
         if (!alive) return;
         if (res?.active) {
           toast.success('Your Andes subscription is now active!');
+          const paidAmount = Number(res?.amount || res?.price || 0);
+          trackEvent('Subscription Activated', {
+            transaction_id: txnId,
+            plan_id: res?.planId || null,
+            amount: paidAmount,
+          });
+          if (paidAmount > 0) {
+            trackRevenue({
+              productId: res?.planId || 'andes_subscription',
+              price: paidAmount,
+              quantity: 1,
+              revenueType: 'subscription',
+              properties: { transaction_id: txnId },
+            });
+          }
           await refreshCurrentUser?.();
         } else {
           toast.info('Payment is still confirming. Your plan will activate automatically once verified.');

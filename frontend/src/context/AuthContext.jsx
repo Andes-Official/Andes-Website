@@ -28,6 +28,7 @@ import {
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { auth, db, functions, firebaseConfig } from '../firebase';
+import { identifyUser, resetAnalytics, trackEvent } from '../utils/analytics';
 
 const AuthContext = createContext();
 
@@ -228,6 +229,7 @@ export const AuthProvider = ({ children }) => {
             return hydrated;
         }
         setCurrentUser(hydrated);
+        identifyUser(hydrated);
 
         // One-time auto-repair for accounts merged before google.com unlinking shipped (guarded so it runs at most once)
         const repairKey = `andes_google_repair_${user.uid}`;
@@ -336,6 +338,7 @@ export const AuthProvider = ({ children }) => {
         clearRecaptcha();
         const user = result.user;
         const hydrated = await upsertUserProfile(user, profileExtras);
+        trackEvent('Login Completed', { method: 'phone_otp' });
         return { user, hydrated };
     };
 
@@ -470,18 +473,22 @@ export const AuthProvider = ({ children }) => {
         const result = await createUserWithEmailAndPassword(auth, email, password);
         const user = result.user;
         await upsertUserProfile(user, { name, fullName: name, email });
+        trackEvent('Sign Up Completed', { method: 'email_password' });
         return user;
     };
 
     // 6. Legacy Email/Password Login
     const login = async (email, password) => {
         const result = await signInWithEmailAndPassword(auth, email, password);
+        trackEvent('Login Completed', { method: 'email_password' });
         return result;
     };
 
     // 7. Logout
     const logout = () => {
         clearRecaptcha();
+        trackEvent('Logout Completed');
+        resetAnalytics();
         return signOut(auth);
     };
 
@@ -512,6 +519,7 @@ export const AuthProvider = ({ children }) => {
             email: user.email || '',
             authProvider: 'google',
         });
+        trackEvent('Login Completed', { method: 'google' });
         return user;
     };
 

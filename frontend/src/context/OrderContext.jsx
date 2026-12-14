@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { useAuth } from './AuthContext';
 import { placeCartDetailsOrder } from '../services/orderService';
+import { trackEvent, trackRevenue } from '../utils/analytics';
 
 const OrderContext = createContext();
 
@@ -76,6 +77,14 @@ export const OrderProvider = ({ children }) => {
         }
         return [...prev, { ...item, quantity, serviceMode }];
       });
+      trackEvent('Service Added to Cart', {
+        service_id: item.serviceId || item.id,
+        service_name: item.displayName || item.name,
+        category: item.mainCategory || 'general',
+        price: Number(item.price || 0),
+        quantity: Number(quantity || 1),
+        mode: serviceMode,
+      });
       return { conflict: false };
     },
     [cart.length, cartMode]
@@ -83,6 +92,7 @@ export const OrderProvider = ({ children }) => {
 
   const removeFromCart = useCallback((itemId) => {
     setCart((prev) => prev.filter((i) => i.id !== itemId));
+    trackEvent('Service Removed from Cart', { service_id: itemId });
   }, []);
 
   const updateQuantity = useCallback((itemId, newQuantity) => {
@@ -98,6 +108,7 @@ export const OrderProvider = ({ children }) => {
   const clearCart = useCallback(() => {
     setCart([]);
     setCartMode(null);
+    trackEvent('Cart Cleared');
   }, []);
 
   /**
@@ -159,6 +170,7 @@ export const OrderProvider = ({ children }) => {
     if (items.length === 0) return false;
     setCart(items);
     setCartMode(mode);
+    trackEvent('Reorder Clicked', { item_count: items.length, mode });
     return true;
   }, []);
 
@@ -211,6 +223,40 @@ export const OrderProvider = ({ children }) => {
         highDemandAreaHit: Boolean(orderDetails.highDemandAreaHit),
         subscriptionOrderFields: orderDetails.subscriptionOrderFields || null,
       });
+
+      const resolvedMode = orderDetails.ultraFastDelivery ? 'instant' : cartMode || 'regular';
+      const cartSubtotal = cart.reduce(
+        (acc, item) => acc + Number(item.price || 0) * Number(item.quantity || 0),
+        0
+      );
+      const orderTotal = Number(orderDetails.finalTotal ?? cartSubtotal ?? 0);
+      const itemCount = cart.reduce((acc, item) => acc + Number(item.quantity || 0), 0);
+
+      trackEvent('Order Placed', {
+        order_id: created?.id || null,
+        mode: resolvedMode,
+        item_count: itemCount,
+        total_amount: orderTotal,
+        payment_method: orderDetails.paymentMethod || 'cod',
+        coupon_code: orderDetails.couponCode || null,
+        coupon_discount: Number(orderDetails.couponDiscount || 0),
+        wallet_amount_used: Number(orderDetails.walletAmountUsed || 0),
+        subscription_covered: Boolean(orderDetails.subscriptionOrderFields),
+      });
+
+      if (orderTotal > 0) {
+        trackRevenue({
+          productId: resolvedMode === 'instant' ? 'laundry_order_instant' : 'laundry_order_regular',
+          price: orderTotal,
+          quantity: 1,
+          revenueType: 'order',
+          properties: {
+            order_id: created?.id || null,
+            payment_method: orderDetails.paymentMethod || 'cod',
+            mode: resolvedMode,
+          },
+        });
+      }
 
       clearCart();
       return created;
