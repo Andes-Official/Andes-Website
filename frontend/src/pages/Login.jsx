@@ -5,6 +5,9 @@ import Button from '../components/common/Button';
 import Input from '../components/common/Input';
 import { Helmet } from 'react-helmet-async';
 import { FcGoogle } from 'react-icons/fc';
+import { toast } from 'react-toastify';
+import { applyFriendReferralCode } from '../services/referralService';
+import { trackEvent } from '../utils/analytics';
 
 const Login = () => {
     const [mode, setMode] = useState('phone'); // 'phone' | 'email'
@@ -15,6 +18,14 @@ const Login = () => {
     const [confirmationResult, setConfirmationResult] = useState(null);
     const [needsName, setNeedsName] = useState(false);
     const [fullNameInput, setFullNameInput] = useState('');
+    const [referralCodeInput, setReferralCodeInput] = useState(() => {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            return String(params.get('ref') || params.get('referral') || '').trim().toUpperCase();
+        } catch {
+            return '';
+        }
+    });
 
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -113,6 +124,16 @@ const Login = () => {
         setLoading(true);
         try {
             await saveCustomerName(clean);
+            const cleanRef = referralCodeInput.trim().toUpperCase();
+            if (cleanRef && currentUser?.uid && !currentUser?.referredBy) {
+                try {
+                    await applyFriendReferralCode(currentUser.uid, cleanRef);
+                    trackEvent('Referral Code Applied', { source: 'first_login_otp', code: cleanRef });
+                    toast.success('Referral code applied! Rewards unlock on your first order.');
+                } catch (refErr) {
+                    toast.info(refErr?.message || 'Could not apply that referral code. You can try again in Offers & Referrals.');
+                }
+            }
             setNeedsName(false);
             navigate(from, { replace: true });
         } catch (err) {
@@ -276,6 +297,15 @@ const Login = () => {
                             onChange={(e) => setFullNameInput(e.target.value)}
                             autoFocus
                         />
+                        {!currentUser?.referredBy && (
+                            <Input
+                                label="Referral Code (Optional)"
+                                type="text"
+                                placeholder="Enter friend's referral code"
+                                value={referralCodeInput}
+                                onChange={(e) => setReferralCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24))}
+                            />
+                        )}
                         <Button type="submit" className="w-full" isLoading={loading} variant="primary">
                             Save &amp; Continue
                         </Button>

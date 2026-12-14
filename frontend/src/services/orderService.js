@@ -50,7 +50,8 @@ export function buildCartDetailsPayload({
   pickupTime,
   dropDate,
   dropTime,
-  addPaperBag,
+  addPaperBag = false,
+  riderTip = 0,
   convenienceFee,
   deliveryFee,
   otherCharges = 0,
@@ -113,6 +114,7 @@ export function buildCartDetailsPayload({
   const effectiveConvenienceFee = Number(convenienceFee || 0);
   const effectiveDeliveryFee = Number(deliveryFee || 0);
   const effectiveOtherCharges = Number(otherCharges || 0);
+  const effectiveRiderTip = Math.max(0, Number(riderTip || 0));
   const effectiveCouponDiscount = Number(couponDiscount || 0);
   const effectiveWalletUsed = Number(walletAmountUsed || 0);
 
@@ -123,7 +125,8 @@ export function buildCartDetailsPayload({
         itemSubtotal +
         effectiveConvenienceFee +
         effectiveDeliveryFee +
-        effectiveOtherCharges -
+        effectiveOtherCharges +
+        effectiveRiderTip -
         effectiveCouponDiscount
       ).toFixed(2)
     )
@@ -165,7 +168,8 @@ export function buildCartDetailsPayload({
     otherCharges: effectiveOtherCharges,
     status: 'pending',
     ultraFastDelivery: isInstant,
-    paperBag: Boolean(addPaperBag),
+    paperBag: false,
+    ...(effectiveRiderTip > 0 ? { riderTip: effectiveRiderTip } : {}),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
     orderTimestamp: Date.now(),

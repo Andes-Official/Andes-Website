@@ -64,7 +64,7 @@ const OrderPlacement = () => {
   const [loading, setLoading] = useState(false);
   const [feeConfig, setFeeConfig] = useState(DEFAULT_FEE_CONFIG);
   const [appConfig, setAppConfig] = useState(DEFAULT_APP_CONFIG);
-  const [addPaperBag, setAddPaperBag] = useState(false);
+  const [riderTip, setRiderTip] = useState(10);
   const [selectedAddress, setSelectedAddress] = useState(null);
   const [customerName, setCustomerName] = useState('');
   const [contactPhone, setContactPhone] = useState('');
@@ -209,7 +209,8 @@ const OrderPlacement = () => {
 
   // Fee & threshold calculations synced with store_settings/config (mobile parity)
   const minOrderValue = appConfig.minimumOrderValue ?? MIN_ORDER_VALUE;
-  const paperBagCost = feeConfig.paperBagFee ?? 6;
+  const riderTipPresets = appConfig.riderTipOptions ?? [10, 20, 30];
+  const riderTipMax = appConfig.riderTipMax ?? 200;
   const convenienceFee = isInstant
     ? feeConfig.instantConvenienceFee
     : feeConfig.regularConvenienceFee;
@@ -228,7 +229,7 @@ const OrderPlacement = () => {
     itemTotalAfterPlan +
       convenienceFee +
       deliveryFee +
-      (addPaperBag ? paperBagCost : 0) -
+      Math.max(0, Number(riderTip || 0)) -
       effectiveCouponDiscount
   );
 
@@ -358,10 +359,11 @@ const OrderPlacement = () => {
           pickupTime: pickupTimeStr,
           dropDate: dropSlotPreview?.dropDate,
           dropTime: dropSlotPreview?.dropTime,
-          addPaperBag,
+          addPaperBag: false,
+          riderTip,
           convenienceFee,
           deliveryFee,
-          otherCharges: addPaperBag ? paperBagCost : 0,
+          otherCharges: 0,
           couponCode: appliedCoupon?.code || null,
           couponDiscount,
           walletAmountUsed: walletApplied,
@@ -395,8 +397,9 @@ const OrderPlacement = () => {
         dropDate: dropSlotPreview?.dropDate,
         dropTime: dropSlotPreview?.dropTime,
         ultraFastDelivery: isInstant,
-        addPaperBag,
-        otherCharges: addPaperBag ? paperBagCost : 0,
+        addPaperBag: false,
+        riderTip,
+        otherCharges: 0,
         finalTotal,
         deliveryAddress: selectedAddress,
         convenienceFee,
@@ -514,9 +517,10 @@ const OrderPlacement = () => {
           <PaymentSummaryStep
             totalPrice={totalPrice}
             cartMode={cartMode}
-            addPaperBag={addPaperBag}
-            setAddPaperBag={setAddPaperBag}
-            paperBagCost={paperBagCost}
+            riderTip={riderTip}
+            setRiderTip={setRiderTip}
+            riderTipPresets={riderTipPresets}
+            riderTipMax={riderTipMax}
             convenienceFee={convenienceFee}
             deliveryFee={deliveryFee}
             dateOptions={dateOptions}

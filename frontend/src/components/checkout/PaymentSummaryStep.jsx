@@ -4,7 +4,6 @@ import {
   FaMapMarkerAlt,
   FaPhoneAlt,
   FaClock,
-  FaShoppingBag,
   FaTags,
   FaWallet,
   FaFileInvoice,
@@ -20,13 +19,15 @@ import {
   FaTimes,
 } from 'react-icons/fa';
 import AddressList from '../AddressList';
+import RiderTipCard from './RiderTipCard';
 
 const PaymentSummaryStep = ({
   totalPrice,
   cartMode,
-  addPaperBag,
-  setAddPaperBag,
-  paperBagCost,
+  riderTip = 0,
+  setRiderTip,
+  riderTipPresets = [10, 20, 30],
+  riderTipMax = 200,
   convenienceFee,
   deliveryFee,
   // Slot state
@@ -325,76 +326,50 @@ const PaymentSummaryStep = ({
         </section>
       )}
 
-      {/* 5. PACKAGING, COUPONS & WALLET */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {/* Paper Bag */}
-        <button
-          type="button"
-          onClick={() => setAddPaperBag(!addPaperBag)}
-          className={`p-4 rounded-2xl border text-left transition-all flex items-center gap-3.5 ${
-            addPaperBag
-              ? 'border-brand bg-brand-light/40'
-              : 'border-[#E2E8F0] bg-white hover:border-slate-300'
+      {/* 5. WALLET & RIDER TIP */}
+      <button
+        type="button"
+        disabled={walletSpendable <= 0}
+        onClick={() => setUseWallet?.(!useWallet)}
+        className={`w-full p-4 rounded-2xl border text-left transition-all flex items-center gap-3.5 ${
+          useWallet && walletSpendable > 0
+            ? 'border-brand bg-brand-light/40'
+            : 'border-[#E2E8F0] bg-white hover:border-slate-300'
+        } disabled:opacity-60 disabled:cursor-not-allowed`}
+      >
+        <div
+          className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+            useWallet && walletSpendable > 0
+              ? 'bg-brand text-white'
+              : 'bg-slate-100 text-[#475569]'
           }`}
         >
-          <div
-            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-              addPaperBag ? 'bg-brand text-white' : 'bg-slate-100 text-[#475569]'
-            }`}
-          >
-            <FaShoppingBag size={14} />
-          </div>
-          <div className="flex-1">
-            <p className="text-sm font-semibold text-[#0F172A]">Eco paper bag</p>
-            <p className="text-xs text-[#475569]">+₹{paperBagCost} reusable delivery bag</p>
-          </div>
-          <div
-            className={`w-5 h-5 rounded-md border flex items-center justify-center ${
-              addPaperBag ? 'bg-brand border-brand text-white' : 'border-slate-300 bg-white'
-            }`}
-          >
-            {addPaperBag && <FaCheck size={10} />}
-          </div>
-        </button>
-
-        {/* Andes Wallet toggle */}
-        <button
-          type="button"
-          disabled={walletSpendable <= 0}
-          onClick={() => setUseWallet?.(!useWallet)}
-          className={`p-4 rounded-2xl border text-left transition-all flex items-center gap-3.5 ${
+          <FaWallet size={14} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold text-[#0F172A]">Use Andes Wallet</p>
+          <p className="text-xs text-[#475569] truncate">
+            Available: ₹{walletSpendable.toFixed(0)}
+            {useWallet && walletApplied > 0 ? ` • Using ₹${walletApplied.toFixed(0)}` : ''}
+          </p>
+        </div>
+        <div
+          className={`w-5 h-5 rounded-md border flex items-center justify-center ${
             useWallet && walletSpendable > 0
-              ? 'border-brand bg-brand-light/40'
-              : 'border-[#E2E8F0] bg-white hover:border-slate-300'
-          } disabled:opacity-60 disabled:cursor-not-allowed`}
+              ? 'bg-brand border-brand text-white'
+              : 'border-slate-300 bg-white'
+          }`}
         >
-          <div
-            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-              useWallet && walletSpendable > 0
-                ? 'bg-brand text-white'
-                : 'bg-slate-100 text-[#475569]'
-            }`}
-          >
-            <FaWallet size={14} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-[#0F172A]">Use Andes Wallet</p>
-            <p className="text-xs text-[#475569] truncate">
-              Available: ₹{walletSpendable.toFixed(0)}
-              {useWallet && walletApplied > 0 ? ` • Using ₹${walletApplied.toFixed(0)}` : ''}
-            </p>
-          </div>
-          <div
-            className={`w-5 h-5 rounded-md border flex items-center justify-center ${
-              useWallet && walletSpendable > 0
-                ? 'bg-brand border-brand text-white'
-                : 'border-slate-300 bg-white'
-            }`}
-          >
-            {useWallet && walletSpendable > 0 && <FaCheck size={10} />}
-          </div>
-        </button>
-      </div>
+          {useWallet && walletSpendable > 0 && <FaCheck size={10} />}
+        </div>
+      </button>
+
+      <RiderTipCard
+        selected={riderTip}
+        presets={riderTipPresets}
+        maxTip={riderTipMax}
+        onChange={setRiderTip}
+      />
 
       {/* Coupon Card */}
       <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-5 space-y-3">
@@ -665,10 +640,19 @@ const PaymentSummaryStep = ({
                   {deliveryFee === 0 ? 'Free' : `₹${deliveryFee}`}
                 </span>
               </div>
-              {addPaperBag && (
-                <div className="flex justify-between">
-                  <span className="text-[#475569]">Eco paper bag</span>
-                  <span className="font-semibold text-[#0F172A]">₹{paperBagCost}</span>
+              {riderTip > 0 && (
+                <div className="flex justify-between items-center">
+                  <span className="text-[#475569]">Rider tip</span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-[#0F172A]">₹{Number(riderTip).toFixed(0)}</span>
+                    <button
+                      type="button"
+                      onClick={() => setRiderTip?.(0)}
+                      className="text-[11px] font-semibold text-red-500 hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
                 </div>
               )}
               {subscriptionCoveredEstimate > 0 && (
