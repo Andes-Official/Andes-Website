@@ -20,6 +20,7 @@ import {
   FaMinus,
 } from "react-icons/fa";
 import { toast } from "react-toastify";
+import { track } from "@amplitude/unified";
 
 import { useAuth } from "../context/AuthContext";
 import { useOrder } from "../context/OrderContext";
@@ -531,6 +532,7 @@ const LandingPage = () => {
 
   const handleHeroSubmit = (e) => {
     e.preventDefault();
+    track("Pickup Availability Checked");
     setShowSuggestions(false);
     if (coverageResult?.ok) {
       navigate(isInstant ? "/services?mode=instant" : "/services");
