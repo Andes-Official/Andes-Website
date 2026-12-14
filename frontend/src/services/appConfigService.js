@@ -45,6 +45,8 @@ export const DEFAULT_APP_CONFIG = {
   timeSlots: null, // array of { label, startHour, endHour, ... } or strings from config
   serviceDetails: {},
   aiChatEnabled: false,
+  riderTipOptions: [10, 20, 30],
+  riderTipMax: 200,
 };
 
 let cachedConfig = null;
@@ -177,6 +179,14 @@ export async function fetchAppConfig(force = false) {
         timeSlots: Array.isArray(d.time_slots) && d.time_slots.length > 0 ? d.time_slots : null,
         serviceDetails: parseServiceDetailsMap(d.service_details),
         aiChatEnabled: aiChat.enabled === true,
+        riderTipOptions:
+          Array.isArray(d.rider_tip_options) && d.rider_tip_options.length > 0
+            ? d.rider_tip_options.map((v) => Number(v)).filter((v) => Number.isFinite(v) && v > 0)
+            : DEFAULT_APP_CONFIG.riderTipOptions,
+        riderTipMax:
+          Number.isFinite(Number(d.rider_tip_max)) && Number(d.rider_tip_max) > 0
+            ? Number(d.rider_tip_max)
+            : DEFAULT_APP_CONFIG.riderTipMax,
       };
       cachedAt = now;
       return cachedConfig;

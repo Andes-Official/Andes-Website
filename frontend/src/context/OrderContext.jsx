@@ -207,7 +207,8 @@ export const OrderProvider = ({ children }) => {
         pickupTime: orderDetails.pickupTime || orderDetails.deliverySlot || 'Today · 6:00 PM - 9:00 PM',
         dropDate: orderDetails.dropDate,
         dropTime: orderDetails.dropTime || 'Tomorrow · 6:00 PM - 9:00 PM',
-        addPaperBag: Boolean(orderDetails.addPaperBag),
+        addPaperBag: false,
+        riderTip: Math.max(0, Number(orderDetails.riderTip || 0)),
         convenienceFee: Number(orderDetails.convenienceFee || 0),
         deliveryFee: Number(orderDetails.deliveryFee || 0),
         otherCharges: Number(orderDetails.otherCharges || 0),
@@ -241,6 +242,7 @@ export const OrderProvider = ({ children }) => {
         coupon_code: orderDetails.couponCode || null,
         coupon_discount: Number(orderDetails.couponDiscount || 0),
         wallet_amount_used: Number(orderDetails.walletAmountUsed || 0),
+        rider_tip: Math.max(0, Number(orderDetails.riderTip || 0)),
         subscription_covered: Boolean(orderDetails.subscriptionOrderFields),
       });
 

@@ -6,11 +6,22 @@ import Input from '../components/common/Input';
 import { Helmet } from 'react-helmet-async';
 import { FcGoogle } from 'react-icons/fc';
 import { FaApple } from 'react-icons/fa';
+import { toast } from 'react-toastify';
+import { applyFriendReferralCode } from '../services/referralService';
+import { trackEvent } from '../utils/analytics';
 
 const SignUp = () => {
     const [name, setName] = useState('');
     const [phone, setPhone] = useState('');
     const [email, setEmail] = useState('');
+    const [referralCode, setReferralCode] = useState(() => {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            return String(params.get('ref') || params.get('referral') || '').trim().toUpperCase();
+        } catch {
+            return '';
+        }
+    });
     const [otp, setOtp] = useState('');
     const [otpSent, setOtpSent] = useState(false);
     const [formattedPhone, setFormattedPhone] = useState('');
@@ -65,11 +76,21 @@ const SignUp = () => {
 
         setLoading(true);
         try {
-            await verifyPhoneOtp(confirmationResult, otp, {
+            const { user } = await verifyPhoneOtp(confirmationResult, otp, {
                 name: name.trim(),
                 fullName: name.trim(),
                 email: email.trim(),
             });
+            const cleanRef = referralCode.trim().toUpperCase();
+            if (cleanRef && user?.uid) {
+                try {
+                    await applyFriendReferralCode(user.uid, cleanRef);
+                    trackEvent('Referral Code Applied', { source: 'signup', code: cleanRef });
+                    toast.success('Referral code applied! Rewards unlock on your first order.');
+                } catch (refErr) {
+                    toast.info(refErr?.message || 'Could not apply that referral code. You can try again in Offers & Referrals.');
+                }
+            }
             if (window.fbq) window.fbq('track', 'CompleteRegistration');
             navigate(from, { replace: true });
         } catch (err) {
@@ -83,7 +104,17 @@ const SignUp = () => {
         setError('');
         setLoading(true);
         try {
-            await googleSignIn();
+            const user = await googleSignIn();
+            const cleanRef = referralCode.trim().toUpperCase();
+            if (cleanRef && user?.uid) {
+                try {
+                    await applyFriendReferralCode(user.uid, cleanRef);
+                    trackEvent('Referral Code Applied', { source: 'signup_google', code: cleanRef });
+                    toast.success('Referral code applied! Rewards unlock on your first order.');
+                } catch (refErr) {
+                    toast.info(refErr?.message || 'Could not apply that referral code.');
+                }
+            }
             navigate(from, { replace: true });
         } catch (err) {
             if (err?.code !== 'auth/popup-closed-by-user') {
@@ -165,6 +196,13 @@ const SignUp = () => {
                                 placeholder="you@example.com"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
+                            />
+                            <Input
+                                label="Referral Code (Optional)"
+                                type="text"
+                                placeholder="Enter friend's referral code"
+                                value={referralCode}
+                                onChange={(e) => setReferralCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24))}
                             />
                         </div>
 
