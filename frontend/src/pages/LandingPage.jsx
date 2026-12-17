@@ -239,7 +239,7 @@ const LandingPage = () => {
     const opts = buildPickupDateOptions(isInstant);
     const firstDay = opts[0];
     const firstWin = firstDay?.windows?.[0]?.label;
-    return firstDay && firstWin ? `${firstDay.label}, ${firstWin}` : "Today, 6:00 PM – 9:00 PM";
+    return firstDay && firstWin ? `${firstDay.label}, ${firstWin}` : "Today, 6:00 PM - 10:00 PM";
   }, [isInstant]);
 
   // Automatic location detection on mount
