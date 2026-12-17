@@ -30,7 +30,7 @@
 - **Premium Pass (30 days):** ₹999 (10 Dry Cleaning pieces + 50 bonus Ironing pieces)
 
 ## Serviceable Pune Areas
-Kothrud, Karve Nagar, Warje, Chandani Chowk, Erandwane, Deccan, Shivajinagar, Model Colony, Gokhale Nagar, SB Road, FC Road, JM Road, Pune University Area, Bavdhan.
+Kothrud, Karve Nagar, Warje, Chandani Chowk, Erandwane, Deccan, Shivajinagar, Model Colony, Gokhale Nagar, SB Road, FC Road, JM Road, Bavdhan.
 
 ## Support & Operations
 - **24/7 Shreya AI Voice & Chat:** +91 86260 76578

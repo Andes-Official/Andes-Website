@@ -21,7 +21,7 @@
 ---
 
 ## 2. Active Pune Serviceable Areas (Tier 1)
-Kothrud (411038), Karve Nagar (411052), Warje (411058), Chandani Chowk (411021), Erandwane (411004), Deccan (411004), Shivajinagar (411005), Model Colony (411016), Gokhale Nagar (411016), SB Road (411016), FC Road (411004), JM Road (411004), Pune University Area (411007), Bavdhan (411021).
+Kothrud (411038), Karve Nagar (411052), Warje (411058), Chandani Chowk (411021), Erandwane (411004), Deccan (411004), Shivajinagar (411005), Model Colony (411016), Gokhale Nagar (411016), SB Road (411016), FC Road (411004), JM Road (411004), Bavdhan (411021).
 
 ---
 
