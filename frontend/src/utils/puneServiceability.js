@@ -29,7 +29,6 @@ export const PUNE_AREA_COORDS = {
   'SB Road': { latitude: 18.5314, longitude: 73.8286, pincode: '411016' },
   'FC Road': { latitude: 18.5229, longitude: 73.8412, pincode: '411004' },
   'JM Road': { latitude: 18.5214, longitude: 73.8458, pincode: '411004' },
-  'Pune University Area': { latitude: 18.5529, longitude: 73.8246, pincode: '411007' },
   Bavdhan: { latitude: 18.5135, longitude: 73.7795, pincode: '411021' },
 };
 
@@ -50,7 +49,6 @@ const AREA_ALIASES = {
   'SB Road': ['sb road', 'senapati bapat', 'jw marriott', 'pavillion'],
   'FC Road': ['fc road', 'fergusson college', 'fergusson'],
   'JM Road': ['jm road', 'jangli maharaj'],
-  'Pune University Area': ['pune university', 'sppu', 'university road', 'university circle', 'ganeshkhind'],
   Bavdhan: ['bavdhan'],
 };
 

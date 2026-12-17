@@ -52,9 +52,9 @@ const buildGuestReply = (rawText) => {
     };
   }
 
-  if (/\b(area|areas|pune|pincode|pin code|location|serve|kothrud|karve|warje|chandani|erandwane|deccan|shivaji|model colony|gokhale|sb road|fc road|jm road|university|bavdhan|wakad|baner|viman|hinjewadi)\b/.test(q)) {
+  if (/\b(area|areas|pune|pincode|pin code|location|serve|kothrud|karve|warje|chandani|erandwane|deccan|shivaji|model colony|gokhale|sb road|fc road|jm road|bavdhan|wakad|baner|viman|hinjewadi)\b/.test(q)) {
     return {
-      text: 'We currently serve Kothrud, Karve Nagar, Warje, Chandani Chowk, Erandwane, Deccan, Shivajinagar, Model Colony, Gokhale Nagar, SB Road, FC Road, JM Road, Pune University Area, and Bavdhan. If your area isn’t listed yet, feel free to explore our services or try a nearby location.',
+      text: 'We currently serve Kothrud, Karve Nagar, Warje, Chandani Chowk, Erandwane, Deccan, Shivajinagar, Model Colony, Gokhale Nagar, SB Road, FC Road, JM Road, and Bavdhan. If your area isn’t listed yet, feel free to explore our services or try a nearby location.',
       action: { label: 'Browse services →', to: '/services' },
     };
   }
