@@ -410,8 +410,8 @@ const SubscriptionsPage = () => {
         </div>
       )}
 
-      {/* 80% Usage Renewal Reminder Banner */}
-      {activeSub.active && renewalSuggested && (
+      {/* Used-Up or 80% Usage Renewal Reminder Banner */}
+      {activeSub.active && (activeSub.usedUp || renewalSuggested) && (
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 rounded-2xl bg-amber-50 border border-amber-300/90 text-xs text-amber-950">
           <div className="flex items-start gap-3 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
@@ -419,10 +419,14 @@ const SubscriptionsPage = () => {
             </div>
             <div>
               <p className="font-bold text-sm text-amber-950">
-                Your plan is almost used up
+                {activeSub.usedUp
+                  ? 'Your plan benefits are used up'
+                  : 'Your plan is almost used up'}
               </p>
               <p className="text-amber-900/90 mt-0.5 leading-relaxed">
-                You&apos;ve used over 80% of your current plan allowance. Extra items beyond your remaining balance will be billed at regular rates.
+                {activeSub.usedUp
+                  ? 'Renew or upgrade any pass below to keep getting ₹0 covered items and cashback. Any remaining days or unused benefits carry over on renewal.'
+                  : "You've used over 80% of your current plan allowance. Renew early and your leftover balance carries over automatically."}
               </p>
             </div>
           </div>
@@ -446,8 +450,18 @@ const SubscriptionsPage = () => {
                     {activeSub.label || 'Active Pass'}
                   </h2>
                   <span className="text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                    Active
+                    {activeSub.usedUp ? 'Used up' : 'Active'}
                   </span>
+                  {typeof activeSub.daysLeft === 'number' && (
+                    <span className="text-xs font-semibold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full">
+                      {activeSub.daysLeft}d left
+                    </span>
+                  )}
+                  {activeSub.walletCashbackPercent > 0 && (
+                    <span className="text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full">
+                      {activeSub.walletCashbackPercent}% wallet cashback
+                    </span>
+                  )}
                 </div>
                 <p className="text-xs text-[#475569] mt-0.5">
                   {activeSub.expiryDate
@@ -546,16 +560,12 @@ const SubscriptionsPage = () => {
                 (activeSub.label &&
                   activeSub.label.toLowerCase() === plan.label.toLowerCase() &&
                   !activeSub.planId));
-            const isSelected = activeSub.active
-              ? isCurrentActivePlan
-              : selectedPlan?.id === plan.id;
+            const isSelected = selectedPlan?.id === plan.id;
             return (
               <button
                 key={plan.id}
                 type="button"
-                disabled={activeSub.active && !isCurrentActivePlan}
                 onClick={() => {
-                  if (activeSub.active) return;
                   setSelectedPlanId(plan.id);
                   setCouponState({ checking: false, applied: null, error: '' });
                 }}
@@ -564,8 +574,6 @@ const SubscriptionsPage = () => {
                     ? 'border-emerald-500 ring-2 ring-emerald-500/20 shadow-soft'
                     : isSelected
                     ? 'border-brand ring-2 ring-brand/15 shadow-brand-soft'
-                    : activeSub.active
-                    ? 'border-[#E2E8F0] opacity-60 cursor-not-allowed'
                     : 'border-[#E2E8F0] shadow-soft hover:border-slate-300'
                 }`}
               >

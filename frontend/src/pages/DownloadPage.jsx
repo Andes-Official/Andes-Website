@@ -10,7 +10,7 @@ const HIGHLIGHTS = [
   {
     num: '01',
     title: 'Book in under a minute',
-    body: 'Schedule Regular 24-hour or 4-hour Instant pickups with your saved Pune addresses.',
+    body: 'Schedule Regular 48-hour or 4-hour Instant pickups with your saved Pune addresses.',
   },
   {
     num: '02',
@@ -128,7 +128,7 @@ const DownloadPage = () => {
 
                   <div className="rounded-2xl bg-[#0B2545] text-white p-4 space-y-1.5">
                     <div className="flex items-center justify-between text-[11px] text-slate-300">
-                      <span className="font-semibold text-[#7CC4FF]">24h Standard</span>
+                      <span className="font-semibold text-[#7CC4FF]">48h Standard</span>
                       <span>Free Pickup</span>
                     </div>
                     <p className="font-display text-sm font-bold">

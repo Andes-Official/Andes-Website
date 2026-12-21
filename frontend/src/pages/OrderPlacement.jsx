@@ -14,6 +14,7 @@ import {
   DEFAULT_APP_CONFIG,
   checkAddressServiceability,
   computeCashback,
+  getEffectiveCashbackConfig,
 } from '../services/appConfigService';
 import { isIroningOnlyItem } from '../utils/serviceDetails';
 import { subscribeToUserAddresses } from '../services/addressService';
@@ -215,17 +216,32 @@ const OrderPlacement = () => {
     : feeConfig.regularConvenienceFee;
   const freeDeliveryThreshold =
     appConfig.freeDeliveryThreshold ?? feeConfig.freeDeliveryMinOrder ?? 149;
-  const deliveryFee =
-    planCover.usesPlan || appliedCoupon?.freeDelivery || totalPrice >= freeDeliveryThreshold
-      ? 0
-      : feeConfig.deliveryFee;
+  const planPickupsExhausted =
+    planCover.usesPlan &&
+    !isInstant &&
+    typeof activeSubscription.pickupsLeft === 'number' &&
+    activeSubscription.pickupsLeft <= 0;
+  const deliveryFee = planPickupsExhausted
+    ? Number(activeSubscription.extraPickupFee ?? 30)
+    : planCover.usesPlan || appliedCoupon?.freeDelivery || totalPrice >= freeDeliveryThreshold
+    ? 0
+    : feeConfig.deliveryFee;
 
   const itemTotalAfterPlan = Math.max(0, totalPrice - planCover.estimatedCoverAmount);
-  const effectiveCouponDiscount = Math.min(couponDiscount, itemTotalAfterPlan);
+  // Round 9 N8: coupons cannot be combined with plan cover
+  const effectiveCouponDiscount = planCover.usesPlan
+    ? 0
+    : Math.min(couponDiscount, itemTotalAfterPlan);
 
-  // Clear stale coupon if cart total drops below its minimum or becomes ₹0 after editing cart
+  // Drop applied coupon automatically if cart is covered by plan or drops below minOrder
   useEffect(() => {
     if (!appliedCoupon) return;
+    if (planCover.usesPlan) {
+      setAppliedCoupon(null);
+      setCouponDiscount(0);
+      setCouponError('');
+      return;
+    }
     const minReq = Number(appliedCoupon.minOrder || 0);
     if (totalPrice <= 0 || (minReq > 0 && totalPrice < minReq)) {
       setAppliedCoupon(null);
@@ -234,7 +250,7 @@ const OrderPlacement = () => {
         minReq > 0 ? `Coupon ${appliedCoupon.code} requires a minimum order of ₹${minReq}.` : ''
       );
     }
-  }, [totalPrice, appliedCoupon]);
+  }, [totalPrice, appliedCoupon, planCover.usesPlan]);
 
   const subtotalBeforeWallet = Math.max(
     0,
@@ -257,9 +273,13 @@ const OrderPlacement = () => {
     () => checkAddressServiceability(selectedAddress, appConfig),
     [selectedAddress, appConfig]
   );
+  const effectiveCashbackConfig = useMemo(
+    () => getEffectiveCashbackConfig(appConfig.cashback, activeSubscription),
+    [appConfig.cashback, activeSubscription]
+  );
   const estimatedCashback = useMemo(
-    () => computeCashback(finalTotal, appConfig.cashback),
-    [finalTotal, appConfig.cashback]
+    () => computeCashback(finalTotal, appConfig.cashback, activeSubscription),
+    [finalTotal, appConfig.cashback, activeSubscription]
   );
 
   const selectedDayObj = dateOptions.find((d) => d.iso === selectedDateIso) || dateOptions[0];
@@ -587,7 +607,7 @@ const OrderPlacement = () => {
             specialInstructions={specialInstructions}
             setSpecialInstructions={setSpecialInstructions}
             serviceability={serviceability}
-            cashbackConfig={appConfig.cashback}
+            cashbackConfig={effectiveCashbackConfig}
             estimatedCashback={estimatedCashback}
             finalTotal={finalTotal}
             onPlaceOrder={handlePlaceOrder}

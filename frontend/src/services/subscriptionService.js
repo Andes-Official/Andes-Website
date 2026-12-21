@@ -52,16 +52,21 @@ export function planKgServiceKeyFor(item, cartMode = 'regular') {
 }
 
 /**
- * Exact mirror of `andes_now_rider/functions/src/subscription_cover.ts` pieceKeyFor.
+ * Exact mirror of `andes_now_user/function/subscription_cover.ts` pieceKeyFor (Round 8 R6):
+ * Footwear (shoes/footwear) and Household items count toward the Dry Cleaning allowance.
  */
 export function planPieceKeyFor(item, cartMode = 'regular') {
   if (isExpressOrPremiumItem(item, cartMode)) return null;
   const cat = String(item?.mainCategory || item?.category || '').trim().toLowerCase();
-  if (cat === 'dry cleaning' || cat === 'dry_cleaning' || cat === 'drycleaning') {
+  if (
+    cat === 'dry cleaning' ||
+    cat === 'dry_cleaning' ||
+    cat === 'drycleaning' ||
+    cat === 'shoes' ||
+    cat === 'footwear' ||
+    cat === 'household'
+  ) {
     return 'dry_cleaning';
-  }
-  if (cat === 'shoes' || cat === 'footwear') {
-    return 'shoe_cleaning';
   }
   if (planKgServiceKeyFor(item, cartMode)) return null;
   const raw = String(item?.name || item?.displayName || '').replace(/_regular$/i, '');
@@ -144,8 +149,34 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
       ? new Date(Number(liveStatus.endMs))
       : toDateObj(user?.subscriptionExpiryDate);
 
+    const daysLeft = expiryDate
+      ? Math.max(0, Math.ceil((expiryDate.getTime() - Date.now()) / 86400000))
+      : null;
+    const totalLeftUnits =
+      (kind === 'piece' ? 0 : kgLeft) +
+      Object.values(piecesLeft).reduce((s, n) => s + Number(n || 0), 0);
+    const usedUp = active && totalLeftUnits <= 0;
+    const tier = String(plan.tier || user?.subscriptionPlan?.tier || '').toLowerCase();
+    const walletCashbackPercent = Number(
+      plan.walletCashbackPercent ??
+        user?.subscriptionPlan?.walletCashbackPercent ??
+        (tier === 'premium' ? 20 : tier === 'plus' || tier === 'starter' ? 5 : 0)
+    );
+    const walletCashbackMinOrder = Number(
+      plan.walletCashbackMinOrder ?? user?.subscriptionPlan?.walletCashbackMinOrder ?? 149
+    );
+    const extraPickupFee = Number(
+      plan.extraPickupFee ?? user?.subscriptionPlan?.extraPickupFee ?? 30
+    );
+
     return {
       active,
+      usedUp,
+      tier,
+      daysLeft,
+      walletCashbackPercent,
+      walletCashbackMinOrder,
+      extraPickupFee,
       planId: String(plan.planId || user?.subscriptionPlanId || ''),
       label: String(plan.label || user?.subscriptionPlan?.label || 'Active Pass'),
       kind,
@@ -215,8 +246,29 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
     }
   }
 
+  const daysLeft = expiryDate
+    ? Math.max(0, Math.ceil((expiryDate.getTime() - Date.now()) / 86400000))
+    : null;
+  const totalLeftUnits =
+    (kind === 'piece' ? 0 : remainingKg) +
+    Object.values(piecesLeft).reduce((s, n) => s + Number(n || 0), 0);
+  const usedUp = active && totalLeftUnits <= 0;
+  const tier = String(rawPlan?.tier || '').toLowerCase();
+  const walletCashbackPercent = Number(
+    rawPlan?.walletCashbackPercent ??
+      (tier === 'premium' ? 20 : tier === 'plus' || tier === 'starter' ? 5 : 0)
+  );
+  const walletCashbackMinOrder = Number(rawPlan?.walletCashbackMinOrder ?? 149);
+  const extraPickupFee = Number(rawPlan?.extraPickupFee ?? 30);
+
   return {
     active,
+    usedUp,
+    tier,
+    daysLeft,
+    walletCashbackPercent,
+    walletCashbackMinOrder,
+    extraPickupFee,
     planId: String(rawPlan?.planId || user.subscriptionPlanId || ''),
     label: String(rawPlan?.label || user.subscriptionPlanLabel || 'Active Pass'),
     kind,
@@ -287,9 +339,15 @@ function normalizePlanDoc(docSnap, isStudent = false) {
       : [],
     pickupSummary: String(d.pickupSummary || '').trim(),
     pickupCount: Number(d.pickups?.count || 0),
+    pickupsTotal: Number(d.pickups?.total ?? d.pickups?.count ?? 0),
     pickupPer: d.pickups?.per === 'week' ? 'week' : 'month',
+    extraPickupFee: Number(d.extraPickupFee ?? 30),
+    tier: String(d.tier || '').toLowerCase(),
+    walletCashbackPercent: Number(d.walletCashbackPercent || 0),
+    walletCashbackMinOrder: Number(d.walletCashbackMinOrder ?? 149),
+    discountPercent: Number(d.discountPercent || 0),
     maxKgPerPickup: Number(d.maxKgPerPickup || 0),
-    turnaroundHours: Number(d.turnaroundHours || 0),
+    turnaroundHours: Number(d.turnaroundHours || 48),
     displayOrder: Number(d.sortOrder ?? d.displayOrder ?? 999),
   };
 }

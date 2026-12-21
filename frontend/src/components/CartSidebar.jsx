@@ -66,7 +66,7 @@ const CartSidebar = ({
             <FaBolt size={9} /> 4h Instant
           </span>
         ) : (
-          <span className="text-[11px] font-semibold text-slate-500">24h Standard</span>
+          <span className="text-[11px] font-semibold text-slate-500">48h Standard</span>
         )}
       </div>
 

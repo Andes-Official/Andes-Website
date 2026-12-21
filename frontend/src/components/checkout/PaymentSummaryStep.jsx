@@ -144,9 +144,12 @@ const PaymentSummaryStep = ({
               </p>
             )}
             {!serviceability.ok && (
-              <p className="mt-2.5 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-                {serviceability.message}
-              </p>
+              <div className="mt-2.5 text-xs bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 space-y-0.5">
+                {serviceability.title && (
+                  <p className="font-bold text-amber-950">{serviceability.title}</p>
+                )}
+                <p className="font-medium text-amber-900">{serviceability.message}</p>
+              </div>
             )}
           </div>
         ) : (
@@ -223,7 +226,7 @@ const PaymentSummaryStep = ({
               <p className="text-xs text-[#475569]">
                 {cartMode === 'instant'
                   ? 'Express 4-hour turnaround on the same day'
-                  : 'Standard 24-hour doorstep return'}
+                  : 'Standard 48-hour doorstep return'}
               </p>
             </div>
           </div>
@@ -301,25 +304,49 @@ const PaymentSummaryStep = ({
 
       {/* 4. ACTIVE SUBSCRIPTION COVER BANNER */}
       {activeSubscription?.active && (
-        <section className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center justify-between gap-4">
+        <section
+          className={`rounded-2xl p-4 flex items-center justify-between gap-4 border ${
+            planCover?.usesPlan
+              ? 'bg-emerald-50 border-emerald-200'
+              : 'bg-slate-50 border-slate-200'
+          }`}
+        >
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+            <div
+              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                planCover?.usesPlan
+                  ? 'bg-emerald-100 text-emerald-700'
+                  : 'bg-slate-200 text-slate-600'
+              }`}
+            >
               <FaCrown size={15} />
             </div>
             <div>
-              <p className="text-sm font-bold text-emerald-950">
-                Active Andes subscription applied
+              <p
+                className={`text-sm font-bold ${
+                  planCover?.usesPlan ? 'text-emerald-950' : 'text-slate-900'
+                }`}
+              >
+                {planCover?.usesPlan
+                  ? `${activeSubscription.label || 'Active Pass'} applied`
+                  : "Your plan doesn't cover items in this cart"}
               </p>
-              <p className="text-xs text-emerald-800">
-                {activeSubscription.remainingKg > 0
-                  ? `${activeSubscription.remainingKg.toFixed(1)} kg remaining on your plan`
-                  : 'Plan benefits auto-applied on eligible regular items'}
+              <p
+                className={`text-xs ${
+                  planCover?.usesPlan ? 'text-emerald-800' : 'text-slate-600'
+                }`}
+              >
+                {planCover?.usesPlan
+                  ? activeSubscription.remainingKg > 0
+                    ? `${activeSubscription.remainingKg.toFixed(1)} kg remaining on your plan`
+                    : 'Eligible items are covered ₹0 under your active pass'
+                  : 'These items will be billed at regular rates (wallet cashback still applies on ₹149+)'}
               </p>
             </div>
           </div>
           {subscriptionCoveredEstimate > 0 && (
             <span className="text-xs font-bold text-emerald-800 bg-white border border-emerald-200 px-2.5 py-1 rounded-lg shrink-0">
-              Est. cover -₹{subscriptionCoveredEstimate.toFixed(0)}
+              Saved ₹{subscriptionCoveredEstimate.toFixed(0)}
             </span>
           )}
         </section>
@@ -370,7 +397,8 @@ const PaymentSummaryStep = ({
         onChange={setRiderTip}
       />
 
-      {/* Coupon Card */}
+      {/* Coupon Card (hidden on plan-covered carts — Round 9 N8) */}
+      {!planCover?.usesPlan && (
       <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-5 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -469,6 +497,7 @@ const PaymentSummaryStep = ({
           </div>
         )}
       </section>
+      )}
 
       {/* 5.5 IRONING STAINED/TORN NOTICE & SPECIAL INSTRUCTIONS (Mobile 2.5.9 Parity) */}
       <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-5 space-y-3.5">
@@ -713,10 +742,25 @@ const PaymentSummaryStep = ({
 
           {cashbackConfig?.enabled && estimatedCashback > 0 && (
             <div className="rounded-xl bg-[#0A6FD8] text-white px-4 py-2.5 flex items-center justify-between text-xs font-semibold">
-              <span>You&apos;ll earn ₹{estimatedCashback} wallet cashback on this order</span>
+              <span>
+                You&apos;ll earn ₹{estimatedCashback} wallet cashback
+                {cashbackConfig.fromPlan ? ` (${cashbackConfig.planLabel})` : ' on this order'}
+              </span>
               <span className="text-blue-100">{cashbackConfig.percent}% back</span>
             </div>
           )}
+          {cashbackConfig?.enabled &&
+            estimatedCashback <= 0 &&
+            finalTotal > 0 &&
+            Number(cashbackConfig.minOrder || 0) > finalTotal && (
+              <div className="rounded-xl bg-[#EDF5FD] border border-[#BFDDFC] text-[#081B33] px-4 py-2.5 flex items-center justify-between text-xs font-semibold">
+                <span>
+                  Add ₹{Math.ceil(Number(cashbackConfig.minOrder) - finalTotal)} more to get{' '}
+                  {cashbackConfig.percent}% wallet cashback
+                </span>
+                <span className="text-[#0A6FD8]">{cashbackConfig.percent}% back</span>
+              </div>
+            )}
         </div>
 
         <div className="px-5 py-3 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-center gap-2 text-xs text-[#475569]">

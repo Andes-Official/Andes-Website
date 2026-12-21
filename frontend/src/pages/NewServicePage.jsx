@@ -809,7 +809,7 @@ const ServiceModeToggle = ({
           } ${isLocked && cartMode !== 'regular' ? 'opacity-45 cursor-not-allowed' : ''}`}
         >
           <FaClock className={activeMode === 'regular' ? 'text-[#7CC4FF]' : 'text-slate-400'} size={11} />
-          <span>Standard · 24h</span>
+          <span>Standard · 48h</span>
         </button>
 
         <button

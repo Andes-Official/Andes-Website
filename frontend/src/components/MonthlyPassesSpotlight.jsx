@@ -40,7 +40,7 @@ const MonthlyPassesSpotlight = ({ compact = false }) => {
             Pay less every month. Ironing comes as a bonus.
           </h2>
           <p className="text-sm text-[#526071] leading-relaxed">
-            Prepaid 30-day passes auto-apply ₹0 at checkout across web and app, with free doorstep pickup and zero surprises.
+            Prepaid passes auto-apply ₹0 at checkout across web and app, with any-day pickup, 48-hour turnaround, and wallet cashback up to 20%.
           </p>
         </div>
 
@@ -136,8 +136,17 @@ const MonthlyPassesSpotlight = ({ compact = false }) => {
                       featured ? 'border-white/10 text-slate-200' : 'border-slate-100 text-[#475569]'
                     }`}
                   >
+                    {plan.pieces?.dry_cleaning > 0 && (
+                      <li className="flex items-center gap-2 font-semibold">
+                        <FaCheckCircle
+                          size={11}
+                          className={featured ? 'text-[#7CC4FF] shrink-0' : 'text-emerald-600 shrink-0'}
+                        />
+                        <span>Any {plan.pieces.dry_cleaning} dry cleaning pieces</span>
+                      </li>
+                    )}
                     {plan.kg > 0 && (
-                      <li className="flex items-center gap-2">
+                      <li className="flex items-center gap-2 font-semibold">
                         <FaCheckCircle
                           size={11}
                           className={featured ? 'text-[#7CC4FF] shrink-0' : 'text-emerald-600 shrink-0'}
@@ -147,22 +156,25 @@ const MonthlyPassesSpotlight = ({ compact = false }) => {
                         </span>
                       </li>
                     )}
-                    {plan.pieces?.dry_cleaning > 0 && (
+                    {plan.cardLines && plan.cardLines.length > 0 ? (
+                      plan.cardLines.slice(0, 4).map((line) => (
+                        <li key={line} className="flex items-start gap-2">
+                          <FaCheckCircle
+                            size={11}
+                            className={`${featured ? 'text-[#7CC4FF]' : 'text-emerald-600'} shrink-0 mt-0.5`}
+                          />
+                          <span>{line}</span>
+                        </li>
+                      ))
+                    ) : (
                       <li className="flex items-center gap-2">
                         <FaCheckCircle
                           size={11}
                           className={featured ? 'text-[#7CC4FF] shrink-0' : 'text-emerald-600 shrink-0'}
                         />
-                        <span>{plan.pieces.dry_cleaning} dry cleaning pieces</span>
+                        <span>{plan.pickupSummary || 'Free doorstep pickup & drop'}</span>
                       </li>
                     )}
-                    <li className="flex items-center gap-2">
-                      <FaCheckCircle
-                        size={11}
-                        className={featured ? 'text-[#7CC4FF] shrink-0' : 'text-emerald-600 shrink-0'}
-                      />
-                      <span>Free doorstep pickup &amp; drop</span>
-                    </li>
                   </ul>
 
                   {plan.pieces?.iron > 0 && (

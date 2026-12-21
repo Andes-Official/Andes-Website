@@ -22,10 +22,17 @@ import {
 } from '../services/addressService';
 import {
   PUNE_AREA_COORDS,
+  getActivePuneAreas,
   isServiceablePunePincode,
   isCoordsInPune,
   extractAreaFromText,
+  validateMeaningfulAddress,
 } from '../utils/puneServiceability';
+import {
+  DEFAULT_APP_CONFIG,
+  fetchAppConfig,
+  checkAddressServiceability,
+} from '../services/appConfigService';
 import ConfirmModal from './common/ConfirmModal';
 
 const ADDRESS_TYPES = [
@@ -65,6 +72,14 @@ const AddressList = ({
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [formError, setFormError] = useState('');
+  const [appConfig, setAppConfig] = useState(DEFAULT_APP_CONFIG);
+
+  const activeAreas = getActivePuneAreas(appConfig);
+  const selectableAreas = activeAreas.length > 0 ? activeAreas : PUNE_AREAS;
+
+  useEffect(() => {
+    fetchAppConfig().then(setAppConfig).catch(() => {});
+  }, []);
 
   const [formData, setFormData] = useState({
     ...EMPTY_FORM,
@@ -183,13 +198,38 @@ const AddressList = ({
     if (!currentUser?.uid) return;
     setFormError('');
 
-    const pin = String(formData.pincode || '').trim();
-    if (!isServiceablePunePincode(pin)) {
-      setFormError('Not available in this pincode yet. Pick one of our active Pune areas from the dropdown above.');
+    const addrErr = validateMeaningfulAddress(formData.address);
+    if (addrErr) {
+      setFormError(addrErr);
       return;
     }
 
+    const pin = String(formData.pincode || '').trim();
     const detectedArea = formData.area || extractAreaFromText(formData.address) || 'Pune';
+    const svcCheck = checkAddressServiceability(
+      {
+        address: formData.address,
+        landmark: formData.landmark,
+        area: detectedArea,
+        pincode: pin,
+        location:
+          formData.latitude && formData.longitude
+            ? { latitude: formData.latitude, longitude: formData.longitude }
+            : undefined,
+      },
+      appConfig
+    );
+    if (!svcCheck.ok) {
+      setFormError(
+        svcCheck.title ? `${svcCheck.title}: ${svcCheck.message}` : svcCheck.message
+      );
+      return;
+    }
+
+    if (!isServiceablePunePincode(pin, appConfig)) {
+      setFormError('Not available in this pincode yet. Pick one of our active Pune areas from the dropdown above.');
+      return;
+    }
     setSaving(true);
     try {
       if (editingId) {
@@ -247,7 +287,7 @@ const AddressList = ({
     }
   };
 
-  const pinValid = isServiceablePunePincode(formData.pincode);
+  const pinValid = isServiceablePunePincode(formData.pincode, appConfig);
 
   return (
     <div className="bg-white w-full flex flex-col">
@@ -460,7 +500,7 @@ const AddressList = ({
                   onChange={(e) => handleAreaChange(e.target.value)}
                   className="input-field"
                 >
-                  {PUNE_AREAS.map((area) => (
+                  {selectableAreas.map((area) => (
                     <option key={area} value={area}>
                       {area}
                     </option>

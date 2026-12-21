@@ -2,17 +2,17 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 
 /**
- * Live store configuration from `store_settings/config` — mirrors
- * `andes_now_user/lib/services/app_config_service.dart` so web and mobile
- * share the exact same thresholds, time slots, cashback, service details,
- * high-demand areas, family schedule, student referral, and AI chat flag.
+ * Live store configuration from `store_settings/config` + `dark_store_config/layout` —
+ * mirrors `andes_now_user/lib/services/app_config_service.dart` and `service_area.dart`
+ * so web, mobile, and Admin Portal share the exact same thresholds, time slots,
+ * cashback, service details, high-demand areas, active Pune areas, and plan rules.
  */
 export const DEFAULT_APP_CONFIG = {
   minimumOrderValue: 149,
   freeDeliveryThreshold: 149,
   instantEnabled: true,
   instantPausedMessage:
-    'Andes Instant is currently paused due to high demand. Please choose our Regular 24-hour service for now.',
+    'Andes Instant is currently paused due to high demand. Please choose our Regular 48-hour service for now.',
   subscriptionsEnabled: true,
   subscriptionPausedMessage:
     'Subscriptions are temporarily unavailable. Please check back later.',
@@ -22,9 +22,10 @@ export const DEFAULT_APP_CONFIG = {
   outOfServiceMessage:
     'Sorry, we do not deliver to this area yet. Please choose an address closer to us, or check back soon.',
   highDemandAreas: null,
+  activeDeliveryAreas: null, // live array from dark_store_config/layout.deliveryAreas
   cashback: {
     enabled: true,
-    percent: 5,
+    percent: 2,
     minOrder: 149,
     cap: 100,
   },
@@ -38,11 +39,11 @@ export const DEFAULT_APP_CONFIG = {
     minOrderValue: 0,
   },
   familySchedule: {
-    enabled: true,
-    pickupWeekday: 3, // Wednesday (1=Mon .. 7=Sun)
-    deliveryWeekday: 5, // Friday
+    enabled: false,
+    pickupWeekday: 3,
+    deliveryWeekday: 5,
   },
-  timeSlots: null, // array of { label, startHour, endHour, ... } or strings from config
+  timeSlots: null,
   serviceDetails: {},
   aiChatEnabled: false,
   riderTipOptions: [10, 20, 30],
@@ -73,8 +74,8 @@ function parseCashback(raw) {
   if (!raw || typeof raw !== 'object') return DEFAULT_APP_CONFIG.cashback;
   return {
     enabled: raw.enabled !== false,
-    percent: Math.min(100, Math.max(0, numOr(raw.percent, 5))),
-    minOrder: Math.max(0, numOr(raw.minOrder, 0)),
+    percent: Math.min(100, Math.max(0, numOr(raw.percent, 2))),
+    minOrder: Math.max(0, numOr(raw.minOrder, 149)),
     cap: Math.max(0, numOr(raw.cap, 100)),
   };
 }
@@ -98,23 +99,75 @@ function parseServiceDetailsMap(raw) {
   return out;
 }
 
+export function normalizeAreaText(v) {
+  return String(v ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+export function pincodesIn(text) {
+  const str = String(text ?? '');
+  const matches = str.match(/(?<!\d)\d{6}(?!\d)/g);
+  return matches ? Array.from(new Set(matches)) : [];
+}
+
+/**
+ * Mirrors `containsAreaWords` in `andes_now_user/lib/services/service_area.dart`:
+ * matches whole words ignoring spaces between them ("Market Yard" matches "Marketyard",
+ * while "Narhe" never matches "Narhegaon").
+ */
+export function containsAreaWords(words, locality) {
+  const target = normalizeAreaText(locality).replace(/\s+/g, '');
+  if (!target) return false;
+  for (let i = 0; i < words.length; i += 1) {
+    let joined = '';
+    for (let j = i; j < words.length && joined.length < target.length; j += 1) {
+      joined += words[j];
+      if (joined === target) return true;
+    }
+  }
+  return false;
+}
+
+export const HIGH_DEMAND_DEFAULT_TITLE = 'High Demand';
+export const HIGH_DEMAND_DEFAULT_MESSAGE =
+  "We're seeing very high demand in your area and can't take new orders there right now. Please try another address, or check back soon.";
+
 function parseHighDemand(raw) {
-  if (!raw || typeof raw !== 'object') return null;
+  if (!raw || typeof raw !== 'object' || raw.enabled === false) return null;
   const mode = String(raw.mode || 'log').toLowerCase();
   const pincodes = Array.isArray(raw.pincodes)
-    ? raw.pincodes.map((p) => String(p).trim()).filter(Boolean)
+    ? Array.from(
+        new Set(
+          raw.pincodes
+            .map((p) => String(p ?? '').trim())
+            .filter((p) => /^\d{6}$/.test(p))
+        )
+      )
     : [];
   const localities = Array.isArray(raw.localities)
-    ? raw.localities.map((l) => String(l).toLowerCase().trim()).filter(Boolean)
+    ? Array.from(
+        new Set(
+          raw.localities
+            .map((l) => normalizeAreaText(l))
+            .filter((l) => l.length >= 3)
+        )
+      )
     : [];
   if (pincodes.length === 0 && localities.length === 0) return null;
+  const rawTitle = String(raw.title || '').trim().slice(0, 60);
+  const rawMessage = String(raw.message || '').trim().slice(0, 400);
   return {
-    mode, // 'block' | 'log'
+    enabled: true,
+    mode, // 'log' | 'cancel' (server backstop); client always blocks when enabled
     pincodes,
     localities,
-    message:
-      String(raw.message || '').trim() ||
-      'This area is currently experiencing high demand. Please try again later.',
+    rawLocalities: Array.isArray(raw.localities)
+      ? raw.localities.map((l) => String(l ?? '').trim()).filter(Boolean)
+      : [],
+    title: rawTitle || HIGH_DEMAND_DEFAULT_TITLE,
+    message: rawMessage || HIGH_DEMAND_DEFAULT_MESSAGE,
   };
 }
 
@@ -124,7 +177,18 @@ export async function fetchAppConfig(force = false) {
     return cachedConfig;
   }
   try {
-    const snap = await getDoc(doc(db, 'store_settings', 'config'));
+    const [snap, layoutSnap] = await Promise.all([
+      getDoc(doc(db, 'store_settings', 'config')),
+      getDoc(doc(db, 'dark_store_config', 'layout')).catch(() => null),
+    ]);
+    const layoutAreas =
+      layoutSnap?.exists?.() && Array.isArray(layoutSnap.data()?.deliveryAreas)
+        ? layoutSnap
+            .data()
+            .deliveryAreas.map((a) => String(a || '').trim())
+            .filter(Boolean)
+        : null;
+
     if (snap.exists()) {
       const d = snap.data() || {};
       const fam = d.family_plan_schedule || {};
@@ -158,6 +222,7 @@ export async function fetchAppConfig(force = false) {
           String(d.out_of_service_message || '').trim() ||
           DEFAULT_APP_CONFIG.outOfServiceMessage,
         highDemandAreas: parseHighDemand(d.high_demand_areas),
+        activeDeliveryAreas: layoutAreas,
         cashback: parseCashback(d.cashback),
         bagsSectionEnabled:
           typeof d.bags_section_enabled === 'boolean'
@@ -172,7 +237,7 @@ export async function fetchAppConfig(force = false) {
           minOrderValue: numOr(stu.minOrderValue, 0),
         },
         familySchedule: {
-          enabled: fam.enabled !== false,
+          enabled: fam.enabled === true,
           pickupWeekday: numOr(fam.pickupWeekday, 3),
           deliveryWeekday: numOr(fam.deliveryWeekday, 5),
         },
@@ -197,14 +262,48 @@ export async function fetchAppConfig(force = false) {
   return DEFAULT_APP_CONFIG;
 }
 
-export function computeCashback(payable, cashbackConfig = DEFAULT_APP_CONFIG.cashback) {
-  if (!cashbackConfig?.enabled) return 0;
+/**
+ * Resolves effective wallet cashback config: active pass tier (5% Starter/Plus,
+ * 20% Premium on ₹149+) overrides global 2% cashback (mirrors Round 8 R7).
+ */
+export function getEffectiveCashbackConfig(
+  cashbackConfig = DEFAULT_APP_CONFIG.cashback,
+  activeSubscription = null
+) {
+  const base = cashbackConfig || DEFAULT_APP_CONFIG.cashback;
+  if (activeSubscription?.active && Number(activeSubscription.walletCashbackPercent || 0) > 0) {
+    return {
+      enabled: true,
+      percent: Math.min(100, Math.max(0, Number(activeSubscription.walletCashbackPercent))),
+      minOrder: Math.max(0, Number(activeSubscription.walletCashbackMinOrder ?? 149)),
+      cap: Math.max(0, Number(base.cap || 100)),
+      fromPlan: true,
+      planLabel: activeSubscription.label || 'Active Pass',
+    };
+  }
+  return {
+    enabled: base.enabled !== false,
+    percent: Math.min(100, Math.max(0, Number(base.percent ?? 2))),
+    minOrder: Math.max(0, Number(base.minOrder ?? 149)),
+    cap: Math.max(0, Number(base.cap ?? 100)),
+    fromPlan: false,
+    planLabel: '',
+  };
+}
+
+export function computeCashback(
+  payable,
+  cashbackConfig = DEFAULT_APP_CONFIG.cashback,
+  activeSubscription = null
+) {
+  const eff = getEffectiveCashbackConfig(cashbackConfig, activeSubscription);
+  if (!eff.enabled) return 0;
   const amount = Number(payable || 0);
-  if (!Number.isFinite(amount) || amount <= 0 || amount < Number(cashbackConfig.minOrder || 0)) {
+  if (!Number.isFinite(amount) || amount <= 0 || amount < eff.minOrder) {
     return 0;
   }
-  const raw = Math.floor((amount * Number(cashbackConfig.percent || 0)) / 100);
-  return Math.min(raw, Number(cashbackConfig.cap || 100));
+  const raw = Math.floor((amount * eff.percent) / 100);
+  return eff.cap > 0 ? Math.min(raw, eff.cap) : raw;
 }
 
 function haversineKm(lat1, lng1, lat2, lng2) {
@@ -218,31 +317,71 @@ function haversineKm(lat1, lng1, lat2, lng2) {
   return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-export function checkAddressServiceability(addressObj, config = DEFAULT_APP_CONFIG) {
-  if (!addressObj) return { ok: true, highDemandHit: false };
+export function matchHighDemandAddress(addressObj, hdConfig) {
+  if (!hdConfig || !addressObj) return null;
+  const loc = addressObj.location && typeof addressObj.location === 'object' ? addressObj.location : {};
+  const texts = [
+    addressObj.address,
+    addressObj.area,
+    addressObj.subLocality,
+    addressObj.landmark,
+    loc.address,
+    loc.area,
+    loc.subLocality,
+  ];
 
-  const pin = String(addressObj.pincode || '').trim();
-  const fullText = `${addressObj.address || ''} ${addressObj.area || ''} ${addressObj.landmark || ''}`.toLowerCase();
+  const pins = new Set();
+  for (const p of [addressObj.pincode, loc.pincode]) {
+    const t = String(p ?? '').trim();
+    if (/^\d{6}$/.test(t)) pins.add(t);
+  }
+  for (const t of texts) {
+    for (const p of pincodesIn(t)) pins.add(p);
+  }
 
-  // High-demand area check
-  const hd = config?.highDemandAreas;
-  let highDemandHit = false;
-  if (hd) {
-    if (pin && hd.pincodes.includes(pin)) highDemandHit = true;
-    if (!highDemandHit && hd.localities.some((loc) => loc && fullText.includes(loc))) {
-      highDemandHit = true;
-    }
-    if (highDemandHit && hd.mode === 'block') {
-      return {
-        ok: false,
-        highDemandHit: true,
-        reason: 'high_demand',
-        message: hd.message,
-      };
+  let matchedPincode = null;
+  for (const p of hdConfig.pincodes || []) {
+    if (pins.has(p)) {
+      matchedPincode = p;
+      break;
     }
   }
 
-  // Distance radius check when coordinates are available
+  const words = texts
+    .map((t) => normalizeAreaText(t))
+    .flatMap((t) => t.split(' '))
+    .filter(Boolean);
+
+  let matchedLocality = null;
+  for (const l of hdConfig.localities || []) {
+    if (containsAreaWords(words, l)) {
+      matchedLocality = l;
+      break;
+    }
+  }
+
+  if (!matchedPincode && !matchedLocality) return null;
+  return { pincode: matchedPincode, locality: matchedLocality };
+}
+
+export function checkAddressServiceability(addressObj, config = DEFAULT_APP_CONFIG) {
+  if (!addressObj) return { ok: true, highDemandHit: false };
+
+  // 1. High-demand area check (mirrors service_area.dart: client blocks whenever matched)
+  const hd = config?.highDemandAreas;
+  const hdHit = matchHighDemandAddress(addressObj, hd);
+  if (hdHit) {
+    return {
+      ok: false,
+      highDemandHit: true,
+      highDemandMatch: hdHit,
+      reason: 'high_demand',
+      title: hd.title || HIGH_DEMAND_DEFAULT_TITLE,
+      message: hd.message || HIGH_DEMAND_DEFAULT_MESSAGE,
+    };
+  }
+
+  // 2. Distance radius check when coordinates are available
   const lat = Number(addressObj.location?.latitude);
   const lng = Number(addressObj.location?.longitude);
   if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0) {
@@ -250,13 +389,14 @@ export function checkAddressServiceability(addressObj, config = DEFAULT_APP_CONF
     if (dist > Number(config.serviceRadiusKm || 10)) {
       return {
         ok: false,
-        highDemandHit,
+        highDemandHit: false,
         reason: 'out_of_radius',
         distanceKm: Number(dist.toFixed(1)),
+        title: 'Not serviceable in your area',
         message: config.outOfServiceMessage,
       };
     }
   }
 
-  return { ok: true, highDemandHit };
+  return { ok: true, highDemandHit: false };
 }

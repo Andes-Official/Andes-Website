@@ -14,7 +14,7 @@ const PROCESS_STEPS = [
     title: "Schedule a 3-hour slot",
     description:
       "Pick Wash & Fold, Steam Press, or Dry Cleaning on andes.co.in or the mobile app and choose a pickup window that fits your day.",
-    detail: "Standard 24-hour delivery or 4-hour Andes Instant.",
+    detail: "Standard 48-hour delivery or 4-hour Andes Instant.",
   },
   {
     num: "02",
@@ -52,7 +52,7 @@ const Working = () => {
         <title>How it Works | Andes Laundry</title>
         <meta
           name="description"
-          content="See how Andes Laundry doorstep pickup, OTP handover, separate-load washing, and 24-hour delivery work in Pune."
+          content="See how Andes Laundry doorstep pickup, OTP handover, separate-load washing, and 48-hour delivery work in Pune."
         />
         <link rel="canonical" href="https://andes.co.in/how-it-works" />
       </Helmet>

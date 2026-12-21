@@ -61,7 +61,7 @@ const buildGuestReply = (rawText) => {
 
   if (/\b(pickup|pick up|how|work|works|otp|slot|time|turnaround|instant|4\s*h|24\s*h|deliver|delivery)\b/.test(q)) {
     return {
-      text: 'How Andes works:\n1. Book a 3-hour slot (Standard 24h or 4h Andes Instant).\n2. Hand over your bag at the door with your private 6-digit pickup OTP.\n3. Every order is washed separately in RO water and returned folded or steam-pressed with a delivery OTP.',
+      text: 'How Andes works:\n1. Book the 6–10 PM slot (Standard 48h or 4h Andes Instant).\n2. Hand over your bag at the door with your private 6-digit pickup OTP.\n3. Every order is washed separately in RO water and returned folded or steam-pressed with a delivery OTP.',
       action: { label: 'Schedule a pickup →', to: '/services' },
     };
   }
@@ -88,7 +88,7 @@ const buildGuestReply = (rawText) => {
   }
 
   return {
-    text: 'I can help with Pune prices, serviceable areas, 24h Standard vs 4h Instant pickup, dry cleaning, and Andes Assured care. For personalized live AI chat or order help, sign in with your mobile number.',
+    text: 'I can help with Pune prices, serviceable areas, 48h Standard vs 4h Instant pickup, dry cleaning, and Andes Assured care. For personalized live AI chat or order help, sign in with your mobile number.',
     action: { label: 'Sign in for live AI chat →', to: '/login' },
   };
 };
