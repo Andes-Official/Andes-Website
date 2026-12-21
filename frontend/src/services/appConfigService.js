@@ -194,6 +194,9 @@ export async function fetchAppConfig(force = false) {
       const fam = d.family_plan_schedule || {};
       const stu = d.student_referral || {};
       const aiChat = d.ai_chat || {};
+      const configAreas = Array.isArray(d.active_delivery_areas) && d.active_delivery_areas.length > 0
+        ? d.active_delivery_areas.map((a) => String(a || '').trim()).filter(Boolean)
+        : layoutAreas;
       cachedConfig = {
         ...DEFAULT_APP_CONFIG,
         minimumOrderValue: numOr(d.minimum_order_value, DEFAULT_APP_CONFIG.minimumOrderValue),
@@ -222,7 +225,7 @@ export async function fetchAppConfig(force = false) {
           String(d.out_of_service_message || '').trim() ||
           DEFAULT_APP_CONFIG.outOfServiceMessage,
         highDemandAreas: parseHighDemand(d.high_demand_areas),
-        activeDeliveryAreas: layoutAreas,
+        activeDeliveryAreas: configAreas,
         cashback: parseCashback(d.cashback),
         bagsSectionEnabled:
           typeof d.bags_section_enabled === 'boolean'
