@@ -201,7 +201,7 @@ const Dashboard = () => {
               </div>
               <p className="text-xs text-[#475569] mt-0.5">
                 {formatSubscriptionAllowance(activeSubscription)}
-                {activeSubscription.expiryDate
+                {!activeSubscription.unlimited && activeSubscription.expiryDate
                   ? ` • Valid till ${activeSubscription.expiryDate.toLocaleDateString('en-IN', {
                       day: 'numeric',
                       month: 'short',

@@ -40,6 +40,8 @@ import {
   fetchLiveSubscriptionStatus,
   fetchSubscriptionPlans,
   findBestPassUpsell,
+  redeemEmployeeBenefitCoupon,
+  invalidateLiveSubscriptionCache,
 } from '../services/subscriptionService';
 
 const MIN_ORDER_VALUE = 149;
@@ -56,7 +58,7 @@ const OrderPlacement = () => {
     totalItems,
     totalPrice,
   } = useOrder();
-  const { currentUser, saveCustomerName } = useAuth();
+  const { currentUser, saveCustomerName, refreshCurrentUser } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -211,18 +213,26 @@ const OrderPlacement = () => {
   const minOrderValue = appConfig.minimumOrderValue ?? MIN_ORDER_VALUE;
   const riderTipPresets = appConfig.riderTipOptions ?? [10, 20, 30];
   const riderTipMax = appConfig.riderTipMax ?? 200;
-  const convenienceFee = isInstant
+  const isUnlimitedBenefit = Boolean(activeSubscription.active && activeSubscription.unlimited);
+  const convenienceFee = isUnlimitedBenefit
+    ? 0
+    : isInstant
     ? feeConfig.instantConvenienceFee
     : feeConfig.regularConvenienceFee;
   const freeDeliveryThreshold =
     appConfig.freeDeliveryThreshold ?? feeConfig.freeDeliveryMinOrder ?? 149;
-  const deliveryFee =
-    planCover.usesPlan || appliedCoupon?.freeDelivery || totalPrice >= freeDeliveryThreshold
-      ? 0
-      : feeConfig.deliveryFee;
+  const deliveryFee = isUnlimitedBenefit
+    ? 0
+    : planCover.usesPlan || appliedCoupon?.freeDelivery || totalPrice >= freeDeliveryThreshold
+    ? 0
+    : feeConfig.deliveryFee;
 
-  const itemTotalAfterPlan = Math.max(0, totalPrice - planCover.estimatedCoverAmount);
-  const effectiveCouponDiscount = Math.min(couponDiscount, itemTotalAfterPlan);
+  const itemTotalAfterPlan = isUnlimitedBenefit
+    ? 0
+    : Math.max(0, totalPrice - planCover.estimatedCoverAmount);
+  const effectiveCouponDiscount = isUnlimitedBenefit
+    ? 0
+    : Math.min(couponDiscount, itemTotalAfterPlan);
 
   const subtotalBeforeWallet = Math.max(
     0,
@@ -239,7 +249,7 @@ const OrderPlacement = () => {
       : 0;
 
   const finalTotal = Math.max(0, subtotalBeforeWallet - walletApplied);
-  const isBelowMOV = !planCover.fullyCovered && totalPrice < minOrderValue;
+  const isBelowMOV = !isUnlimitedBenefit && !planCover.fullyCovered && totalPrice < minOrderValue;
   const hasIroningItems = useMemo(() => cart.some((item) => isIroningOnlyItem(item)), [cart]);
   const serviceability = useMemo(
     () => checkAddressServiceability(selectedAddress, appConfig),
@@ -264,6 +274,22 @@ const OrderPlacement = () => {
     setCouponLoading(true);
     setCouponError('');
     try {
+      const upper = String(code || '').trim().toUpperCase();
+      if (upper.startsWith('EMP-')) {
+        const empRes = await redeemEmployeeBenefitCoupon(upper);
+        if (empRes?.ok && empRes?.activated) {
+          invalidateLiveSubscriptionCache();
+          await refreshCurrentUser?.();
+          const fresh = await fetchLiveSubscriptionStatus(currentUser.uid, true).catch(() => null);
+          if (fresh) setLiveSubStatus(fresh);
+          setAppliedCoupon(null);
+          setCouponDiscount(0);
+          toast.success(empRes.message || 'Employee Benefit activated! Every item is now ₹0.');
+        } else {
+          setCouponError(empRes?.message || 'Could not redeem Employee Benefit coupon.');
+        }
+        return;
+      }
       const res = await validateAndComputeCoupon({
         code,
         uid: currentUser.uid,

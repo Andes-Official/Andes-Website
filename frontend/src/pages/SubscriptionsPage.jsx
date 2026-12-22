@@ -9,6 +9,8 @@ import {
   fetchLiveSubscriptionStatus,
   getActiveSubscriptionSummary,
   validateSubscriptionCoupon,
+  redeemEmployeeBenefitCoupon,
+  invalidateLiveSubscriptionCache,
   activateSubscriptionViaServer,
   PIECE_KEYS,
   PIECE_LABELS,
@@ -41,6 +43,9 @@ const SubscriptionsPage = () => {
 
   const [couponCode, setCouponCode] = useState('');
   const [couponState, setCouponState] = useState({ checking: false, applied: null, error: '' });
+  const [benefitCode, setBenefitCode] = useState('');
+  const [benefitRedeeming, setBenefitRedeeming] = useState(false);
+  const [benefitError, setBenefitError] = useState('');
   const [purchasing, setPurchasing] = useState(false);
 
   const [liveStatus, setLiveStatus] = useState(null);
@@ -142,13 +147,53 @@ const SubscriptionsPage = () => {
       ? couponState.applied.price
       : selectedPlan?.price || 0;
 
+  const handleRedeemBenefitCode = async (e) => {
+    e?.preventDefault?.();
+    const cleaned = benefitCode.trim().toUpperCase();
+    if (!cleaned || benefitRedeeming) return;
+    setBenefitRedeeming(true);
+    setBenefitError('');
+    try {
+      const data = await redeemEmployeeBenefitCoupon(cleaned);
+      if (data?.ok && data?.activated) {
+        toast.success(data.message || 'Employee Benefit activated! Every item is now ₹0.');
+        setBenefitCode('');
+        invalidateLiveSubscriptionCache();
+        await refreshCurrentUser?.();
+        if (currentUser?.uid) {
+          const fresh = await fetchLiveSubscriptionStatus(currentUser.uid, true).catch(() => null);
+          if (fresh) setLiveStatus(fresh);
+        }
+      } else {
+        setBenefitError(data?.message || 'Could not redeem that code.');
+      }
+    } catch (err) {
+      setBenefitError(err?.message || 'Could not redeem that code.');
+    } finally {
+      setBenefitRedeeming(false);
+    }
+  };
+
   const handleValidateCoupon = async (e) => {
     e.preventDefault();
     if (!selectedPlan || !couponCode.trim()) return;
     setCouponState({ checking: true, applied: null, error: '' });
     try {
-      const data = await validateSubscriptionCoupon(selectedPlan.id, couponCode);
-      if (data?.ok && typeof data.price === 'number') {
+      const data = await validateSubscriptionCoupon(selectedPlan.id, couponCode, { previewOnly: true });
+      if (data?.ok && data.employeeBenefit) {
+        setCouponState({
+          checking: false,
+          applied: {
+            code: couponCode.trim().toUpperCase(),
+            planId: selectedPlan.id,
+            price: 0,
+            employeeBenefit: true,
+            label: 'Employee Benefit',
+          },
+          error: '',
+        });
+        toast.success('Valid Employee Benefit code! Tap below to activate ₹0 unlimited orders.');
+      } else if (data?.ok && typeof data.price === 'number') {
         setCouponState({
           checking: false,
           applied: {
@@ -178,6 +223,27 @@ const SubscriptionsPage = () => {
 
   const handleSubscribe = async () => {
     if (!selectedPlan || !currentUser) return;
+    if (couponState.applied?.employeeBenefit && couponState.applied?.code) {
+      setPurchasing(true);
+      try {
+        const res = await redeemEmployeeBenefitCoupon(couponState.applied.code);
+        if (res?.ok && res?.activated) {
+          toast.success(res.message || 'Employee Benefit activated! Every item is now ₹0.');
+          setCouponCode('');
+          setCouponState({ checking: false, applied: null, error: '' });
+          await refreshCurrentUser?.();
+          const fresh = await fetchLiveSubscriptionStatus(currentUser.uid, true).catch(() => null);
+          if (fresh) setLiveStatus(fresh);
+        } else {
+          toast.error(res?.message || 'Could not activate Employee Benefit.');
+        }
+      } catch (err) {
+        toast.error(err?.message || 'Could not activate Employee Benefit.');
+      } finally {
+        setPurchasing(false);
+      }
+      return;
+    }
     setPurchasing(true);
     try {
       const res = await initiatePhonePeWebUtilityPayment({
@@ -296,6 +362,43 @@ const SubscriptionsPage = () => {
         </div>
       )}
 
+      {/* Employee Benefit Code Redeem Bar */}
+      {!activeSub.unlimited && currentUser?.uid && (
+        <section className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-950">
+              <FaGift className="text-emerald-600" size={12} />
+              Have an Employee Benefit code?
+            </p>
+            <p className="text-[11.5px] text-emerald-900/80 mt-0.5">
+              One-time code locked to your staff personal phone number. Unlocks unlimited ₹0 orders.
+            </p>
+            {benefitError && (
+              <p className="text-xs font-semibold text-red-600 mt-1">{benefitError}</p>
+            )}
+          </div>
+          <form onSubmit={handleRedeemBenefitCode} className="flex gap-2 w-full sm:w-auto shrink-0">
+            <input
+              type="text"
+              value={benefitCode}
+              onChange={(e) => {
+                setBenefitCode(e.target.value.toUpperCase());
+                setBenefitError('');
+              }}
+              placeholder="EMP-XXXX-XXXX"
+              className="input-field uppercase font-mono text-xs flex-1 sm:w-44 bg-white"
+            />
+            <button
+              type="submit"
+              disabled={benefitRedeeming || !benefitCode.trim()}
+              className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-colors shrink-0 disabled:opacity-50"
+            >
+              {benefitRedeeming ? 'Activating...' : 'Activate'}
+            </button>
+          </form>
+        </section>
+      )}
+
       {/* Active Subscription Status Card */}
       {activeSub.active && (
         <section className="bg-white rounded-2xl border border-emerald-200 shadow-soft p-6 space-y-4">
@@ -307,53 +410,59 @@ const SubscriptionsPage = () => {
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="font-display text-lg font-bold text-[#0F172A]">
-                    {activeSub.label || 'Active subscription'}
+                    {activeSub.label || (activeSub.unlimited ? 'Employee Benefit' : 'Active subscription')}
                   </h2>
                   <span className="text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                    {activeSub.usedUp ? 'Used up' : 'Active'}
+                    {activeSub.unlimited ? 'Unlimited · ₹0 on all items' : activeSub.usedUp ? 'Used up' : 'Active'}
                   </span>
-                  {typeof activeSub.daysLeft === 'number' && (
+                  {!activeSub.unlimited && typeof activeSub.daysLeft === 'number' && (
                     <span className="text-xs font-semibold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full">
                       {activeSub.daysLeft}d left
                     </span>
                   )}
-                  {typeof activeSub.pickupsLeft === 'number' && (
+                  {!activeSub.unlimited && typeof activeSub.pickupsLeft === 'number' && (
                     <span className="text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-0.5 rounded-full">
                       {activeSub.pickupsLeft} pickup{activeSub.pickupsLeft === 1 ? '' : 's'} left
                     </span>
                   )}
-                  {activeSub.walletCashbackPercent > 0 && (
+                  {!activeSub.unlimited && activeSub.walletCashbackPercent > 0 && (
                     <span className="text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full">
                       {activeSub.walletCashbackPercent}% wallet cashback
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-[#475569] mt-0.5">
-                  {activeSub.startDate
-                    ? `Started ${activeSub.startDate.toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })} • `
-                    : ''}
-                  {activeSub.expiryDate
-                    ? `Expires on ${activeSub.expiryDate.toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'long',
-                        year: 'numeric',
-                      })}`
-                    : 'Auto-applied on eligible regular wash orders'}
+                  {activeSub.unlimited
+                    ? 'Active until revoked by Andes • Every service, fee, and pickup is ₹0'
+                    : (
+                      <>
+                        {activeSub.startDate
+                          ? `Started ${activeSub.startDate.toLocaleDateString('en-IN', {
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric',
+                            })} • `
+                          : ''}
+                        {activeSub.expiryDate
+                          ? `Expires on ${activeSub.expiryDate.toLocaleDateString('en-IN', {
+                              day: 'numeric',
+                              month: 'long',
+                              year: 'numeric',
+                            })}`
+                          : 'Auto-applied on eligible regular wash orders'}
+                      </>
+                    )}
                 </p>
               </div>
             </div>
 
             <Link to="/services" className="btn-primary text-xs">
-              <span>Use plan in cart</span>
+              <span>{activeSub.unlimited ? 'Place ₹0 order' : 'Use plan in cart'}</span>
               <FaArrowRight size={10} />
             </Link>
           </div>
 
-          {activeSub.planKg > 0 && (
+          {!activeSub.unlimited && activeSub.planKg > 0 && (
             <div className="space-y-2 pt-2">
               <div className="flex justify-between text-xs font-semibold">
                 <span className="text-[#475569]">
@@ -372,7 +481,7 @@ const SubscriptionsPage = () => {
             </div>
           )}
 
-          {PIECE_KEYS.some((k) => (activeSub.pieces?.[k] || 0) > 0) && (
+          {!activeSub.unlimited && PIECE_KEYS.some((k) => (activeSub.pieces?.[k] || 0) > 0) && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
               {PIECE_KEYS.filter((k) => (activeSub.pieces?.[k] || 0) > 0).map((k) => {
                 const total = activeSub.pieces[k] || 0;
@@ -634,7 +743,9 @@ const SubscriptionsPage = () => {
               disabled={purchasing || appConfig.subscriptionsEnabled === false}
               className="btn-primary px-8 py-3 disabled:opacity-50"
             >
-              {appConfig.subscriptionsEnabled === false
+              {couponState.applied?.employeeBenefit
+                ? 'Activate Employee Benefit (₹0)'
+                : appConfig.subscriptionsEnabled === false
                 ? 'Subscriptions paused'
                 : purchasing
                 ? 'Starting checkout...'

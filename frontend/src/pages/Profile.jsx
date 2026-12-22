@@ -152,7 +152,9 @@ const Profile = () => {
             {activeSub.active && (
               <span className="text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full">
                 {activeSub.label || 'Active Plan'}
-                {activeSub.expiryDate
+                {activeSub.unlimited
+                  ? ' • Unlimited ₹0'
+                  : activeSub.expiryDate
                   ? ` • till ${activeSub.expiryDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`
                   : ''}
               </span>
