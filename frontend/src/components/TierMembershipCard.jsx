@@ -274,15 +274,36 @@ const TierMembershipCard = ({
   }
 
   // ── Variant: hero (Subscriptions page architectural membership pass) ─────
+  const isPremium = theme.key === 'premium';
+  const isStudent = theme.key === 'student';
+  const isPlus = theme.key === 'plus';
+
   return (
     <section
       className={`relative overflow-hidden rounded-[26px] border ${theme.surface} ${
-        isEmployee ? 'p-2 sm:p-2.5 shadow-[0_24px_60px_-24px_rgba(8,12,20,0.45)]' : 'p-6 sm:p-8 shadow-soft'
+        isEmployee
+          ? 'p-2 sm:p-2.5 shadow-[0_24px_60px_-24px_rgba(8,12,20,0.45)]'
+          : isPremium
+          ? 'p-6 sm:p-8 lg:p-9 shadow-[0_20px_50px_-24px_rgba(9,19,36,0.42)]'
+          : 'p-6 sm:p-8 shadow-soft'
       } ${className}`}
     >
-      {/* Left architectural rank spine for non-employee tiers */}
-      {!isEmployee && (
+      {/* Top brushed-brass hairline rule for Premium */}
+      {isPremium && (
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[2px] bg-[#C7A664]/70" />
+      )}
+      {/* Left architectural rank spine for Starter, Student & Plus */}
+      {!isEmployee && !isPremium && (
         <span aria-hidden="true" className={`absolute left-0 top-0 bottom-0 w-1 ${theme.accentSpine}`} />
+      )}
+      {/* Editorial corner registration ticks for Premium & Employee */}
+      {(isPremium || isEmployee) && (
+        <>
+          <span aria-hidden="true" className="pointer-events-none absolute top-4 left-4 w-3 h-3 border-t border-l border-[#D6BE8A]/45" />
+          <span aria-hidden="true" className="pointer-events-none absolute top-4 right-4 w-3 h-3 border-t border-r border-[#D6BE8A]/45" />
+          <span aria-hidden="true" className="pointer-events-none absolute bottom-4 left-4 w-3 h-3 border-b border-l border-[#D6BE8A]/45" />
+          <span aria-hidden="true" className="pointer-events-none absolute bottom-4 right-4 w-3 h-3 border-b border-r border-[#D6BE8A]/45" />
+        </>
       )}
 
       {/* Inner double-frame hairline for Employee Benefit (physical letterpress keycard craft) */}
@@ -297,7 +318,7 @@ const TierMembershipCard = ({
           {/* Left Masthead & Member Credential (5 cols) */}
           <div className="lg:col-span-5 flex flex-col justify-between gap-6">
             <div className="space-y-3">
-              <div className="flex items-center justify-between gap-3">
+              <div className={`flex items-center justify-between gap-3 ${isStudent ? 'pb-2.5 border-b border-[#D6DFEE]' : ''}`}>
                 <span className={`font-mono text-[10.5px] font-semibold uppercase tracking-[0.22em] ${theme.eyebrow}`}>
                   {theme.code}
                 </span>
@@ -307,13 +328,38 @@ const TierMembershipCard = ({
               </div>
 
               <div>
-                <h2 className="font-display text-2xl sm:text-[32px] font-bold tracking-[-0.03em] leading-[1.1]">
+                <h2 className={`font-display font-bold tracking-[-0.03em] leading-[1.08] ${
+                  isEmployee || isPremium ? 'text-3xl sm:text-[34px]' : 'text-2xl sm:text-[30px]'
+                }`}>
                   {title}
                 </h2>
                 <p className={`font-serif-accent italic text-xl sm:text-2xl mt-1 ${theme.serifAccent}`}>
                   {theme.tagline}
                 </p>
               </div>
+
+              {/* Rank-specific signature perk callout for Plus & Premium */}
+              {(isPremium || isPlus) && (
+                <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 border-y ${theme.innerRule} text-[11.5px] font-medium ${theme.eyebrow}`}>
+                  {isPremium ? (
+                    <>
+                      <span>20% off paid orders</span>
+                      <span className="opacity-40">·</span>
+                      <span>20% wallet cashback</span>
+                      <span className="opacity-40">·</span>
+                      <span>Priority care</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>5% wallet cashback</span>
+                      <span className="opacity-40">·</span>
+                      <span>Any-day pickups</span>
+                      <span className="opacity-40">·</span>
+                      <span>48h turnaround</span>
+                    </>
+                  )}
+                </div>
+              )}
 
               <p className={`text-xs sm:text-[13px] leading-relaxed ${theme.muted}`}>
                 {isEmployee

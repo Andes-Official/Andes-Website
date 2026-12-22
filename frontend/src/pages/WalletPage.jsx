@@ -1,9 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useAuth } from '../context/AuthContext';
 import { trackEvent, trackRevenue } from '../utils/analytics';
+import { getActiveSubscriptionSummary } from '../services/subscriptionService';
+import { getTierTheme } from '../utils/tierTheme';
 import {
   subscribeToWallet,
   subscribeToWalletTransactions,
@@ -43,6 +45,8 @@ const WalletPage = () => {
   const [txLoading, setTxLoading] = useState(true);
   const [topUpAmount, setTopUpAmount] = useState('500');
   const [toppingUp, setToppingUp] = useState(false);
+  const activeSub = useMemo(() => getActiveSubscriptionSummary(currentUser), [currentUser]);
+  const tierTheme = activeSub.active ? getTierTheme(activeSub) : null;
 
   useEffect(() => {
     if (!currentUser?.uid) return;
@@ -162,57 +166,79 @@ const WalletPage = () => {
       </Helmet>
 
       <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#081B33]">
           Andes Wallet
         </h1>
-        <p className="text-sm text-[#475569] mt-0.5">
-          Your live balance synced with the Andes mobile app—spendable directly at checkout.
+        <p className="text-sm text-[#526071] mt-0.5">
+          Your live balance synced with the Andes mobile app, spendable directly at checkout.
         </p>
       </div>
 
       {/* Balance + Top-up Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Balance Summary Card */}
-        <section className="lg:col-span-5 bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-6 flex flex-col justify-between space-y-6">
+        {/* Balance Summary Card (Rank-styled when member holds a tier) */}
+        <section
+          className={`relative overflow-hidden lg:col-span-5 rounded-2xl border p-6 flex flex-col justify-between space-y-6 ${
+            tierTheme ? tierTheme.surface : 'bg-[#FDFCFA] border-[#E5E1D8] text-[#081B33]'
+          }`}
+        >
+          {tierTheme && (
+            <span aria-hidden="true" className={`absolute left-0 top-0 bottom-0 w-1 ${tierTheme.accentSpine}`} />
+          )}
           <div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#475569]">Available balance</span>
-              <div className="w-10 h-10 rounded-xl bg-brand-light text-brand flex items-center justify-center">
-                <FaWallet size={16} />
-              </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className={`font-mono text-[10px] font-semibold uppercase tracking-[0.18em] ${tierTheme ? tierTheme.eyebrow : 'text-[#64748B]'}`}>
+                {tierTheme ? tierTheme.code : 'Available Balance'}
+              </span>
+              <FaWallet size={14} className={tierTheme ? tierTheme.eyebrow : 'text-[#64748B]'} />
             </div>
 
             {wallet.loading ? (
-              <div className="h-10 w-32 bg-slate-100 rounded-lg mt-2 animate-pulse" />
+              <div className="h-10 w-32 bg-current/10 rounded-lg mt-3 animate-pulse" />
             ) : (
-              <p className="font-display text-4xl font-bold text-[#0F172A] mt-2">
+              <p className="font-display text-4xl font-bold tabular-nums mt-2.5 tracking-tight">
                 ₹{wallet.spendable.toFixed(0)}
               </p>
             )}
 
+            {tierTheme && (
+              <p className={`text-xs mt-2 ${tierTheme.muted}`}>
+                {activeSub.unlimited
+                  ? 'Team All-Access active · every order is ₹0'
+                  : activeSub.walletCashbackPercent > 0
+                  ? `${activeSub.label || tierTheme.shortName} · earning ${activeSub.walletCashbackPercent}% cashback`
+                  : `${activeSub.label || tierTheme.shortName} active`}
+              </p>
+            )}
+
             {wallet.held > 0 && (
-              <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mt-3">
+              <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mt-3">
                 ₹{wallet.held.toFixed(0)} of total ₹{wallet.balance.toFixed(0)} is held for an active campaign bundle.
               </p>
             )}
           </div>
 
-          <div className="space-y-3 pt-4 border-t border-[#E2E8F0]">
-            <p className="text-xs text-[#475569] leading-relaxed">
+          <div className={`space-y-3 pt-4 border-t ${tierTheme ? tierTheme.innerRule : 'border-[#E5E1D8]'}`}>
+            <p className={`text-xs leading-relaxed ${tierTheme ? tierTheme.muted : 'text-[#526071]'}`}>
               Wallet credits come from refunds, referral rewards, cashback, and top-ups. All balance updates are server-verified.
             </p>
-            <Link to="/services" className="btn-secondary w-full text-xs">
-              <FaShoppingBag size={12} />
-              <span>Use balance on a new order</span>
+            <Link
+              to="/services"
+              className={`inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl border text-xs font-semibold transition-colors ${
+                tierTheme ? tierTheme.ctaSecondary : 'bg-white hover:bg-[#F7F5F0] text-[#081B33] border-[#E5E1D8]'
+              }`}
+            >
+              <FaShoppingBag size={11} />
+              <span>{activeSub.unlimited ? 'Place ₹0 order' : 'Use balance on a new order'}</span>
             </Link>
           </div>
         </section>
 
         {/* Top-up Card */}
-        <section className="lg:col-span-7 bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-6 space-y-5">
+        <section className="lg:col-span-7 bg-[#FDFCFA] rounded-2xl border border-[#E5E1D8] p-6 space-y-5">
           <div>
-            <h2 className="font-display text-lg font-bold text-[#0F172A]">Add money to wallet</h2>
-            <p className="text-xs text-[#475569] mt-0.5">
+            <h2 className="font-display text-lg font-bold text-[#081B33]">Add money to wallet</h2>
+            <p className="text-xs text-[#526071] mt-0.5">
               Quickly top up your Andes Wallet for faster one-tap checkout.
             </p>
           </div>
@@ -228,8 +254,8 @@ const WalletPage = () => {
                     onClick={() => setTopUpAmount(String(amt))}
                     className={`px-4 py-2 rounded-xl border text-sm font-semibold transition-colors ${
                       active
-                        ? 'bg-brand text-white border-brand'
-                        : 'bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0] hover:border-brand/40'
+                        ? 'bg-[#081B33] text-[#FDFCFA] border-[#081B33]'
+                        : 'bg-[#F7F5F0] text-[#081B33] border-[#E5E1D8] hover:border-[#081B33]/35'
                     }`}
                   >
                     +₹{amt}
@@ -240,7 +266,7 @@ const WalletPage = () => {
 
             <div className="flex flex-col sm:flex-row gap-3">
               <div className="relative flex-1">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#475569]">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#526071]">
                   ₹
                 </span>
                 <input
@@ -263,8 +289,8 @@ const WalletPage = () => {
               </button>
             </div>
 
-            <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569]">
-              <FaInfoCircle className="text-brand mt-0.5 shrink-0" />
+            <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#F7F5F0] border border-[#E5E1D8] text-xs text-[#526071]">
+              <FaInfoCircle className="text-[#081B33] mt-0.5 shrink-0" />
               <span>
                 Secured via Zoho Payments (UPI, cards, net banking, and wallets). Wallet balance syncs instantly with the Andes mobile app.
               </span>
@@ -274,10 +300,10 @@ const WalletPage = () => {
       </div>
 
       {/* Transaction Ledger */}
-      <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
-          <h2 className="font-display text-base font-bold text-[#0F172A]">Transaction history</h2>
-          <span className="text-xs text-[#475569]">{transactions.length} recent entries</span>
+      <section className="bg-[#FDFCFA] rounded-2xl border border-[#E5E1D8] overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#E5E1D8] flex items-center justify-between">
+          <h2 className="font-display text-base font-bold text-[#081B33]">Transaction history</h2>
+          <span className="font-mono text-[11px] text-[#64748B]">{transactions.length} entries</span>
         </div>
 
         {txLoading ? (

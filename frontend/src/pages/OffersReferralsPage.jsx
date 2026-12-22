@@ -1,11 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useAuth } from '../context/AuthContext';
 import { fetchAvailableCoupons, parseCouponTiers } from '../services/couponService';
 import { getOrCreateReferralCode, applyFriendReferralCode } from '../services/referralService';
+import { getActiveSubscriptionSummary } from '../services/subscriptionService';
 import MonthlyPassesSpotlight from '../components/MonthlyPassesSpotlight';
+import TierMembershipCard from '../components/TierMembershipCard';
 import {
   FaCopy,
   FaGift,
@@ -26,6 +28,7 @@ const OffersReferralsPage = () => {
 
   const [friendCode, setFriendCode] = useState('');
   const [applyingFriendCode, setApplyingFriendCode] = useState(false);
+  const activeSub = useMemo(() => getActiveSubscriptionSummary(currentUser), [currentUser]);
 
   useEffect(() => {
     if (!currentUser?.uid) return;
@@ -77,17 +80,26 @@ const OffersReferralsPage = () => {
       </Helmet>
 
       <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">
-          Offers & referrals
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#081B33]">
+          Offers &amp; referrals
         </h1>
-        <p className="text-sm text-[#475569] mt-0.5">
+        <p className="text-sm text-[#526071] mt-0.5">
           Share your personal Andes referral code and browse live checkout coupons.
         </p>
       </div>
 
+      {activeSub.active && (
+        <TierMembershipCard
+          variant="banner"
+          activeSub={activeSub}
+          memberName={currentUser?.name || currentUser?.fullName || ''}
+          memberPhone={currentUser?.mobile || currentUser?.phoneNumber || ''}
+        />
+      )}
+
       {/* Referral Section */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-7 bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-6 space-y-5">
+        <section className="lg:col-span-7 bg-[#FDFCFA] rounded-2xl border border-[#E5E1D8] p-6 space-y-5">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-start gap-3.5">
               <div className="w-11 h-11 rounded-xl bg-brand-light text-brand flex items-center justify-center shrink-0">
@@ -155,7 +167,7 @@ const OffersReferralsPage = () => {
         </section>
 
         {/* Apply Friend's Referral Code */}
-        <section className="lg:col-span-5 bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-6 flex flex-col justify-between space-y-4">
+        <section className="lg:col-span-5 bg-[#FDFCFA] rounded-2xl border border-[#E5E1D8] p-6 flex flex-col justify-between space-y-4">
           <div>
             <h2 className="font-display text-base font-bold text-[#0F172A]">
               Got a friend&apos;s referral code?
@@ -234,7 +246,7 @@ const OffersReferralsPage = () => {
               return (
                 <div
                   key={c.id || c.code}
-                  className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-5 flex flex-col justify-between gap-4"
+                  className="bg-[#FDFCFA] rounded-2xl border border-[#E5E1D8] p-5 flex flex-col justify-between gap-4"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
@@ -306,9 +318,11 @@ const OffersReferralsPage = () => {
         )}
       </section>
       {/* Monthly Passes alongside Offers */}
-      <section className="pt-4 border-t border-[#E2E8F0]">
-        <MonthlyPassesSpotlight compact />
-      </section>
+      {!activeSub.unlimited && (
+        <section className="pt-4 border-t border-[#E5E1D8]">
+          <MonthlyPassesSpotlight compact />
+        </section>
+      )}
     </div>
   );
 };
