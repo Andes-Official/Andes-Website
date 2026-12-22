@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import { FaMinus, FaPlus, FaTshirt, FaBolt, FaInfo, FaCrown } from 'react-icons/fa';
 import { toCartItem } from '../utils/serviceCatalog';
 import { getServicePassCoverage } from '../services/subscriptionService';
+import { getTierTheme } from '../utils/tierTheme';
 
 const NewServiceCard = ({ service, serviceMode = 'regular', onShowInfo, activeSubscription = null }) => {
   const { cart, addToCart, updateQuantity, removeFromCart, clearCart } = useOrder();
@@ -20,6 +21,7 @@ const NewServiceCard = ({ service, serviceMode = 'regular', onShowInfo, activeSu
   const isInstant = serviceMode === 'instant';
   const passCover = getServicePassCoverage(service, activeSubscription, cart, serviceMode);
   const coveredFreeNow = passCover.eligible && passCover.remainingAfterCart > 0;
+  const tierTheme = passCover.eligible ? getTierTheme(activeSubscription) : null;
 
   const handleAddToCart = () => {
     if (window.fbq) {
@@ -156,21 +158,23 @@ const NewServiceCard = ({ service, serviceMode = 'regular', onShowInfo, activeSu
                 </>
               )}
             </div>
-            {passCover.eligible && (
-              <p className="text-[10px] font-semibold inline-flex items-center gap-1 mt-0.5">
+            {passCover.eligible && tierTheme && (
+              <p className="text-[10px] font-semibold inline-flex items-center gap-1 mt-1">
                 {passCover.unlimited ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#081B33] text-[#F4D993] border border-[#E8C97E]/40 px-2 py-0.5 text-[9.5px] font-bold">
-                    <FaCrown size={8} className="text-[#E8C97E]" />
-                    <span>Unlimited · Employee Benefit</span>
+                  <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[9.5px] font-semibold ${tierTheme.cardTag}`}>
+                    <span className={`w-1 h-1 rounded-full ${tierTheme.badgeDot}`} />
+                    <span>Unlimited · {activeSubscription?.label || 'Employee Benefit'}</span>
+                  </span>
+                ) : coveredFreeNow ? (
+                  <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[9.5px] font-semibold ${tierTheme.cardTag}`}>
+                    <span className={`w-1 h-1 rounded-full ${tierTheme.badgeDot}`} />
+                    <span>
+                      {tierTheme.shortName} · {passCover.remainingAfterCart} left
+                    </span>
                   </span>
                 ) : (
-                  <span className="text-emerald-700 inline-flex items-center gap-1">
-                    <FaCrown size={8} />
-                    <span>
-                      {coveredFreeNow
-                        ? `Included in pass (${passCover.remainingAfterCart} left)`
-                        : `Pass limit in bag · extra at ₹${currentPrice}`}
-                    </span>
+                  <span className="text-[#526071] text-[10px]">
+                    Pass limit in bag · extra at ₹{currentPrice}
                   </span>
                 )}
               </p>

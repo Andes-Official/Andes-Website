@@ -16,6 +16,7 @@ import {
 import { checkPhonePePaymentStatus } from '../services/paymentService';
 import { fetchAppConfig } from '../services/appConfigService';
 import { getActiveSubscriptionSummary } from '../services/subscriptionService';
+import { getTierTheme } from '../utils/tierTheme';
 import ConfirmModal from '../components/common/ConfirmModal';
 import OrderHelpModal from '../components/OrderHelpModal';
 import {
@@ -790,20 +791,26 @@ const MyOrders = () => {
                 return (
                   <div className="bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-4 space-y-2 text-sm">
                     <p className="font-semibold text-[#0F172A] mb-1">Order details</p>
-                    {selectedOrder.subscriptionEmployeeBenefit ||
-                    (subActuallyApplied && activeSub.unlimited) ? (
-                      <div className="rounded-lg bg-gradient-to-r from-[#071528] to-[#0E263D] border border-[#E8C97E]/35 px-3 py-2 text-xs font-semibold text-[#F4D993] flex items-center justify-between">
-                        <span>Employee Benefit · ∞ Unlimited</span>
-                        <span className="text-white">
-                          {subCovered > 0 ? `-₹${subCovered.toFixed(0)}` : '₹0'}
-                        </span>
-                      </div>
-                    ) : subActuallyApplied ? (
-                      <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-800 flex items-center justify-between">
-                        <span>Your subscription is applied</span>
-                        <span>-₹{subCovered.toFixed(0)}</span>
-                      </div>
-                    ) : (
+                    {selectedOrder.subscriptionEmployeeBenefit || subActuallyApplied ? (() => {
+                      const t = selectedOrder.subscriptionEmployeeBenefit
+                        ? getTierTheme({ unlimited: true })
+                        : getTierTheme(activeSub);
+                      return (
+                        <div className={`rounded-lg border px-3 py-2 text-xs font-semibold flex items-center justify-between ${t.checkoutSurface}`}>
+                          <span className="inline-flex items-center gap-2">
+                            <span className={`w-1.5 h-1.5 rounded-full ${t.badgeDot}`} />
+                            <span>
+                              {selectedOrder.subscriptionEmployeeBenefit
+                                ? 'Employee Benefit · Unlimited'
+                                : `${activeSub.label || `${t.shortName} Pass`} applied`}
+                            </span>
+                          </span>
+                          <span className={`tabular-nums ${t.checkoutValue}`}>
+                            {subCovered > 0 ? `-₹${subCovered.toFixed(0)}` : '₹0'}
+                          </span>
+                        </div>
+                      );
+                    })() : (
                       activeSub.active &&
                       !activeSub.unlimited && (
                         <div className="rounded-lg bg-slate-100 border border-slate-200 px-3 py-2 text-xs text-[#475569]">

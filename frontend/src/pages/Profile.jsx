@@ -13,7 +13,7 @@ import {
 } from '../services/subscriptionService';
 import { FcGoogle } from 'react-icons/fc';
 import { FaCheckCircle, FaEdit, FaSave, FaTimes, FaGraduationCap, FaApple } from 'react-icons/fa';
-import { EmployeeBenefitBadge } from '../components/EmployeeBenefitCard';
+import { TierBadge } from '../components/TierMembershipCard';
 
 const Profile = () => {
   const {
@@ -208,35 +208,26 @@ const Profile = () => {
       </div>
 
       {/* Account Card */}
-      <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft overflow-hidden">
-        <div className="p-6 border-b border-[#E2E8F0] bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-4">
+      <section className="bg-[#FDFCFA] rounded-2xl border border-[#E5E1D8] overflow-hidden">
+        <div className="p-6 border-b border-[#E5E1D8] bg-[#F7F5F0]/70 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-brand text-white font-display font-bold text-xl flex items-center justify-center shrink-0">
+            <div className="w-14 h-14 rounded-2xl bg-[#081B33] text-[#FDFCFA] font-display font-bold text-xl flex items-center justify-center shrink-0">
               {(displayName || 'U').charAt(0).toUpperCase()}
             </div>
             <div>
-              <h2 className="font-display text-xl font-bold text-[#0F172A]">
+              <h2 className="font-display text-xl font-bold text-[#081B33]">
                 {displayName || 'Andes Customer'}
               </h2>
-              <p className="text-sm text-[#475569]">
+              <p className="text-sm text-[#526071]">
                 {currentUser?.mobile || currentUser?.email || 'Account active'}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {activeSub.active && activeSub.unlimited ? (
-              <EmployeeBenefitBadge label={activeSub.label || 'Employee Benefit'} />
-            ) : activeSub.active && (
-              <span className="text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full">
-                {activeSub.label || 'Active Plan'}
-                {activeSub.expiryDate
-                  ? ` • till ${activeSub.expiryDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`
-                  : ''}
-              </span>
-            )}
+            {activeSub.active && <TierBadge activeSub={activeSub} />}
             {currentUser?.isMitwpu && (
-              <span className="text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 px-3 py-1 rounded-full">
+              <span className="text-xs font-semibold bg-[#EDF2FA] text-[#1D3E73] border border-[#C5D3EA] px-3 py-1 rounded-full">
                 Hostel Resident
               </span>
             )}
