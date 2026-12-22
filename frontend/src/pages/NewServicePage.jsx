@@ -5,6 +5,7 @@ import ServiceFilters from '../components/NewServiceFilters';
 import { useServiceCatalog, toCartItem } from '../utils/serviceCatalog';
 import CartSidebar from '../components/CartSidebar';
 import ServiceDetailsModal from '../components/ServiceDetailsModal';
+import EmployeeBenefitCard from '../components/EmployeeBenefitCard';
 import { fetchAppConfig, DEFAULT_APP_CONFIG } from '../services/appConfigService';
 import { toast } from 'react-toastify';
 import {
@@ -419,6 +420,11 @@ const NewServicePage = () => {
 
       {/* Main 2-Column Catalog + Sticky Bag */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-8">
+        {activeSubscription.active && activeSubscription.unlimited && (
+          <div className="mb-4 lg:hidden">
+            <EmployeeBenefitCard variant="compact" activeSub={activeSubscription} />
+          </div>
+        )}
         {isInstant && (
           <div className="mb-5 sm:mb-7 bg-amber-50 border border-amber-200/90 rounded-2xl p-3.5 sm:p-5 flex items-center gap-3.5">
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
@@ -652,7 +658,9 @@ const NewServicePage = () => {
 
           {/* Sticky Bag Sidebar (4 cols) */}
           <div className="hidden lg:block lg:col-span-4 space-y-4">
-            {activeSubscription.active ? (
+            {activeSubscription.active && activeSubscription.unlimited ? (
+              <EmployeeBenefitCard variant="sidebar" activeSub={activeSubscription} />
+            ) : activeSubscription.active ? (
               <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3.5 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 font-display text-sm font-bold text-emerald-950">
@@ -716,7 +724,7 @@ const NewServicePage = () => {
                 </Link>
               )
             )}
-            {appConfig.cashback?.enabled && (
+            {appConfig.cashback?.enabled && !activeSubscription.unlimited && (
               <div className="rounded-2xl bg-[#0A6FD8] text-white px-4 py-3.5 shadow-sm flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-display text-sm font-bold leading-snug">

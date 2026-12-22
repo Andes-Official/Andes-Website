@@ -271,12 +271,19 @@ const GroupedServiceCard = ({ group, serviceMode = 'regular', onShowInfo, active
           </div>
           <p className="text-[10px] text-[#64748B] truncate">
             {passCover.eligible ? (
-              <span className="text-emerald-700 font-semibold inline-flex items-center gap-1">
-                <FaCrown size={8} />
-                {coveredFreeNow
-                  ? `Included in pass (${passCover.remainingAfterCart} left)`
-                  : `Pass limit in bag · extra ₹${currentPrice}`}
-              </span>
+              passCover.unlimited ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#081B33] text-[#F4D993] border border-[#E8C97E]/40 px-2 py-0.5 text-[9.5px] font-bold">
+                  <FaCrown size={8} className="text-[#E8C97E]" />
+                  <span>Unlimited · Employee Benefit</span>
+                </span>
+              ) : (
+                <span className="text-emerald-700 font-semibold inline-flex items-center gap-1">
+                  <FaCrown size={8} />
+                  {coveredFreeNow
+                    ? `Included in pass (${passCover.remainingAfterCart} left)`
+                    : `Pass limit in bag · extra ₹${currentPrice}`}
+                </span>
+              )
             ) : (
               <>
                 {selectedDim ? `${selectedDim} · ` : ''}

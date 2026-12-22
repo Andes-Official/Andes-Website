@@ -689,32 +689,59 @@ const PaymentSummaryStep = ({
                 </div>
               )}
               {subscriptionCoveredEstimate > 0 && (
-                <div className="space-y-1.5 rounded-xl bg-emerald-50/80 border border-emerald-200/80 p-3">
-                  <div className="flex justify-between text-emerald-800 font-semibold">
-                    <span className="inline-flex items-center gap-1.5">
-                      <FaCrown size={11} />
-                      <span>{activeSubscription?.label || 'Pass'} cover</span>
-                    </span>
-                    <span>-₹{subscriptionCoveredEstimate.toFixed(0)}</span>
-                  </div>
-                  {planCover?.coveredLines?.length > 0 && (
-                    <div className="text-[11px] text-emerald-700 space-y-0.5">
-                      {planCover.coveredLines.map((l) => (
-                        <div key={`cov-${l.name}`} className="flex justify-between">
-                          <span>
-                            {l.name} ({l.qty} {l.unit} covered)
-                          </span>
-                          <span>₹0</span>
-                        </div>
-                      ))}
+                activeSubscription?.unlimited ? (
+                  <div className="space-y-2 rounded-xl bg-gradient-to-br from-[#06101F] via-[#0B1F36] to-[#0D2A3C] border border-[#E8C97E]/35 p-3.5 text-white shadow-sm">
+                    <div className="flex justify-between items-center font-semibold">
+                      <span className="inline-flex items-center gap-1.5 text-[#F4D993]">
+                        <FaCrown size={11} className="text-[#E8C97E]" />
+                        <span>{activeSubscription?.label || 'Employee Benefit'} · ∞ Unlimited</span>
+                      </span>
+                      <span className="text-white tabular-nums">-₹{subscriptionCoveredEstimate.toFixed(0)}</span>
                     </div>
-                  )}
-                  {planCover?.extraLines?.length > 0 && (
-                    <p className="text-[11px] text-[#475569] pt-1 border-t border-emerald-200/70">
-                      Extra items beyond pass allowance are billed at regular rates.
+                    {planCover?.coveredLines?.length > 0 && (
+                      <div className="text-[11px] text-slate-300 space-y-0.5 pt-1 border-t border-white/10">
+                        {planCover.coveredLines.map((l) => (
+                          <div key={`cov-${l.name}`} className="flex justify-between">
+                            <span>
+                              {l.name} ({l.qty} {l.unit})
+                            </span>
+                            <span className="font-semibold text-[#F4D993]">₹0</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <p className="text-[10.5px] text-emerald-300 font-medium">
+                      Complimentary team order · all items and fees waived
                     </p>
-                  )}
-                </div>
+                  </div>
+                ) : (
+                  <div className="space-y-1.5 rounded-xl bg-emerald-50/80 border border-emerald-200/80 p-3">
+                    <div className="flex justify-between text-emerald-800 font-semibold">
+                      <span className="inline-flex items-center gap-1.5">
+                        <FaCrown size={11} />
+                        <span>{activeSubscription?.label || 'Pass'} cover</span>
+                      </span>
+                      <span>-₹{subscriptionCoveredEstimate.toFixed(0)}</span>
+                    </div>
+                    {planCover?.coveredLines?.length > 0 && (
+                      <div className="text-[11px] text-emerald-700 space-y-0.5">
+                        {planCover.coveredLines.map((l) => (
+                          <div key={`cov-${l.name}`} className="flex justify-between">
+                            <span>
+                              {l.name} ({l.qty} {l.unit} covered)
+                            </span>
+                            <span>₹0</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {planCover?.extraLines?.length > 0 && (
+                      <p className="text-[11px] text-[#475569] pt-1 border-t border-emerald-200/70">
+                        Extra items beyond pass allowance are billed at regular rates.
+                      </p>
+                    )}
+                  </div>
+                )
               )}
               {couponDiscount > 0 && (
                 <div className="flex justify-between text-emerald-700">

@@ -13,6 +13,7 @@ import {
 } from '../services/subscriptionService';
 import { FcGoogle } from 'react-icons/fc';
 import { FaCheckCircle, FaEdit, FaSave, FaTimes, FaGraduationCap, FaApple } from 'react-icons/fa';
+import { EmployeeBenefitBadge } from '../components/EmployeeBenefitCard';
 
 const Profile = () => {
   const {
@@ -224,12 +225,12 @@ const Profile = () => {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {activeSub.active && (
+            {activeSub.active && activeSub.unlimited ? (
+              <EmployeeBenefitBadge label={activeSub.label || 'Employee Benefit'} />
+            ) : activeSub.active && (
               <span className="text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full">
                 {activeSub.label || 'Active Plan'}
-                {activeSub.unlimited
-                  ? ' • Unlimited ₹0'
-                  : activeSub.expiryDate
+                {activeSub.expiryDate
                   ? ` • till ${activeSub.expiryDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`
                   : ''}
               </span>

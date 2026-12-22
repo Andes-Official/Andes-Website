@@ -157,13 +157,22 @@ const NewServiceCard = ({ service, serviceMode = 'regular', onShowInfo, activeSu
               )}
             </div>
             {passCover.eligible && (
-              <p className="text-[10px] font-semibold text-emerald-700 inline-flex items-center gap-1 mt-0.5">
-                <FaCrown size={8} />
-                <span>
-                  {coveredFreeNow
-                    ? `Included in pass (${passCover.remainingAfterCart} left)`
-                    : `Pass limit in bag · extra at ₹${currentPrice}`}
-                </span>
+              <p className="text-[10px] font-semibold inline-flex items-center gap-1 mt-0.5">
+                {passCover.unlimited ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#081B33] text-[#F4D993] border border-[#E8C97E]/40 px-2 py-0.5 text-[9.5px] font-bold">
+                    <FaCrown size={8} className="text-[#E8C97E]" />
+                    <span>Unlimited · Employee Benefit</span>
+                  </span>
+                ) : (
+                  <span className="text-emerald-700 inline-flex items-center gap-1">
+                    <FaCrown size={8} />
+                    <span>
+                      {coveredFreeNow
+                        ? `Included in pass (${passCover.remainingAfterCart} left)`
+                        : `Pass limit in bag · extra at ₹${currentPrice}`}
+                    </span>
+                  </span>
+                )}
               </p>
             )}
           </div>

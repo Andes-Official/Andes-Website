@@ -24,6 +24,8 @@ import { payWithZoho, refundZohoPayment } from '../services/zohoPaymentService';
 import {
   FaCrown,
   FaCheckCircle,
+  FaChevronDown,
+  FaChevronUp,
   FaTags,
   FaInfoCircle,
   FaArrowRight,
@@ -32,6 +34,7 @@ import {
   FaCalendarAlt,
   FaExclamationTriangle,
 } from 'react-icons/fa';
+import EmployeeBenefitCard from '../components/EmployeeBenefitCard';
 
 const SubscriptionsPage = () => {
   const { currentUser, refreshCurrentUser } = useAuth();
@@ -49,6 +52,7 @@ const SubscriptionsPage = () => {
   const [benefitRedeeming, setBenefitRedeeming] = useState(false);
   const [benefitError, setBenefitError] = useState('');
   const [purchasing, setPurchasing] = useState(false);
+  const [showPublicPlans, setShowPublicPlans] = useState(false);
 
   const [liveStatus, setLiveStatus] = useState(null);
   const [offerData, setOfferData] = useState(null);
@@ -344,14 +348,16 @@ const SubscriptionsPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">
-            Andes laundry plans
+            {activeSub.active && activeSub.unlimited ? 'Your Andes membership' : 'Andes laundry plans'}
           </h1>
           <p className="text-sm text-[#475569] mt-0.5">
-            Prepaid kg and piece plans that auto-apply at checkout across web and mobile.
+            {activeSub.active && activeSub.unlimited
+              ? 'Unlimited complimentary access across every Andes service, web and mobile.'
+              : 'Prepaid kg and piece plans that auto-apply at checkout across web and mobile.'}
           </p>
         </div>
 
-        {plans.student.length > 0 && (
+        {!(activeSub.active && activeSub.unlimited) && plans.student.length > 0 && (
           <div className="inline-flex bg-white p-1 rounded-xl border border-[#E2E8F0] self-start">
             <button
               type="button"
@@ -477,7 +483,7 @@ const SubscriptionsPage = () => {
       )}
 
       {/* Used-Up or 80% Usage Renewal Reminder Banner */}
-      {activeSub.active && (activeSub.usedUp || renewalSuggested) && (
+      {activeSub.active && !activeSub.unlimited && (activeSub.usedUp || renewalSuggested) && (
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 rounded-2xl bg-amber-50 border border-amber-300/90 text-xs text-amber-950">
           <div className="flex items-start gap-3 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
@@ -552,7 +558,14 @@ const SubscriptionsPage = () => {
       )}
 
       {/* Active Subscription Status Card */}
-      {activeSub.active && (
+      {activeSub.active && activeSub.unlimited ? (
+        <EmployeeBenefitCard
+          variant="hero"
+          activeSub={activeSub}
+          memberName={currentUser?.name || currentUser?.fullName || ''}
+          memberPhone={currentUser?.mobile || currentUser?.phoneNumber || ''}
+        />
+      ) : activeSub.active && (
         <section className="bg-white rounded-2xl border border-emerald-200 shadow-soft p-6 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-center gap-3.5">
@@ -674,7 +687,43 @@ const SubscriptionsPage = () => {
       )}
 
       {/* Available Plans Grid */}
-      {loading ? (
+      {activeSub.active && activeSub.unlimited && (
+        <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setShowPublicPlans((v) => !v)}
+            className="inline-flex items-center gap-2 self-start px-4 py-2 rounded-xl bg-white border border-[#E2E8F0] hover:border-slate-300 text-xs font-semibold text-[#475569] hover:text-[#0F172A] transition-colors"
+          >
+            <span>{showPublicPlans ? 'Hide standard customer plans' : 'View standard customer plans'}</span>
+            {showPublicPlans ? <FaChevronUp size={10} /> : <FaChevronDown size={10} />}
+          </button>
+          {showPublicPlans && plans.student.length > 0 && (
+            <div className="inline-flex bg-white p-1 rounded-xl border border-[#E2E8F0] self-start">
+              <button
+                type="button"
+                onClick={() => setTab('regular')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  tab === 'regular' ? 'bg-brand text-white' : 'text-[#475569]'
+                }`}
+              >
+                Regular plans
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab('student')}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  tab === 'student' ? 'bg-brand text-white' : 'text-[#475569]'
+                }`}
+              >
+                <FaGraduationCap size={12} />
+                <span>Student plans</span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {!(activeSub.active && activeSub.unlimited && !showPublicPlans) && (loading ? (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 animate-pulse">
           {[1, 2, 3].map((n) => (
             <div key={n} className="h-64 bg-white rounded-2xl border border-[#E2E8F0]" />
@@ -855,7 +904,7 @@ const SubscriptionsPage = () => {
             );
           })}
         </div>
-      )}
+      ))}
 
       {/* Selected Plan Checkout Bar (hidden when user already has an active pass) */}
       {selectedPlan && !activeSub.active && (
