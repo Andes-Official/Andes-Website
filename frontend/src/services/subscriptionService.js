@@ -46,6 +46,9 @@ function friendlyLabelFromPlan(planId, kind, kg, pieces = {}) {
 
 export function formatSubscriptionAllowance(activeSub) {
   if (!activeSub?.active) return '';
+  if (activeSub.unlimited || activeSub.employeeBenefit) {
+    return 'Unlimited • ₹0 on all items';
+  }
   const parts = [];
   if (activeSub.kind !== 'piece' && Number(activeSub.planKg) > 0) {
     parts.push(`${Number(activeSub.remainingKg || 0).toFixed(1)} of ${activeSub.planKg} kg left`);
@@ -182,6 +185,17 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
           ? user.subscriptionPlan.perks
           : {};
       const active = liveStatus.active === true;
+      const planId = String(plan.planId || user?.subscriptionPlanId || '');
+      const unlimited = Boolean(
+        liveStatus.unlimited === true ||
+          liveStatus.employeeBenefit === true ||
+          plan.unlimited === true ||
+          plan.employeeBenefit === true ||
+          user?.subscriptionEmployeeBenefit === true ||
+          user?.subscriptionPlan?.unlimited === true ||
+          planId === 'soc_employee_benefit' ||
+          planId.startsWith('emp_')
+      );
       const kind = ['kg', 'piece', 'both'].includes(plan.kind) ? plan.kind : 'kg';
       const kg = kind === 'piece' ? 0 : Number(plan.kg || 0);
       const kgLeft =
@@ -218,9 +232,10 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
       const totalLeftUnits =
         (kind === 'piece' ? 0 : kgLeft) +
         Object.values(piecesLeft).reduce((s, n) => s + Number(n || 0), 0);
-      const usedUp = active && totalPlanUnits > 0 && totalLeftUnits <= 0;
-      const planId = String(plan.planId || user?.subscriptionPlanId || '');
-      const tier = String(plan.tier || user?.subscriptionPlan?.tier || '').toLowerCase();
+      const usedUp = active && !unlimited && totalPlanUnits > 0 && totalLeftUnits <= 0;
+      const tier = unlimited
+        ? 'employee'
+        : String(plan.tier || user?.subscriptionPlan?.tier || '').toLowerCase();
       const walletCashbackPercent = Number(
         perks.walletCashbackPercent ??
           plan.walletCashbackPercent ??
@@ -246,18 +261,22 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
       return {
         active,
         usedUp,
+        unlimited,
+        employeeBenefit: unlimited,
         tier,
-        daysLeft,
-        walletCashbackPercent,
+        daysLeft: unlimited ? null : daysLeft,
+        walletCashbackPercent: unlimited ? 0 : walletCashbackPercent,
         walletCashbackMinOrder,
-        extraPickupFee,
+        extraPickupFee: unlimited ? 0 : extraPickupFee,
         planId,
         label: String(
-          plan.label ||
-            liveStatus.planLabel ||
-            user?.subscriptionPlanLabel ||
-            user?.subscriptionPlan?.label ||
-            friendlyLabelFromPlan(planId, kind, kg, pieces)
+          unlimited
+            ? plan.label || liveStatus.planLabel || user?.subscriptionPlanLabel || 'Employee Benefit'
+            : plan.label ||
+                liveStatus.planLabel ||
+                user?.subscriptionPlanLabel ||
+                user?.subscriptionPlan?.label ||
+                friendlyLabelFromPlan(planId, kind, kg, pieces)
         ),
         kind,
         kgService: plan.kgService === 'wash_fold' ? 'wash_fold' : 'wash_iron',
@@ -289,6 +308,8 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
     return {
       active: false,
       usedUp: false,
+      unlimited: false,
+      employeeBenefit: false,
       tier: '',
       daysLeft: null,
       walletCashbackPercent: 0,
@@ -348,9 +369,16 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
   const totalLeftUnits =
     (kind === 'piece' ? 0 : remainingKg) +
     Object.values(piecesLeft).reduce((s, n) => s + Number(n || 0), 0);
-  const usedUp = active && totalPlanUnits > 0 && totalLeftUnits <= 0;
   const planId = String(rawPlan?.planId || user.subscriptionPlanId || '');
-  const tier = String(rawPlan?.tier || '').toLowerCase();
+  const unlimited = Boolean(
+    user.subscriptionEmployeeBenefit === true ||
+      rawPlan?.unlimited === true ||
+      rawPlan?.employeeBenefit === true ||
+      planId === 'soc_employee_benefit' ||
+      planId.startsWith('emp_')
+  );
+  const usedUp = active && !unlimited && totalPlanUnits > 0 && totalLeftUnits <= 0;
+  const tier = unlimited ? 'employee' : String(rawPlan?.tier || '').toLowerCase();
   const walletCashbackPercent = Number(
     rawPerks?.walletCashbackPercent ??
       rawPlan?.walletCashbackPercent ??
@@ -366,16 +394,20 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
   return {
     active,
     usedUp,
+    unlimited,
+    employeeBenefit: unlimited,
     tier,
-    daysLeft,
-    walletCashbackPercent,
+    daysLeft: unlimited ? null : daysLeft,
+    walletCashbackPercent: unlimited ? 0 : walletCashbackPercent,
     walletCashbackMinOrder,
-    extraPickupFee,
+    extraPickupFee: unlimited ? 0 : extraPickupFee,
     planId,
     label: String(
-      rawPlan?.label ||
-        user.subscriptionPlanLabel ||
-        friendlyLabelFromPlan(planId, kind, planKg, pieces)
+      unlimited
+        ? rawPlan?.label || user.subscriptionPlanLabel || 'Employee Benefit'
+        : rawPlan?.label ||
+            user.subscriptionPlanLabel ||
+            friendlyLabelFromPlan(planId, kind, planKg, pieces)
     ),
     kind,
     kgService: rawPlan?.kgService === 'wash_fold' ? 'wash_fold' : 'wash_iron',
@@ -516,10 +548,24 @@ export async function fetchLiveSubscriptionStatus(uid = null, force = false) {
   return data;
 }
 
-export async function validateSubscriptionCoupon(planId, code) {
+export async function validateSubscriptionCoupon(planId, code, opts = {}) {
   const fn = httpsCallable(functions, 'validateSubscriptionCoupon');
-  const res = await fn({ planId, code: String(code || '').trim().toUpperCase() });
+  const res = await fn({
+    planId,
+    code: String(code || '').trim().toUpperCase(),
+    ...(opts.previewOnly ? { previewOnly: true } : {}),
+  });
   return res.data || {};
+}
+
+export async function redeemEmployeeBenefitCoupon(code) {
+  const fn = httpsCallable(functions, 'redeemEmployeeBenefitCoupon');
+  const res = await fn({ code: String(code || '').trim().toUpperCase() });
+  const data = res.data || {};
+  if (data.ok && data.activated) {
+    invalidateLiveSubscriptionCache();
+  }
+  return data;
 }
 
 export async function activateSubscriptionViaServer(merchantTransactionId) {
@@ -650,7 +696,65 @@ export function computePlanCoverEstimate(activeSub, cart, cartMode = 'regular') 
     orderFields: null,
   };
 
-  if (!activeSub?.active || cartMode === 'instant' || !Array.isArray(cart) || cart.length === 0) {
+  if (!activeSub?.active || !Array.isArray(cart) || cart.length === 0) {
+    return empty;
+  }
+
+  // Unlimited Employee Benefit covers EVERY item (regular, instant, premium, wash, iron, dry clean, shoes) at ₹0.
+  if (activeSub.unlimited || activeSub.employeeBenefit) {
+    let totalCartValue = 0;
+    const coveredLines = [];
+    const lineBreakdown = {};
+    for (const item of cart) {
+      const qty = Number(item.quantity || 0);
+      const unitPrice = Number(item.price || 0);
+      const subtotal = round2(qty * unitPrice);
+      if (qty <= 0 || subtotal <= 0) continue;
+      totalCartValue = round2(totalCartValue + subtotal);
+      coveredLines.push({
+        name: item.name || item.displayName || '',
+        unit: item.unit === 'kg' ? 'kg' : 'piece',
+        qty,
+        amount: subtotal,
+      });
+      lineBreakdown[item.id] = {
+        coveredQty: qty,
+        extraQty: 0,
+        coveredAmount: subtotal,
+        extraAmount: 0,
+        bucket: 'unlimited',
+      };
+    }
+    if (totalCartValue <= 0) return empty;
+    return {
+      usesPlan: true,
+      unlimited: true,
+      employeeBenefit: true,
+      fullyCovered: true,
+      estimatedCoverAmount: totalCartValue,
+      coveredKg: 0,
+      coveredPieces: {},
+      coveredLines,
+      extraLines: [],
+      lineBreakdown,
+      reason: null,
+      orderFields: {
+        usesSubscription: true,
+        subscriptionEmployeeBenefit: true,
+        subscriptionEstimate: {
+          usesPlan: true,
+          unlimited: true,
+          discount: totalCartValue,
+          coveredKg: 0,
+          coveredPieces: {},
+          covered: coveredLines,
+          extra: [],
+        },
+      },
+    };
+  }
+
+  if (cartMode === 'instant') {
     return empty;
   }
 
@@ -783,7 +887,20 @@ export function computePlanCoverEstimate(activeSub, cart, cartMode = 'regular') 
  * and how many covered units remain after accounting for items already in cart.
  */
 export function getServicePassCoverage(service, activeSub, cart = [], cartMode = 'regular') {
-  if (!activeSub?.active || cartMode === 'instant' || !service) {
+  if (!activeSub?.active || !service) {
+    return { eligible: false, remainingAfterCart: 0, bucket: null };
+  }
+  if (activeSub.unlimited || activeSub.employeeBenefit) {
+    return {
+      eligible: true,
+      unlimited: true,
+      remainingAfterCart: Infinity,
+      totalLeft: Infinity,
+      bucket: 'unlimited',
+      unit: 'all',
+    };
+  }
+  if (cartMode === 'instant') {
     return { eligible: false, remainingAfterCart: 0, bucket: null };
   }
   if (typeof activeSub.pickupsLeft === 'number' && activeSub.pickupsLeft <= 0) {

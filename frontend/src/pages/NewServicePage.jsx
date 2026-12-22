@@ -667,19 +667,27 @@ const NewServicePage = () => {
                   </Link>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {activeSubscription.planKg > 0 && (
-                    <span className="text-[11px] font-semibold bg-white border border-emerald-200 text-emerald-800 px-2 py-0.5 rounded-full">
-                      {activeSubscription.remainingKg.toFixed(1)} kg left
+                  {activeSubscription.unlimited ? (
+                    <span className="text-[11px] font-semibold bg-white border border-emerald-200 text-emerald-800 px-2.5 py-0.5 rounded-full">
+                      Included · ₹0 on all items
                     </span>
+                  ) : (
+                    <>
+                      {activeSubscription.planKg > 0 && (
+                        <span className="text-[11px] font-semibold bg-white border border-emerald-200 text-emerald-800 px-2 py-0.5 rounded-full">
+                          {activeSubscription.remainingKg.toFixed(1)} kg left
+                        </span>
+                      )}
+                      {PIECE_KEYS.filter((k) => (activeSubscription.pieces?.[k] || 0) > 0).map((k) => (
+                        <span
+                          key={k}
+                          className="text-[11px] font-semibold bg-white border border-emerald-200 text-emerald-800 px-2 py-0.5 rounded-full"
+                        >
+                          {activeSubscription.piecesLeft?.[k] ?? 0} {PIECE_LABELS[k]} left
+                        </span>
+                      ))}
+                    </>
                   )}
-                  {PIECE_KEYS.filter((k) => (activeSubscription.pieces?.[k] || 0) > 0).map((k) => (
-                    <span
-                      key={k}
-                      className="text-[11px] font-semibold bg-white border border-emerald-200 text-emerald-800 px-2 py-0.5 rounded-full"
-                    >
-                      {activeSubscription.piecesLeft?.[k] ?? 0} {PIECE_LABELS[k]} left
-                    </span>
-                  ))}
                 </div>
               </div>
             ) : (
