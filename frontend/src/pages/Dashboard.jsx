@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import EmployeeBenefitCard from '../components/EmployeeBenefitCard';
 import { Helmet } from 'react-helmet-async';
 import { useAuth } from '../context/AuthContext';
 import { subscribeToUserOrders } from '../services/orderService';
@@ -179,7 +180,14 @@ const Dashboard = () => {
       )}
 
       {/* Active Subscription Banner */}
-      {activeSubscription.active && (
+      {activeSubscription.active && activeSubscription.unlimited ? (
+        <EmployeeBenefitCard
+          variant="banner"
+          activeSub={activeSubscription}
+          memberName={currentUser?.name || currentUser?.fullName || ''}
+          memberPhone={currentUser?.mobile || currentUser?.phoneNumber || ''}
+        />
+      ) : activeSubscription.active && (
         <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <div className="w-11 h-11 rounded-xl bg-brand-light text-brand flex items-center justify-center shrink-0">
