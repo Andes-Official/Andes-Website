@@ -73,14 +73,14 @@ const SubscriptionsPage = () => {
     };
   }, [currentUser?.uid]);
 
-  // Only call getSubscriptionStatus when user actually has an active pass (zero extra CF calls for non-subscribers)
+  // Always sync with getSubscriptionStatus when signed in so split/manual activations show immediately
   useEffect(() => {
-    if (!currentUser?.uid || currentUser?.subscriptionActive !== true) {
+    if (!currentUser?.uid) {
       setLiveStatus(null);
       return;
     }
     let alive = true;
-    fetchLiveSubscriptionStatus(currentUser.uid)
+    fetchLiveSubscriptionStatus(currentUser.uid, true)
       .then((res) => {
         if (alive && res) setLiveStatus(res);
       })
@@ -88,7 +88,7 @@ const SubscriptionsPage = () => {
     return () => {
       alive = false;
     };
-  }, [currentUser?.uid, currentUser?.subscriptionActive]);
+  }, [currentUser?.uid, currentUser?.subscriptionActive, currentUser?.subscriptionUpdatedAt]);
 
   useEffect(() => {
     fetchAppConfig().then(setAppConfig).catch(() => {});
@@ -433,6 +433,21 @@ const SubscriptionsPage = () => {
         </div>
       )}
 
+      {/* Helpful prompt for email/Google-only accounts missing their mobile-linked pass */}
+      {!activeSub.active && currentUser?.uid && !currentUser?.hasPhoneProvider && (
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-blue-50/70 border border-blue-200 text-xs text-[#0F172A]">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <FaInfoCircle className="text-brand mt-0.5 shrink-0" />
+            <p className="leading-relaxed">
+              Bought a plan on the Andes app or at a society stall? Sign in with your mobile number or link it in Profile to view your active pass here.
+            </p>
+          </div>
+          <Link to="/dashboard/profile" className="font-semibold text-brand hover:underline shrink-0">
+            Go to Profile
+          </Link>
+        </div>
+      )}
+
       {/* Active Subscription Status Card */}
       {activeSub.active && (
         <section className="bg-white rounded-2xl border border-emerald-200 shadow-soft p-6 space-y-4">
@@ -457,6 +472,11 @@ const SubscriptionsPage = () => {
                       {activeSub.daysLeft}d left
                     </span>
                   )}
+                  {typeof activeSub.pickupsLeft === 'number' && (
+                    <span className="text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-0.5 rounded-full">
+                      {activeSub.pickupsLeft} pickup{activeSub.pickupsLeft === 1 ? '' : 's'} left
+                    </span>
+                  )}
                   {activeSub.walletCashbackPercent > 0 && (
                     <span className="text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full">
                       {activeSub.walletCashbackPercent}% wallet cashback
@@ -464,6 +484,13 @@ const SubscriptionsPage = () => {
                   )}
                 </div>
                 <p className="text-xs text-[#475569] mt-0.5">
+                  {activeSub.startDate
+                    ? `Started ${activeSub.startDate.toLocaleDateString('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })} • `
+                    : ''}
                   {activeSub.expiryDate
                     ? `Expires on ${activeSub.expiryDate.toLocaleDateString('en-IN', {
                         day: 'numeric',

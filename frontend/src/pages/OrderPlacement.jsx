@@ -176,9 +176,9 @@ const OrderPlacement = () => {
       .catch(() => {});
   }, []);
 
-  // Fetch exact remaining piece/kg balances only for active subscribers
+  // Sync exact remaining piece/kg balances (cached 30s per UID)
   useEffect(() => {
-    if (!currentUser?.uid || currentUser?.subscriptionActive !== true) {
+    if (!currentUser?.uid) {
       setLiveSubStatus(null);
       return;
     }
@@ -191,7 +191,7 @@ const OrderPlacement = () => {
     return () => {
       alive = false;
     };
-  }, [currentUser?.uid, currentUser?.subscriptionActive]);
+  }, [currentUser?.uid, currentUser?.subscriptionActive, currentUser?.subscriptionUpdatedAt]);
 
   // Subscription cover estimate (supports kg, piece, and combined plans + overflow)
   const activeSubscription = useMemo(

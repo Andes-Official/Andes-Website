@@ -4,7 +4,11 @@ import { Helmet } from 'react-helmet-async';
 import { useAuth } from '../context/AuthContext';
 import { subscribeToUserOrders } from '../services/orderService';
 import { subscribeToWallet } from '../services/walletService';
-import { getActiveSubscriptionSummary } from '../services/subscriptionService';
+import {
+  getActiveSubscriptionSummary,
+  fetchLiveSubscriptionStatus,
+  formatSubscriptionAllowance,
+} from '../services/subscriptionService';
 import WhatsAppTestTool from '../components/WhatsAppTestTool';
 import {
   FaPlus,
@@ -49,6 +53,7 @@ const Dashboard = () => {
   const [orders, setOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
   const [wallet, setWallet] = useState({ balance: 0, held: 0, spendable: 0, loading: true });
+  const [liveSubStatus, setLiveSubStatus] = useState(null);
   const [showWhatsAppTool, setShowWhatsAppTool] = useState(false);
 
   const isAdmin = currentUser?.email === 'andesnow1604@gmail.com';
@@ -94,9 +99,25 @@ const Dashboard = () => {
     return { active, completed, totalSpent };
   }, [orders]);
 
+  useEffect(() => {
+    if (!currentUser?.uid) {
+      setLiveSubStatus(null);
+      return;
+    }
+    let alive = true;
+    fetchLiveSubscriptionStatus(currentUser.uid)
+      .then((res) => {
+        if (alive && res) setLiveSubStatus(res);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [currentUser?.uid, currentUser?.subscriptionActive, currentUser?.subscriptionUpdatedAt]);
+
   const activeSubscription = useMemo(
-    () => getActiveSubscriptionSummary(currentUser),
-    [currentUser]
+    () => getActiveSubscriptionSummary(currentUser, liveSubStatus),
+    [currentUser, liveSubStatus]
   );
 
   const recentOrders = orders.slice(0, 3);
@@ -165,16 +186,21 @@ const Dashboard = () => {
               <FaCrown size={18} />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <p className="font-display font-bold text-base text-[#0F172A]">
-                  Active Andes plan
+                  {activeSubscription.label || 'Active Andes plan'}
                 </p>
                 <span className="text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">
-                  Active
+                  {activeSubscription.usedUp ? 'Used up' : 'Active'}
                 </span>
+                {typeof activeSubscription.pickupsLeft === 'number' && (
+                  <span className="text-[11px] font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">
+                    {activeSubscription.pickupsLeft} pickup{activeSubscription.pickupsLeft === 1 ? '' : 's'} left
+                  </span>
+                )}
               </div>
               <p className="text-xs text-[#475569] mt-0.5">
-                {activeSubscription.remainingKg.toFixed(1)} kg of {activeSubscription.planKg} kg left
+                {formatSubscriptionAllowance(activeSubscription)}
                 {activeSubscription.expiryDate
                   ? ` • Valid till ${activeSubscription.expiryDate.toLocaleDateString('en-IN', {
                       day: 'numeric',

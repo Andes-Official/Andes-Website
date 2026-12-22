@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { toast } from 'react-toastify';
@@ -6,7 +6,11 @@ import { useAuth } from '../context/AuthContext';
 import { db } from '../firebase';
 import AddressList from '../components/AddressList';
 import StudentVerificationModal from '../components/StudentVerificationModal';
-import { fetchSubscriptionOffer, getActiveSubscriptionSummary } from '../services/subscriptionService';
+import {
+  fetchLiveSubscriptionStatus,
+  fetchSubscriptionOffer,
+  getActiveSubscriptionSummary,
+} from '../services/subscriptionService';
 import { FcGoogle } from 'react-icons/fc';
 import { FaCheckCircle, FaEdit, FaSave, FaTimes, FaGraduationCap, FaApple } from 'react-icons/fa';
 
@@ -18,8 +22,28 @@ const Profile = () => {
     savePrimaryEmail,
     refreshCurrentUser,
   } = useAuth();
-  const activeSub = getActiveSubscriptionSummary(currentUser);
+  const [liveSubStatus, setLiveSubStatus] = useState(null);
   const [savingPrimaryEmail, setSavingPrimaryEmail] = useState(false);
+  const activeSub = useMemo(
+    () => getActiveSubscriptionSummary(currentUser, liveSubStatus),
+    [currentUser, liveSubStatus]
+  );
+
+  useEffect(() => {
+    if (!currentUser?.uid) {
+      setLiveSubStatus(null);
+      return;
+    }
+    let alive = true;
+    fetchLiveSubscriptionStatus(currentUser.uid)
+      .then((res) => {
+        if (alive && res) setLiveSubStatus(res);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [currentUser?.uid, currentUser?.subscriptionActive, currentUser?.subscriptionUpdatedAt]);
 
   const displayName = currentUser?.name || currentUser?.fullName || '';
   const [editingName, setEditingName] = useState(false);
@@ -202,7 +226,10 @@ const Profile = () => {
           <div className="flex flex-wrap gap-2">
             {activeSub.active && (
               <span className="text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full">
-                Active Plan
+                {activeSub.label || 'Active Plan'}
+                {activeSub.expiryDate
+                  ? ` • till ${activeSub.expiryDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`
+                  : ''}
               </span>
             )}
             {currentUser?.isMitwpu && (

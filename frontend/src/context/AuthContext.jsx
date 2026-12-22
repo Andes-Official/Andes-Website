@@ -20,6 +20,7 @@ import {
     doc,
     setDoc,
     getDoc,
+    onSnapshot,
     collection,
     query,
     where,
@@ -29,6 +30,7 @@ import {
 import { httpsCallable } from 'firebase/functions';
 import { auth, db, functions, firebaseConfig } from '../firebase';
 import { identifyUser, resetAnalytics, trackEvent } from '../utils/analytics';
+import { invalidateLiveSubscriptionCache } from '../services/subscriptionService';
 
 const AuthContext = createContext();
 
@@ -78,12 +80,28 @@ const getOrCreateRecaptcha = (containerId = 'recaptcha-container') => {
     return verifier;
 };
 
+const subExpiryMs = (val) => {
+    if (!val) return NaN;
+    if (typeof val.toMillis === 'function') return val.toMillis();
+    if (typeof val.toDate === 'function') return val.toDate().getTime();
+    if (typeof val === 'number') return val;
+    if (typeof val === 'object' && typeof val._seconds === 'number') return val._seconds * 1000;
+    if (typeof val === 'object' && typeof val.seconds === 'number') return val.seconds * 1000;
+    return Date.parse(val);
+};
+
+const hasActiveNonExpiredSub = (d) => {
+    if (!d || d.subscriptionActive !== true) return false;
+    const exp = subExpiryMs(d.subscriptionExpiryDate || d.subscriptionExpiry || d.subscriptionExpiresAt);
+    return !Number.isFinite(exp) || exp > Date.now();
+};
+
 export const AuthProvider = ({ children }) => {
     const [currentUser, setCurrentUser] = useState(null);
     const [loading, setLoading] = useState(true);
     const hydrateSeqRef = useRef(0);
 
-    const hydrateUser = useCallback(async (user) => {
+    const hydrateUser = useCallback(async (user, directOverride = undefined) => {
         const seq = ++hydrateSeqRef.current;
         if (!user || user.isAnonymous) {
             setCurrentUser(null);
@@ -93,24 +111,32 @@ export const AuthProvider = ({ children }) => {
         const docRef = doc(db, 'users', user.uid);
         let directData = {};
         let directExists = false;
-        try {
-            const docSnap = await getDoc(docRef);
-            if (docSnap.exists()) {
-                directExists = true;
-                directData = docSnap.data() || {};
+        if (directOverride !== undefined) {
+            directExists = directOverride.exists;
+            directData = directOverride.data || {};
+        } else {
+            try {
+                const docSnap = await getDoc(docRef);
+                if (docSnap.exists()) {
+                    directExists = true;
+                    directData = docSnap.data() || {};
+                }
+            } catch (err) {
+                console.error('Failed to load direct user profile:', err);
             }
-        } catch (err) {
-            console.error('Failed to load direct user profile:', err);
         }
 
         // Older mobile profiles use an auto-ID doc with `uid` and/or `mobile` == verified phone.
-        // Always check rule-compliant exact-match queries if direct doc is missing or lacks name/email.
+        // Always check rule-compliant exact-match queries if direct doc is missing, lacks name/email,
+        // or lacks an active subscription (e.g. split web vs mobile account sharing the same phone).
         const directName = directData.name || directData.fullName || directData.userName || '';
         const directEmail =
             directData.email && !isSyntheticEmail(directData.email) ? directData.email : '';
+        const directHasActiveSub = hasActiveNonExpiredSub(directData);
         let legacyData = {};
+        let activeLegacySub = null;
 
-        if (!directExists || !directName || !directEmail) {
+        if (!directExists || !directName || !directEmail || !directHasActiveSub) {
             const legacyDocs = [];
             try {
                 const byUidSnap = await getDocs(
@@ -136,7 +162,7 @@ export const AuthProvider = ({ children }) => {
                 }
             }
 
-            // Pick the richest legacy doc fields (non-empty name/email/createdAt)
+            // Pick the richest legacy doc fields (non-empty name/email/createdAt) and any active subscription
             for (const candidate of legacyDocs) {
                 if (!legacyData.name && (candidate.name || candidate.fullName || candidate.userName)) {
                     legacyData.name = candidate.name || candidate.fullName || candidate.userName;
@@ -149,6 +175,9 @@ export const AuthProvider = ({ children }) => {
                 }
                 if (!legacyData.createdAt && (candidate.createdAt || candidate.created_at)) {
                     legacyData.createdAt = candidate.createdAt || candidate.created_at;
+                }
+                if (!activeLegacySub && hasActiveNonExpiredSub(candidate)) {
+                    activeLegacySub = candidate;
                 }
                 legacyData = { ...candidate, ...legacyData };
             }
@@ -168,6 +197,13 @@ export const AuthProvider = ({ children }) => {
         }
 
         const docData = { ...legacyData, ...directData };
+        if (!directHasActiveSub && activeLegacySub) {
+            for (const k of Object.keys(activeLegacySub)) {
+                if (k.toLowerCase().startsWith('subscription')) {
+                    docData[k] = activeLegacySub[k];
+                }
+            }
+        }
         const providers = (user.providerData || []).map((p) => p.providerId);
         const googleProvider = (user.providerData || []).find((p) => p.providerId === 'google.com');
         const appleProvider = (user.providerData || []).find((p) => p.providerId === 'apple.com');
@@ -252,12 +288,35 @@ export const AuthProvider = ({ children }) => {
     }, []);
 
     useEffect(() => {
+        let unsubUserDoc = null;
         const unsubscribe = onAuthStateChanged(auth, async (user) => {
+            if (unsubUserDoc) {
+                unsubUserDoc();
+                unsubUserDoc = null;
+            }
+            invalidateLiveSubscriptionCache();
             await hydrateUser(user);
             setLoading(false);
+
+            if (user && !user.isAnonymous) {
+                let firstSnap = true;
+                unsubUserDoc = onSnapshot(
+                    doc(db, 'users', user.uid),
+                    (snap) => {
+                        if (firstSnap) {
+                            firstSnap = false;
+                            return;
+                        }
+                        invalidateLiveSubscriptionCache();
+                        hydrateUser(user, { exists: snap.exists(), data: snap.exists() ? snap.data() || {} : {} });
+                    },
+                    () => {}
+                );
+            }
         });
 
         return () => {
+            if (unsubUserDoc) unsubUserDoc();
             clearRecaptcha();
             unsubscribe();
         };

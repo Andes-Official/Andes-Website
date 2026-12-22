@@ -17,8 +17,48 @@ function toDateObj(val) {
   if (typeof val.toDate === 'function') return val.toDate();
   if (val instanceof Date) return val;
   if (typeof val === 'number') return new Date(val);
+  if (typeof val === 'object' && typeof val._seconds === 'number') {
+    return new Date(val._seconds * 1000);
+  }
+  if (typeof val === 'object' && typeof val.seconds === 'number') {
+    return new Date(val.seconds * 1000);
+  }
   const parsed = new Date(val);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function friendlyLabelFromPlan(planId, kind, kg, pieces = {}) {
+  if (planId) {
+    const cleaned = String(planId)
+      .replace(/^(plan_|soc_|stu_)/i, '')
+      .replace(/_m[a-z0-9]{7,}$/i, '')
+      .replace(/_/g, ' ')
+      .trim();
+    if (cleaned) {
+      return cleaned.replace(/\b\w/g, (c) => c.toUpperCase());
+    }
+  }
+  if (kind !== 'piece' && kg > 0) return `${kg} kg Plan`;
+  const totalPcs = Object.values(pieces || {}).reduce((s, n) => s + (Number(n) || 0), 0);
+  if (totalPcs > 0) return `${totalPcs} Piece Pass`;
+  return 'Active Pass';
+}
+
+export function formatSubscriptionAllowance(activeSub) {
+  if (!activeSub?.active) return '';
+  const parts = [];
+  if (activeSub.kind !== 'piece' && Number(activeSub.planKg) > 0) {
+    parts.push(`${Number(activeSub.remainingKg || 0).toFixed(1)} of ${activeSub.planKg} kg left`);
+  }
+  if (activeSub.kind !== 'kg' && activeSub.pieces) {
+    for (const k of PIECE_KEYS) {
+      const total = Number(activeSub.pieces[k] || 0);
+      if (total <= 0) continue;
+      const left = Number(activeSub.piecesLeft?.[k] ?? total);
+      parts.push(`${left}/${total} ${PIECE_LABELS[k] || k} left`);
+    }
+  }
+  return parts.length > 0 ? parts.join(' • ') : 'Active pass benefits ready at checkout';
 }
 
 const baseName = (name) =>
@@ -119,90 +159,141 @@ export function isRenewalSuggested(activeSub) {
  * server data from `getSubscriptionStatus` (called only for active subscribers).
  */
 export function getActiveSubscriptionSummary(user, liveStatus = null) {
+  const userExpiryDate = toDateObj(
+    user?.subscriptionExpiryDate ||
+      user?.subscriptionExpiry ||
+      user?.subscriptionExpiresAt ||
+      user?.subscriptionPlan?.expiresAt
+  );
+  const userDocActive =
+    user?.subscriptionActive === true &&
+    (!userExpiryDate || userExpiryDate.getTime() > Date.now());
+
   if (liveStatus && typeof liveStatus === 'object') {
-    const plan = liveStatus.plan || {};
-    const active = liveStatus.active === true;
-    const kind = ['kg', 'piece', 'both'].includes(plan.kind) ? plan.kind : 'kg';
-    const kg = kind === 'piece' ? 0 : Number(plan.kg || 0);
-    const kgLeft =
-      typeof liveStatus.kgLeft === 'number'
-        ? Math.max(0, round2(liveStatus.kgLeft))
-        : Math.max(0, round2(kg - Number(liveStatus.usedKg || 0)));
-    const usedKg = Math.max(0, round2(kg - kgLeft));
+    // Safety guard: if liveStatus returned inactive only because it had no endMs
+    // while the user doc explicitly has an active future subscription, fall back cleanly.
+    if (liveStatus.active !== true && !liveStatus.endMs && userDocActive) {
+      console.warn('getSubscriptionStatus missing endMs; falling back to active user profile doc');
+    } else {
+      const plan = liveStatus.plan || {};
+      const perks = plan.perks && typeof plan.perks === 'object' ? plan.perks : {};
+      const userPlanPerks =
+        user?.subscriptionPlan?.perks && typeof user.subscriptionPlan.perks === 'object'
+          ? user.subscriptionPlan.perks
+          : {};
+      const active = liveStatus.active === true;
+      const kind = ['kg', 'piece', 'both'].includes(plan.kind) ? plan.kind : 'kg';
+      const kg = kind === 'piece' ? 0 : Number(plan.kg || 0);
+      const kgLeft =
+        typeof liveStatus.kgLeft === 'number'
+          ? Math.max(0, round2(liveStatus.kgLeft))
+          : Math.max(0, round2(kg - Number(liveStatus.usedKg || 0)));
+      const usedKg = Math.max(0, round2(kg - kgLeft));
 
-    const pieces = {};
-    const piecesLeft = {};
-    const usedPieces = {};
-    const rawPlanPieces = plan.pieces || {};
-    const rawUsedPieces = liveStatus.usedPieces || {};
-    for (const k of PIECE_KEYS) {
-      const total = Math.floor(Number(rawPlanPieces[k] || 0));
-      if (total > 0) {
-        const used = Math.max(0, Math.floor(Number(rawUsedPieces[k] || 0)));
-        pieces[k] = total;
-        usedPieces[k] = Math.min(total, used);
-        piecesLeft[k] = Math.max(0, total - used);
+      const pieces = {};
+      const piecesLeft = {};
+      const usedPieces = {};
+      const rawPlanPieces = plan.pieces || {};
+      const rawUsedPieces = liveStatus.usedPieces || {};
+      for (const k of PIECE_KEYS) {
+        const total = Math.floor(Number(rawPlanPieces[k] || 0));
+        if (total > 0) {
+          const used = Math.max(0, Math.floor(Number(rawUsedPieces[k] || 0)));
+          pieces[k] = total;
+          usedPieces[k] = Math.min(total, used);
+          piecesLeft[k] = Math.max(0, total - used);
+        }
       }
+
+      const expiryDate = liveStatus.endMs
+        ? new Date(Number(liveStatus.endMs))
+        : userExpiryDate;
+
+      const daysLeft = expiryDate
+        ? Math.max(0, Math.ceil((expiryDate.getTime() - Date.now()) / 86400000))
+        : null;
+      const totalPlanUnits =
+        (kind === 'piece' ? 0 : kg) +
+        Object.values(pieces).reduce((s, n) => s + Number(n || 0), 0);
+      const totalLeftUnits =
+        (kind === 'piece' ? 0 : kgLeft) +
+        Object.values(piecesLeft).reduce((s, n) => s + Number(n || 0), 0);
+      const usedUp = active && totalPlanUnits > 0 && totalLeftUnits <= 0;
+      const planId = String(plan.planId || user?.subscriptionPlanId || '');
+      const tier = String(plan.tier || user?.subscriptionPlan?.tier || '').toLowerCase();
+      const walletCashbackPercent = Number(
+        perks.walletCashbackPercent ??
+          plan.walletCashbackPercent ??
+          userPlanPerks.walletCashbackPercent ??
+          user?.subscriptionPlan?.walletCashbackPercent ??
+          (tier === 'premium' ? 20 : tier === 'plus' || tier === 'starter' ? 5 : 0)
+      );
+      const walletCashbackMinOrder = Number(
+        perks.walletCashbackMinOrder ??
+          plan.walletCashbackMinOrder ??
+          userPlanPerks.walletCashbackMinOrder ??
+          user?.subscriptionPlan?.walletCashbackMinOrder ??
+          149
+      );
+      const extraPickupFee = Number(
+        perks.extraPickupFee ??
+          plan.extraPickupFee ??
+          userPlanPerks.extraPickupFee ??
+          user?.subscriptionPlan?.extraPickupFee ??
+          30
+      );
+
+      return {
+        active,
+        usedUp,
+        tier,
+        daysLeft,
+        walletCashbackPercent,
+        walletCashbackMinOrder,
+        extraPickupFee,
+        planId,
+        label: String(
+          plan.label ||
+            liveStatus.planLabel ||
+            user?.subscriptionPlanLabel ||
+            user?.subscriptionPlan?.label ||
+            friendlyLabelFromPlan(planId, kind, kg, pieces)
+        ),
+        kind,
+        kgService: plan.kgService === 'wash_fold' ? 'wash_fold' : 'wash_iron',
+        planKg: kg,
+        usedKg,
+        remainingKg: kgLeft,
+        pieces,
+        usedPieces,
+        piecesLeft,
+        pickupsLeft:
+          typeof liveStatus.pickupsLeft === 'number' ? liveStatus.pickupsLeft : null,
+        pickupsTotal: Number(plan.pickups?.total ?? plan.pickups?.count ?? 0) || null,
+        pickupsPer: plan.pickups?.per || null,
+        amount: Number(liveStatus.amount || user?.subscriptionAmount || plan.price || 0),
+        startDate: liveStatus.startMs
+          ? new Date(Number(liveStatus.startMs))
+          : toDateObj(user?.subscriptionStartDate),
+        expiryDate,
+        couponCode: user?.subscriptionCouponCode || '',
+        carriedOver: formatCarriedOver(
+          plan.carriedOver || user?.subscriptionPlan?.carriedOver,
+          plan.kgService
+        ),
+      };
     }
-
-    const expiryDate = liveStatus.endMs
-      ? new Date(Number(liveStatus.endMs))
-      : toDateObj(user?.subscriptionExpiryDate);
-
-    const daysLeft = expiryDate
-      ? Math.max(0, Math.ceil((expiryDate.getTime() - Date.now()) / 86400000))
-      : null;
-    const totalLeftUnits =
-      (kind === 'piece' ? 0 : kgLeft) +
-      Object.values(piecesLeft).reduce((s, n) => s + Number(n || 0), 0);
-    const usedUp = active && totalLeftUnits <= 0;
-    const tier = String(plan.tier || user?.subscriptionPlan?.tier || '').toLowerCase();
-    const walletCashbackPercent = Number(
-      plan.walletCashbackPercent ??
-        user?.subscriptionPlan?.walletCashbackPercent ??
-        (tier === 'premium' ? 20 : tier === 'plus' || tier === 'starter' ? 5 : 0)
-    );
-    const walletCashbackMinOrder = Number(
-      plan.walletCashbackMinOrder ?? user?.subscriptionPlan?.walletCashbackMinOrder ?? 149
-    );
-    const extraPickupFee = Number(
-      plan.extraPickupFee ?? user?.subscriptionPlan?.extraPickupFee ?? 30
-    );
-
-    return {
-      active,
-      usedUp,
-      tier,
-      daysLeft,
-      walletCashbackPercent,
-      walletCashbackMinOrder,
-      extraPickupFee,
-      planId: String(plan.planId || user?.subscriptionPlanId || ''),
-      label: String(plan.label || user?.subscriptionPlan?.label || 'Active Pass'),
-      kind,
-      kgService: plan.kgService === 'wash_fold' ? 'wash_fold' : 'wash_iron',
-      planKg: kg,
-      usedKg,
-      remainingKg: kgLeft,
-      pieces,
-      usedPieces,
-      piecesLeft,
-      pickupsLeft:
-        typeof liveStatus.pickupsLeft === 'number' ? liveStatus.pickupsLeft : null,
-      amount: Number(user?.subscriptionAmount || plan.price || 0),
-      startDate: toDateObj(user?.subscriptionStartDate),
-      expiryDate,
-      couponCode: user?.subscriptionCouponCode || '',
-      carriedOver: formatCarriedOver(
-        plan.carriedOver || user?.subscriptionPlan?.carriedOver,
-        plan.kgService
-      ),
-    };
   }
 
   if (!user) {
     return {
       active: false,
+      usedUp: false,
+      tier: '',
+      daysLeft: null,
+      walletCashbackPercent: 0,
+      walletCashbackMinOrder: 149,
+      extraPickupFee: 30,
       planId: '',
       label: '',
       kind: 'kg',
@@ -214,16 +305,18 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
       usedPieces: {},
       piecesLeft: {},
       pickupsLeft: null,
+      pickupsTotal: null,
+      pickupsPer: null,
     };
   }
 
-  const expiryDate = toDateObj(user.subscriptionExpiryDate);
-  const notExpired = !expiryDate || expiryDate.getTime() > Date.now();
-  const active = user.subscriptionActive === true && notExpired;
+  const expiryDate = userExpiryDate;
+  const active = userDocActive;
 
   const rawPlan = user.subscriptionPlan && typeof user.subscriptionPlan === 'object'
     ? user.subscriptionPlan
     : null;
+  const rawPerks = rawPlan?.perks && typeof rawPlan.perks === 'object' ? rawPlan.perks : rawPlan;
 
   const kind = rawPlan && ['kg', 'piece', 'both'].includes(rawPlan.kind) ? rawPlan.kind : 'kg';
   const planKg = kind === 'piece' ? 0 : Number(rawPlan?.kg ?? user.subscriptionPlanKg ?? 0);
@@ -249,17 +342,26 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
   const daysLeft = expiryDate
     ? Math.max(0, Math.ceil((expiryDate.getTime() - Date.now()) / 86400000))
     : null;
+  const totalPlanUnits =
+    (kind === 'piece' ? 0 : planKg) +
+    Object.values(pieces).reduce((s, n) => s + Number(n || 0), 0);
   const totalLeftUnits =
     (kind === 'piece' ? 0 : remainingKg) +
     Object.values(piecesLeft).reduce((s, n) => s + Number(n || 0), 0);
-  const usedUp = active && totalLeftUnits <= 0;
+  const usedUp = active && totalPlanUnits > 0 && totalLeftUnits <= 0;
+  const planId = String(rawPlan?.planId || user.subscriptionPlanId || '');
   const tier = String(rawPlan?.tier || '').toLowerCase();
   const walletCashbackPercent = Number(
-    rawPlan?.walletCashbackPercent ??
+    rawPerks?.walletCashbackPercent ??
+      rawPlan?.walletCashbackPercent ??
       (tier === 'premium' ? 20 : tier === 'plus' || tier === 'starter' ? 5 : 0)
   );
-  const walletCashbackMinOrder = Number(rawPlan?.walletCashbackMinOrder ?? 149);
-  const extraPickupFee = Number(rawPlan?.extraPickupFee ?? 30);
+  const walletCashbackMinOrder = Number(
+    rawPerks?.walletCashbackMinOrder ?? rawPlan?.walletCashbackMinOrder ?? 149
+  );
+  const extraPickupFee = Number(
+    rawPerks?.extraPickupFee ?? rawPlan?.extraPickupFee ?? 30
+  );
 
   return {
     active,
@@ -269,8 +371,12 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
     walletCashbackPercent,
     walletCashbackMinOrder,
     extraPickupFee,
-    planId: String(rawPlan?.planId || user.subscriptionPlanId || ''),
-    label: String(rawPlan?.label || user.subscriptionPlanLabel || 'Active Pass'),
+    planId,
+    label: String(
+      rawPlan?.label ||
+        user.subscriptionPlanLabel ||
+        friendlyLabelFromPlan(planId, kind, planKg, pieces)
+    ),
     kind,
     kgService: rawPlan?.kgService === 'wash_fold' ? 'wash_fold' : 'wash_iron',
     planKg,
@@ -281,6 +387,8 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
     piecesLeft,
     pickupsLeft:
       typeof user.subscriptionPickupsLeft === 'number' ? user.subscriptionPickupsLeft : null,
+    pickupsTotal: Number(rawPlan?.pickups?.total ?? rawPlan?.pickups?.count ?? 0) || null,
+    pickupsPer: rawPlan?.pickups?.per || null,
     amount: Number(user.subscriptionAmount || 0),
     startDate: toDateObj(user.subscriptionStartDate),
     expiryDate,
@@ -383,6 +491,10 @@ export async function fetchSubscriptionPlans(force = false) {
 }
 
 let liveStatusCache = { uid: null, data: null, fetchedAt: 0 };
+
+export function invalidateLiveSubscriptionCache() {
+  liveStatusCache = { uid: null, data: null, fetchedAt: 0 };
+}
 
 export async function fetchLiveSubscriptionStatus(uid = null, force = false) {
   const now = Date.now();

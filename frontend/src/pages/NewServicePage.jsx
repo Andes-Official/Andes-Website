@@ -152,7 +152,7 @@ const NewServicePage = () => {
   }, []);
 
   useEffect(() => {
-    if (!currentUser?.uid || currentUser?.subscriptionActive !== true) {
+    if (!currentUser?.uid) {
       setLiveSubStatus(null);
       return;
     }
@@ -165,7 +165,7 @@ const NewServicePage = () => {
     return () => {
       alive = false;
     };
-  }, [currentUser?.uid, currentUser?.subscriptionActive]);
+  }, [currentUser?.uid, currentUser?.subscriptionActive, currentUser?.subscriptionUpdatedAt]);
 
   useEffect(() => {
     const paramCat = searchParams.get('category');
