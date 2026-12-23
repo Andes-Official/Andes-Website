@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useOrder } from '../context/OrderContext';
 import AndesLogo from './AndesLogo';
 import ConfirmModal from './common/ConfirmModal';
+import { HolidayNavButton } from './holiday/HolidayToggle';
 import {
   FaHome,
   FaBoxOpen,
@@ -82,7 +83,7 @@ const DashboardLayout = () => {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#F8FAFC] text-[#0F172A] font-sans flex">
+    <div className="holiday-winter-section min-h-[100dvh] bg-[#F8FAFC] text-[#0F172A] font-sans flex">
       <Helmet>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
@@ -214,6 +215,7 @@ const DashboardLayout = () => {
           </div>
 
           <div className="flex items-center gap-2">
+            <HolidayNavButton />
             <Link
               to="/order"
               aria-label="View cart"

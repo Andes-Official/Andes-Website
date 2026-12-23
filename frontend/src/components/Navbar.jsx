@@ -14,6 +14,8 @@ import {
   FaWallet,
 } from "react-icons/fa";
 import ConfirmModal from "./common/ConfirmModal";
+import { useHoliday } from "../context/HolidayContext";
+import { HolidayNavButton } from "./holiday/HolidayToggle";
 
 const NAV_LINKS = [
   { label: "Services", to: "/services" },
@@ -33,6 +35,7 @@ const Navbar = () => {
   const navigate = useNavigate();
   const { currentUser, logout } = useAuth();
   const { totalItems, totalPrice } = useOrder();
+  const { holidayEnabled } = useHoliday();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -103,6 +106,8 @@ const Navbar = () => {
         className={`fixed top-0 inset-x-0 z-[100] transition-colors duration-200 ${
           isHeroOverlay
             ? "bg-gradient-to-b from-[#061325]/70 via-[#061325]/30 to-transparent"
+            : holidayEnabled
+            ? "bg-white/92 backdrop-blur-xl border-b border-sky-100 shadow-[0_4px_24px_rgba(8,27,51,0.06)]"
             : "bg-white shadow-[0_4px_24px_rgba(8,27,51,0.06)]"
         }`}
       >
@@ -250,6 +255,7 @@ const Navbar = () => {
 
           {/* Mobile Controls */}
           <div className="flex md:hidden items-center gap-1.5">
+            <HolidayNavButton isHeroOverlay={isHeroOverlay} />
             <Link
               to="/order"
               aria-label="View cart"

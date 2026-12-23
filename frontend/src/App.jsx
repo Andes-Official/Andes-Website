@@ -11,6 +11,10 @@ import 'react-toastify/dist/ReactToastify.css';
 import MobileStickyBtn from "./components/MobileStickyBtn";
 import AiChatWidget from "./components/AiChatWidget";
 import PageLoader from './components/common/PageLoader';
+import WinterSnowfallCanvas from "./components/holiday/WinterSnowfallCanvas";
+import HolidayToggle from "./components/holiday/HolidayToggle";
+import HolidayLights from "./components/holiday/HolidayLights";
+import SleighFlyby from "./components/holiday/SleighFlyby";
 
 // Core top-bar public pages imported eagerly so switching nav tabs never suspends or flashes a loader
 import LandingPage from "./pages/LandingPage";
@@ -97,6 +101,9 @@ function App() {
         </Suspense>
         {toastPortal}
         <AiChatWidget />
+        <WinterSnowfallCanvas />
+        <SleighFlyby />
+        <HolidayToggle />
       </>
     );
   }
@@ -121,6 +128,9 @@ function App() {
         </Suspense>
         {toastPortal}
         <AiChatWidget />
+        <WinterSnowfallCanvas />
+        <SleighFlyby />
+        <HolidayToggle />
       </>
     );
   }
@@ -142,6 +152,9 @@ function App() {
         </Suspense>
         {toastPortal}
         <AiChatWidget />
+        <WinterSnowfallCanvas />
+        <SleighFlyby />
+        <HolidayToggle />
       </>
     );
   }
@@ -149,7 +162,10 @@ function App() {
   return (
     <>
       <Navbar />
-      <div className="flex flex-col min-h-screen">
+      <div className="relative flex flex-col min-h-screen">
+        <div className="absolute top-[58px] md:top-[70px] left-0 right-0 z-[35] pointer-events-none">
+          <HolidayLights />
+        </div>
         <div className="flex-grow">
           <Suspense fallback={<PageLoader />}>
             <Routes>
@@ -181,6 +197,9 @@ function App() {
       {toastPortal}
       <AiChatWidget />
       <MobileStickyBtn />
+      <WinterSnowfallCanvas />
+      <SleighFlyby />
+      <HolidayToggle />
     </>
   );
 }

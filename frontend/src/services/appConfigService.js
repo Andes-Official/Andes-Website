@@ -47,11 +47,35 @@ export const DEFAULT_APP_CONFIG = {
   aiChatEnabled: false,
   riderTipOptions: [10, 20, 30],
   riderTipMax: 200,
+  websiteEnhancements: {
+    winterChristmasEnabled: true,
+    activeSeasonalTheme: 'winter_christmas',
+  },
 };
 
 let cachedConfig = null;
 let cachedAt = 0;
+let inFlightConfigPromise = null;
 const CACHE_TTL_MS = 5 * 60 * 1000;
+
+function parseWebsiteEnhancements(raw) {
+  if (!raw || typeof raw !== 'object') {
+    return DEFAULT_APP_CONFIG.websiteEnhancements;
+  }
+  const activeSeasonalThemeRaw = String(raw.active_seasonal_theme ?? '').trim();
+  const winterChristmasEnabled =
+    typeof raw.winter_christmas_enabled === 'boolean'
+      ? raw.winter_christmas_enabled
+      : activeSeasonalThemeRaw
+      ? activeSeasonalThemeRaw !== 'none'
+      : true;
+  const activeSeasonalTheme =
+    activeSeasonalThemeRaw || (winterChristmasEnabled ? 'winter_christmas' : 'none');
+  return {
+    winterChristmasEnabled,
+    activeSeasonalTheme,
+  };
+}
 
 function numOr(v, fallback) {
   const n = Number(v);
@@ -123,78 +147,93 @@ export async function fetchAppConfig(force = false) {
   if (!force && cachedConfig && now - cachedAt < CACHE_TTL_MS) {
     return cachedConfig;
   }
-  try {
-    const snap = await getDoc(doc(db, 'store_settings', 'config'));
-    if (snap.exists()) {
-      const d = snap.data() || {};
-      const fam = d.family_plan_schedule || {};
-      const stu = d.student_referral || {};
-      const aiChat = d.ai_chat || {};
-      cachedConfig = {
-        ...DEFAULT_APP_CONFIG,
-        minimumOrderValue: numOr(d.minimum_order_value, DEFAULT_APP_CONFIG.minimumOrderValue),
-        freeDeliveryThreshold: numOr(
-          d.free_delivery_threshold,
-          DEFAULT_APP_CONFIG.freeDeliveryThreshold
-        ),
-        instantEnabled:
-          typeof d.instant_enabled === 'boolean'
-            ? d.instant_enabled
-            : DEFAULT_APP_CONFIG.instantEnabled,
-        instantPausedMessage:
-          String(d.instant_paused_message || '').trim() ||
-          DEFAULT_APP_CONFIG.instantPausedMessage,
-        subscriptionsEnabled:
-          typeof d.subscriptions_enabled === 'boolean'
-            ? d.subscriptions_enabled
-            : DEFAULT_APP_CONFIG.subscriptionsEnabled,
-        subscriptionPausedMessage:
-          String(d.subscription_paused_message || '').trim() ||
-          DEFAULT_APP_CONFIG.subscriptionPausedMessage,
-        storeLat: numOr(d.store_lat, DEFAULT_APP_CONFIG.storeLat),
-        storeLng: numOr(d.store_lng, DEFAULT_APP_CONFIG.storeLng),
-        serviceRadiusKm: numOr(d.service_radius_km, DEFAULT_APP_CONFIG.serviceRadiusKm),
-        outOfServiceMessage:
-          String(d.out_of_service_message || '').trim() ||
-          DEFAULT_APP_CONFIG.outOfServiceMessage,
-        highDemandAreas: parseHighDemand(d.high_demand_areas),
-        cashback: parseCashback(d.cashback),
-        bagsSectionEnabled:
-          typeof d.bags_section_enabled === 'boolean'
-            ? d.bags_section_enabled
-            : DEFAULT_APP_CONFIG.bagsSectionEnabled,
-        servicesCategoriesVisible: parseCategoriesVisible(d.services_categories_visible),
-        referrerReward: numOr(d.referrer_reward, DEFAULT_APP_CONFIG.referrerReward),
-        refereeReward: numOr(d.referee_reward, DEFAULT_APP_CONFIG.refereeReward),
-        studentReferral: {
-          enabled: stu.enabled === true,
-          price: numOr(stu.price, 699),
-          minOrderValue: numOr(stu.minOrderValue, 0),
-        },
-        familySchedule: {
-          enabled: fam.enabled !== false,
-          pickupWeekday: numOr(fam.pickupWeekday, 3),
-          deliveryWeekday: numOr(fam.deliveryWeekday, 5),
-        },
-        timeSlots: Array.isArray(d.time_slots) && d.time_slots.length > 0 ? d.time_slots : null,
-        serviceDetails: parseServiceDetailsMap(d.service_details),
-        aiChatEnabled: aiChat.enabled === true,
-        riderTipOptions:
-          Array.isArray(d.rider_tip_options) && d.rider_tip_options.length > 0
-            ? d.rider_tip_options.map((v) => Number(v)).filter((v) => Number.isFinite(v) && v > 0)
-            : DEFAULT_APP_CONFIG.riderTipOptions,
-        riderTipMax:
-          Number.isFinite(Number(d.rider_tip_max)) && Number(d.rider_tip_max) > 0
-            ? Number(d.rider_tip_max)
-            : DEFAULT_APP_CONFIG.riderTipMax,
-      };
-      cachedAt = now;
-      return cachedConfig;
-    }
-  } catch (err) {
-    console.warn('Could not load store_settings/config, using defaults:', err?.code || err);
+  if (!force && inFlightConfigPromise) {
+    return inFlightConfigPromise;
   }
-  return DEFAULT_APP_CONFIG;
+  const request = (async () => {
+    try {
+      const snap = await getDoc(doc(db, 'store_settings', 'config'));
+      if (snap.exists()) {
+        const d = snap.data() || {};
+        const fam = d.family_plan_schedule || {};
+        const stu = d.student_referral || {};
+        const aiChat = d.ai_chat || {};
+        cachedConfig = {
+          ...DEFAULT_APP_CONFIG,
+          minimumOrderValue: numOr(d.minimum_order_value, DEFAULT_APP_CONFIG.minimumOrderValue),
+          freeDeliveryThreshold: numOr(
+            d.free_delivery_threshold,
+            DEFAULT_APP_CONFIG.freeDeliveryThreshold
+          ),
+          instantEnabled:
+            typeof d.instant_enabled === 'boolean'
+              ? d.instant_enabled
+              : DEFAULT_APP_CONFIG.instantEnabled,
+          instantPausedMessage:
+            String(d.instant_paused_message || '').trim() ||
+            DEFAULT_APP_CONFIG.instantPausedMessage,
+          subscriptionsEnabled:
+            typeof d.subscriptions_enabled === 'boolean'
+              ? d.subscriptions_enabled
+              : DEFAULT_APP_CONFIG.subscriptionsEnabled,
+          subscriptionPausedMessage:
+            String(d.subscription_paused_message || '').trim() ||
+            DEFAULT_APP_CONFIG.subscriptionPausedMessage,
+          storeLat: numOr(d.store_lat, DEFAULT_APP_CONFIG.storeLat),
+          storeLng: numOr(d.store_lng, DEFAULT_APP_CONFIG.storeLng),
+          serviceRadiusKm: numOr(d.service_radius_km, DEFAULT_APP_CONFIG.serviceRadiusKm),
+          outOfServiceMessage:
+            String(d.out_of_service_message || '').trim() ||
+            DEFAULT_APP_CONFIG.outOfServiceMessage,
+          highDemandAreas: parseHighDemand(d.high_demand_areas),
+          cashback: parseCashback(d.cashback),
+          bagsSectionEnabled:
+            typeof d.bags_section_enabled === 'boolean'
+              ? d.bags_section_enabled
+              : DEFAULT_APP_CONFIG.bagsSectionEnabled,
+          servicesCategoriesVisible: parseCategoriesVisible(d.services_categories_visible),
+          referrerReward: numOr(d.referrer_reward, DEFAULT_APP_CONFIG.referrerReward),
+          refereeReward: numOr(d.referee_reward, DEFAULT_APP_CONFIG.refereeReward),
+          studentReferral: {
+            enabled: stu.enabled === true,
+            price: numOr(stu.price, 699),
+            minOrderValue: numOr(stu.minOrderValue, 0),
+          },
+          familySchedule: {
+            enabled: fam.enabled !== false,
+            pickupWeekday: numOr(fam.pickupWeekday, 3),
+            deliveryWeekday: numOr(fam.deliveryWeekday, 5),
+          },
+          timeSlots: Array.isArray(d.time_slots) && d.time_slots.length > 0 ? d.time_slots : null,
+          serviceDetails: parseServiceDetailsMap(d.service_details),
+          aiChatEnabled: aiChat.enabled === true,
+          riderTipOptions:
+            Array.isArray(d.rider_tip_options) && d.rider_tip_options.length > 0
+              ? d.rider_tip_options.map((v) => Number(v)).filter((v) => Number.isFinite(v) && v > 0)
+              : DEFAULT_APP_CONFIG.riderTipOptions,
+          riderTipMax:
+            Number.isFinite(Number(d.rider_tip_max)) && Number(d.rider_tip_max) > 0
+              ? Number(d.rider_tip_max)
+              : DEFAULT_APP_CONFIG.riderTipMax,
+          websiteEnhancements: parseWebsiteEnhancements(d.website_enhancements),
+        };
+        cachedAt = Date.now();
+        return cachedConfig;
+      }
+    } catch (err) {
+      console.warn('Could not load store_settings/config, using defaults:', err?.code || err);
+    }
+    return DEFAULT_APP_CONFIG;
+  })();
+
+  inFlightConfigPromise = request;
+  try {
+    return await request;
+  } finally {
+    if (inFlightConfigPromise === request) {
+      inFlightConfigPromise = null;
+    }
+  }
 }
 
 export function computeCashback(payable, cashbackConfig = DEFAULT_APP_CONFIG.cashback) {

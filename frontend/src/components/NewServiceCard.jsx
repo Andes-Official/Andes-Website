@@ -60,7 +60,8 @@ const NewServiceCard = ({ service, serviceMode = 'regular', onShowInfo, activeSu
 
   return (
     <div
-      className={`group bg-[#F7F8FA] sm:bg-white rounded-2xl border transition-all duration-200 p-3 sm:p-3.5 flex items-center gap-3 sm:gap-3.5 ${
+      data-snow-pile
+      className={`relative holiday-auto-snow group bg-[#F7F8FA] sm:bg-white rounded-2xl border transition-all duration-200 p-3 sm:p-3.5 flex items-center gap-3 sm:gap-3.5 ${
         quantity > 0
           ? 'border-[#0A6FD8]/50 bg-[#F4F9FF] ring-1 ring-[#0A6FD8]/15'
           : 'border-slate-200/80 hover:border-[#0A6FD8]/35 hover:shadow-[0_8px_24px_rgba(8,27,51,0.06)]'

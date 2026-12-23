@@ -18,6 +18,7 @@ import {
   FaCheck,
   FaPlus,
   FaMinus,
+  FaSnowflake,
 } from "react-icons/fa";
 import { toast } from "react-toastify";
 import { trackEvent } from "../utils/analytics";
@@ -44,6 +45,8 @@ import HomeStealDeals from "../components/HomeStealDeals";
 import CustomerReviews from "../components/CustomerReview";
 import FAQ from "../components/Faq";
 import MonthlyPassesSpotlight from "../components/MonthlyPassesSpotlight";
+import SnowCap from "../components/holiday/SnowCap";
+import { useHoliday, emitSnowPuff } from "../context/HolidayContext";
 
 // Editorial WebP photography
 import PrimaryElement from "../assets/editorial/PrimaryElement.webp";
@@ -176,6 +179,7 @@ const LandingPage = () => {
   const { currentUser } = useAuth();
   const { cart, cartMode, addToCart, updateQuantity } = useOrder();
   const { services } = useServiceCatalog();
+  const { holidayEnabled } = useHoliday();
 
   const [mode, setMode] = useState("regular");
   const [areaQuery, setAreaQuery] = useState("");
@@ -532,6 +536,10 @@ const LandingPage = () => {
 
   const handleHeroSubmit = (e) => {
     e.preventDefault();
+    if (holidayEnabled && e.currentTarget) {
+      const r = e.currentTarget.getBoundingClientRect();
+      emitSnowPuff(r.left + r.width / 2, r.top + 4, 18);
+    }
     trackEvent("Pickup Availability Checked", {
       area_query: String(areaQuery || "").trim() || null,
       mode: isInstant ? "instant" : "regular",
@@ -648,8 +656,18 @@ const LandingPage = () => {
           <div className="max-w-2xl space-y-4 sm:space-y-6">
             {/* Clean Trust Eyebrow Pill */}
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[11px] sm:text-xs font-medium text-white/90">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-              <span>Pune Doorstep Laundry</span>
+              {holidayEnabled ? (
+                <>
+                  <FaSnowflake className="text-sky-300 shrink-0" size={11} />
+                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
+                  <span>Holiday Special · Pune Winter Laundry</span>
+                </>
+              ) : (
+                <>
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                  <span>Pune Doorstep Laundry</span>
+                </>
+              )}
               <span className="text-white/35">·</span>
               <span className="inline-flex items-center gap-1 font-semibold text-white">
                 <FaStar className="text-amber-400 -mt-0.5" size={10} />
@@ -711,14 +729,22 @@ const LandingPage = () => {
               {/* Elevated Single Pill Bar */}
               <form
                 onSubmit={handleHeroSubmit}
-                className="bg-white rounded-2xl sm:rounded-full p-1.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 shadow-[0_24px_60px_rgba(4,16,32,0.42)]"
+                data-snow-pile
+                className="relative bg-white rounded-2xl sm:rounded-full p-1.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 shadow-[0_24px_60px_rgba(4,16,32,0.42)]"
               >
+                <SnowCap variant="pill" />
                 <div ref={inputWrapRef} className="relative flex-1">
                   <FaMapMarkerAlt className="absolute left-4 top-1/2 -translate-y-1/2 text-[#0A6FD8] text-sm pointer-events-none" />
                   <input
                     type="text"
                     value={areaQuery}
-                    onFocus={() => setShowSuggestions(true)}
+                    onFocus={(e) => {
+                      setShowSuggestions(true);
+                      if (holidayEnabled) {
+                        const r = e.currentTarget.getBoundingClientRect();
+                        emitSnowPuff(r.left + r.width * 0.35, r.top, 8);
+                      }
+                    }}
                     onChange={(e) => {
                       setAreaQuery(e.target.value);
                       setCoverageResult(null);
@@ -859,7 +885,13 @@ const LandingPage = () => {
         </div>
 
         {/* Crisp High-Contrast Live Rate Bar Anchored at Hero Base */}
-        <div className="relative z-10 border-t border-white/15 bg-[#061426]/70 backdrop-blur-xl">
+        <div
+          className={`relative z-10 border-t bg-[#061426]/70 backdrop-blur-xl ${
+            holidayEnabled
+              ? "border-sky-200/25 shadow-[inset_0_1px_0_rgba(224,242,254,0.35)]"
+              : "border-white/15"
+          }`}
+        >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-3 lg:grid-cols-4 divide-x divide-white/10 py-3.5 sm:py-4">
               <Link
@@ -916,6 +948,12 @@ const LandingPage = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-5 sm:mb-9">
             <div className="space-y-1.5 sm:space-y-2 max-w-xl">
+              {holidayEnabled && (
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-[#0A6FD8] text-[11px] font-semibold">
+                  <FaSnowflake size={10} className="text-sky-500" />
+                  <span>Winter Wardrobe &amp; Blanket Care</span>
+                </div>
+              )}
               <h2 className="font-display text-[1.65rem] sm:text-4xl lg:text-[2.75rem] font-extrabold text-[#081B33] tracking-[-0.035em] leading-[1.08]">
                 Care for everything in your closet.
               </h2>
@@ -968,8 +1006,14 @@ const LandingPage = () => {
               return (
                 <div
                   key={svc.id}
-                  className="group rounded-2xl sm:rounded-3xl bg-[#F7F8FA] hover:bg-[#F1F5FA] border border-slate-200/75 hover:border-[#0A6FD8]/30 p-3 sm:p-4 flex items-stretch gap-3.5 sm:gap-5 transition-all duration-300"
+                  data-snow-pile
+                  className={`relative group rounded-2xl sm:rounded-3xl bg-[#F7F8FA] hover:bg-[#F1F5FA] border p-3 sm:p-4 flex items-stretch gap-3.5 sm:gap-5 transition-all duration-300 ${
+                    holidayEnabled
+                      ? "border-sky-200/70 hover:border-sky-300"
+                      : "border-slate-200/75 hover:border-[#0A6FD8]/30"
+                  }`}
                 >
+                  <SnowCap variant="ledge" />
                   {/* Square Photo Thumbnail (Compact 88px on mobile, generous 176px on desktop) */}
                   <Link
                     to={svc.to}
@@ -1073,8 +1117,8 @@ const LandingPage = () => {
       {/* ═══════════════════════════════════════════════════════════════════════
           3. HOW ANDES WORKS — Deep Ink Interactive Film Stage
          ═══════════════════════════════════════════════════════════════════════ */}
-      <section className="py-12 sm:py-22 lg:py-28 bg-[#07172C] text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="relative overflow-hidden py-12 sm:py-22 lg:py-28 bg-[#07172C] text-white">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-9 lg:mb-14">
             <div className="space-y-2 max-w-xl">
               <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.85rem] font-extrabold text-white tracking-[-0.035em] leading-[1.06]">
@@ -1131,6 +1175,7 @@ const LandingPage = () => {
                   <button
                     key={item.step}
                     type="button"
+                    data-snow-pile
                     onClick={() => handleStepClick(idx)}
                     onMouseEnter={() => handleStepHover(idx)}
                     onMouseLeave={handleStepLeave}
@@ -1195,7 +1240,9 @@ const LandingPage = () => {
 
             {/* Live Editorial Media Stage (Right 7 cols) — All 3 slides mounted for gradual 700ms crossfade */}
             <div className="lg:col-span-7">
-              <div className="relative rounded-[1.5rem] sm:rounded-[2rem] overflow-hidden bg-[#0E2340] ring-1 ring-white/15 aspect-[16/10] shadow-[0_28px_70px_-20px_rgba(0,0,0,0.55)]">
+              <div className="relative" data-snow-pile>
+                <SnowCap variant="ledge" className="left-7 right-7" />
+                <div className="relative rounded-[1.5rem] sm:rounded-[2rem] overflow-hidden bg-[#0E2340] ring-1 ring-white/15 aspect-[16/10] shadow-[0_28px_70px_-20px_rgba(0,0,0,0.55)]">
                 {HOW_IT_WORKS.map((item, idx) => {
                   const isCurrent = idx === activeStepIndex;
                   return (
@@ -1261,6 +1308,7 @@ const LandingPage = () => {
                   })}
                 </div>
               </div>
+              </div>
 
               {/* Mobile Active Step Copy (<lg) */}
               <div className="lg:hidden mt-4 space-y-1.5">
@@ -1277,7 +1325,7 @@ const LandingPage = () => {
       {/* ═══════════════════════════════════════════════════════════════════════
           4. THE ANDES STANDARD — Airy Warm Stone Trust, Coverage & Stays
          ═══════════════════════════════════════════════════════════════════════ */}
-      <section className="py-16 sm:py-22 lg:py-26 bg-[#F6F4EF]">
+      <section className="holiday-winter-section py-16 sm:py-22 lg:py-26 bg-[#F6F4EF]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 lg:space-y-14">
           {/* Top Split: Statement + Bold Stats */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-end">
@@ -1298,19 +1346,22 @@ const LandingPage = () => {
             </div>
 
             <div className="lg:col-span-6 grid grid-cols-3 gap-3 sm:gap-4">
-              <div className="rounded-2xl bg-white border border-[#E5E1D8] p-4 sm:p-5">
+              <div data-snow-pile className="relative rounded-2xl bg-white border border-[#E5E1D8] p-4 sm:p-5">
+                <SnowCap variant="mini" />
                 <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#081B33] tabular-nums tracking-tight">
                   10,000+
                 </p>
                 <p className="text-[11px] sm:text-xs text-[#526071] mt-1">Pune households</p>
               </div>
-              <div className="rounded-2xl bg-white border border-[#E5E1D8] p-4 sm:p-5">
+              <div data-snow-pile className="relative rounded-2xl bg-white border border-[#E5E1D8] p-4 sm:p-5">
+                <SnowCap variant="mini" />
                 <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#081B33] tabular-nums tracking-tight">
                   1L+
                 </p>
                 <p className="text-[11px] sm:text-xs text-[#526071] mt-1">Garments cared for</p>
               </div>
-              <div className="rounded-2xl bg-white border border-[#E5E1D8] p-4 sm:p-5">
+              <div data-snow-pile className="relative rounded-2xl bg-white border border-[#E5E1D8] p-4 sm:p-5">
+                <SnowCap variant="mini" />
                 <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#081B33] tabular-nums tracking-tight">
                   4.8★
                 </p>
@@ -1320,14 +1371,16 @@ const LandingPage = () => {
           </div>
 
           {/* 4-Column Tactile Guarantee Cards — Native Horizontal Snap Carousel on Mobile */}
-          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 no-scrollbar">
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 pt-3 -mt-3 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 no-scrollbar">
             {GUARANTEES.map((g) => {
               const Icon = g.icon;
               return (
                 <div
                   key={g.title}
-                  className="w-[78vw] max-w-[290px] shrink-0 snap-start sm:w-auto sm:max-w-none rounded-2xl bg-white border border-[#E5E1D8] p-5 sm:p-6 space-y-2.5 sm:space-y-3"
+                  data-snow-pile
+                  className="relative w-[78vw] max-w-[290px] shrink-0 snap-start sm:w-auto sm:max-w-none rounded-2xl bg-white border border-[#E5E1D8] p-5 sm:p-6 space-y-2.5 sm:space-y-3"
                 >
+                  <SnowCap variant="ledge" />
                   <div className="w-10 h-10 rounded-xl bg-[#EDF5FD] text-[#0A6FD8] flex items-center justify-center">
                     <Icon size={16} />
                   </div>
@@ -1341,7 +1394,11 @@ const LandingPage = () => {
           </div>
 
           {/* Unified Coverage + Trusted Pune Stays Card */}
-          <div className="rounded-3xl bg-white border border-[#E5E1D8] p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div
+            data-snow-pile
+            className="relative rounded-3xl bg-white border border-[#E5E1D8] p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
+          >
+            <SnowCap variant="ledge" />
             {/* Left: Pune Areas */}
             <div className="lg:col-span-7 space-y-3.5">
               <p className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
@@ -1423,7 +1480,7 @@ const LandingPage = () => {
             </div>
 
             {/* Perforated Voucher Ticket Strip — Swipeable Snap Carousel on Mobile */}
-            <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-3 sm:gap-4 no-scrollbar">
+            <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 pt-3 -mt-3 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-3 sm:gap-4 no-scrollbar">
               {coupons.slice(0, 3).map((c) => {
                 const code = String(c.code || c.id || "").toUpperCase();
                 const isCopied = copiedCode === code;
@@ -1431,9 +1488,11 @@ const LandingPage = () => {
                   <button
                     key={code}
                     type="button"
+                    data-snow-pile
                     onClick={() => handleCopyCoupon(code, c.description)}
                     className="w-[82vw] max-w-[300px] shrink-0 snap-start sm:w-auto sm:max-w-none relative flex items-center justify-between gap-3.5 px-4 sm:px-5 py-3.5 sm:py-4 rounded-2xl bg-[#F7F8FA] border border-slate-200/80 hover:border-[#0A6FD8]/50 text-left transition-all group"
                   >
+                    <SnowCap variant="mini" />
                     <div className="min-w-0">
                       <p className="font-display text-base sm:text-lg font-extrabold text-[#081B33]">
                         {c.label}
@@ -1473,7 +1532,7 @@ const LandingPage = () => {
       {/* ═══════════════════════════════════════════════════════════════════════
           6. CUSTOMER STORIES & COMMON QUESTIONS
          ═══════════════════════════════════════════════════════════════════════ */}
-      <section className="py-14 sm:py-20 lg:py-24 bg-[#F6F4EF] border-t border-[#E5E1D8]">
+      <section className="holiday-winter-section py-14 sm:py-20 lg:py-24 bg-[#F6F4EF] border-t border-[#E5E1D8]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16 sm:space-y-20">
           <CustomerReviews />
           <div className="pt-12 sm:pt-16 border-t border-[#E5E1D8]">
@@ -1487,10 +1546,33 @@ const LandingPage = () => {
          ═══════════════════════════════════════════════════════════════════════ */}
       <section className="py-14 sm:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-[1.75rem] sm:rounded-[2rem] bg-[#EDF5FD] border border-[#D4E6FA] text-[#081B33] p-5 sm:p-12 lg:p-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center overflow-hidden">
-            <div className="lg:col-span-7 space-y-5">
+          <div className="relative rounded-[1.75rem] sm:rounded-[2rem] bg-[#EDF5FD] border border-[#D4E6FA] text-[#081B33] p-5 sm:p-12 lg:p-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center overflow-hidden">
+            {holidayEnabled && (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 420 180"
+                className="pointer-events-none select-none absolute bottom-0 right-0 w-[340px] sm:w-[440px] h-auto opacity-45 z-0"
+              >
+                <path d="M40,180 L155,48 L268,180 Z" fill="#CFE5FA" />
+                <path d="M155,48 L122,87 C134,94 146,84 156,92 C168,84 178,94 188,87 Z" fill="#FFFFFF" />
+                <path d="M175,180 L295,22 L420,180 Z" fill="#BDD9F7" />
+                <path d="M295,22 L253,77 C269,86 283,72 296,83 C310,72 324,86 338,77 Z" fill="#FFFFFF" />
+                <g transform="translate(342, 134)">
+                  <path d="M0,-28 L-14,0 L14,0 Z" fill="#9BC4E8" />
+                  <path d="M0,-12 L-18,16 L18,16 Z" fill="#88B5DF" />
+                  <path d="M0,-28 L-8,-11 C-4,-8 0,-12 4,-9 L8,-11 Z" fill="#FFFFFF" />
+                </g>
+                <g transform="translate(382, 146) scale(0.8)">
+                  <path d="M0,-28 L-14,0 L14,0 Z" fill="#A5CCE9" />
+                  <path d="M0,-12 L-18,16 L18,16 Z" fill="#92BFE3" />
+                  <path d="M0,-28 L-8,-11 C-4,-8 0,-12 4,-9 L8,-11 Z" fill="#FFFFFF" />
+                </g>
+              </svg>
+            )}
+            <div className="relative z-10 lg:col-span-7 space-y-5">
               <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white text-[#0A6FD8] text-xs font-semibold border border-[#D4E6FA]">
-                iOS · Android · Web
+                {holidayEnabled && <FaSnowflake size={10} className="text-sky-500" />}
+                <span>{holidayEnabled ? "Winter Ready · iOS · Android · Web" : "iOS · Android · Web"}</span>
               </span>
               <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-[#081B33] tracking-[-0.035em] leading-[1.06]">
                 Ready to cross laundry off your week?
@@ -1557,8 +1639,12 @@ const LandingPage = () => {
             </div>
 
             {/* Crisp Floating Live Order Card */}
-            <div className="lg:col-span-5 flex justify-center lg:justify-end">
-              <div className="w-full max-w-[330px] rounded-3xl bg-white text-[#081B33] p-5 border border-[#D4E6FA] shadow-[0_24px_60px_-20px_rgba(10,111,216,0.2)] space-y-4">
+            <div className="relative z-10 lg:col-span-5 flex justify-center lg:justify-end">
+              <div
+                data-snow-pile
+                className="relative w-full max-w-[330px] rounded-3xl bg-white text-[#081B33] p-5 border border-[#D4E6FA] shadow-[0_24px_60px_-20px_rgba(10,111,216,0.2)] space-y-4"
+              >
+                <SnowCap variant="ledge" />
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <div>
                     <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#64748B]">

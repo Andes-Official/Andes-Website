@@ -8,6 +8,7 @@ import { FcGoogle } from 'react-icons/fc';
 import { toast } from 'react-toastify';
 import { applyFriendReferralCode } from '../services/referralService';
 import { trackEvent } from '../utils/analytics';
+import SnowCap from '../components/holiday/SnowCap';
 
 const SignUp = () => {
     const [name, setName] = useState('');
@@ -117,13 +118,14 @@ const SignUp = () => {
     };
 
     return (
-        <div className="mt-[80px] min-h-[calc(100vh-80px)] flex items-center justify-center bg-slate-50 pb-12 px-4 sm:px-6 lg:px-8">
+        <div className="holiday-winter-section mt-[80px] min-h-[calc(100vh-80px)] flex items-center justify-center bg-slate-50 pb-12 px-4 sm:px-6 lg:px-8">
             <Helmet>
                 <title>Sign Up - Andes Laundry</title>
                 <meta name="description" content="Create an account with Andes Laundry to schedule pickups and manage your laundry service orders." />
                 <meta name="robots" content="noindex, nofollow" />
             </Helmet>
-            <div className="max-w-md w-full space-y-6 bg-white p-8 rounded-2xl shadow-soft border border-slate-100">
+            <div data-snow-pile className="relative max-w-md w-full space-y-6 bg-white p-8 rounded-2xl shadow-soft border border-slate-100">
+                <SnowCap variant="ledge" />
                 <div className="text-center">
                     <h2 className="text-3xl font-extrabold text-slate-900">
                         Create your account

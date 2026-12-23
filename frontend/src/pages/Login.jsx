@@ -8,6 +8,7 @@ import { FcGoogle } from 'react-icons/fc';
 import { toast } from 'react-toastify';
 import { applyFriendReferralCode } from '../services/referralService';
 import { trackEvent } from '../utils/analytics';
+import SnowCap from '../components/holiday/SnowCap';
 
 const Login = () => {
     const [mode, setMode] = useState('phone'); // 'phone' | 'email'
@@ -225,13 +226,14 @@ const Login = () => {
     };
 
     return (
-        <div className="pt-[120px] min-h-screen flex items-center justify-center bg-slate-50 pb-12 px-4 sm:px-6 lg:px-8">
+        <div className="holiday-winter-section pt-[120px] min-h-screen flex items-center justify-center bg-slate-50 pb-12 px-4 sm:px-6 lg:px-8">
             <Helmet>
                 <title>{showReset ? 'Reset Password' : 'Log In'} - Andes Laundry</title>
                 <meta name="description" content="Log in to your Andes Laundry account to schedule pickups, track orders, and manage your profile." />
                 <meta name="robots" content="noindex, nofollow" />
             </Helmet>
-            <div className="max-w-md w-full space-y-6 bg-white p-8 rounded-2xl shadow-soft border border-slate-100">
+            <div data-snow-pile className="relative max-w-md w-full space-y-6 bg-white p-8 rounded-2xl shadow-soft border border-slate-100">
+                <SnowCap variant="ledge" />
                 <div className="text-center">
                     <h2 className="text-3xl font-extrabold text-slate-900">
                         {needsName ? 'One quick thing' : showReset ? 'Reset Password' : 'Welcome Back'}

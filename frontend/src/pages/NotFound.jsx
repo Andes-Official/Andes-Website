@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { FaArrowRight, FaHome, FaTag, FaShieldAlt, FaClock, FaBoxOpen } from 'react-icons/fa';
 import AndesLogo from '../components/AndesLogo';
+import { emitSnowPuff, useHoliday } from '../context/HolidayContext';
 
 const QUICK_DESTINATIONS = [
   {
@@ -31,12 +32,29 @@ const QUICK_DESTINATIONS = [
   },
 ];
 
+const GLOBE_FLAKES = [
+  { left: '16%', size: 4, delay: '0s', duration: '4.4s' },
+  { left: '29%', size: 3, delay: '1.3s', duration: '3.9s' },
+  { left: '43%', size: 4.5, delay: '0.6s', duration: '4.8s' },
+  { left: '58%', size: 3, delay: '2.1s', duration: '4.1s' },
+  { left: '70%', size: 4, delay: '0.9s', duration: '4.6s' },
+  { left: '82%', size: 3.5, delay: '1.7s', duration: '3.8s' },
+  { left: '50%', size: 2.5, delay: '2.8s', duration: '4.3s' },
+];
+
 const NotFound = () => {
   const location = useLocation();
+  const { holidayEnabled } = useHoliday();
   const missingPath = location.pathname || '/';
 
+  const handleShakeGlobe = (e) => {
+    if (!holidayEnabled) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    emitSnowPuff(rect.left + rect.width / 2, rect.top + rect.height * 0.28, 12);
+  };
+
   return (
-    <div className="min-h-[88vh] bg-[#F6F4EF] pt-24 pb-16 sm:pt-32 sm:pb-24 px-4 sm:px-6 lg:px-8 font-sans text-[#081B33] flex items-center">
+    <div className="holiday-winter-section min-h-[88vh] bg-[#F6F4EF] pt-24 pb-16 sm:pt-32 sm:pb-24 px-4 sm:px-6 lg:px-8 font-sans text-[#081B33] flex items-center">
       <Helmet>
         <title>404 — Page Not Found | Andes Laundry</title>
         <meta
@@ -64,22 +82,73 @@ const NotFound = () => {
               <span className="font-mono text-[11px] text-slate-400">SPIN CYCLE</span>
             </div>
 
-            {/* Crooked Roof + Upside-Down Smile 404 Andes Logo */}
+            {/* Crooked Roof + Upside-Down Smile 404 Andes Logo (Snow Globe in Winter Mode) */}
             <div className="relative z-10 my-8 sm:my-10 flex items-center justify-center">
-              <div className="relative w-48 h-48 sm:w-52 sm:h-52 flex items-center justify-center">
-                <AndesLogo
-                  variant="sad"
-                  interactive
-                  withWhiteBg
-                  className="h-36 w-36 sm:h-40 sm:w-40 rounded-[2rem] p-5 shadow-[0_18px_40px_rgba(0,0,0,0.45)] ring-2 ring-white/15"
-                  alt="Andes 404 — missing in the wash"
-                />
+              {holidayEnabled ? (
+                <div
+                  onClick={handleShakeGlobe}
+                  className="relative w-52 h-52 sm:w-56 sm:h-56 flex flex-col items-center justify-center"
+                >
+                  {/* Circular crystal snow globe dome */}
+                  <div className="relative w-44 h-44 sm:w-48 sm:h-48 rounded-full border border-sky-200/35 bg-gradient-to-b from-sky-200/[0.14] via-white/[0.06] to-sky-300/[0.16] shadow-[inset_0_2px_18px_rgba(255,255,255,0.22),0_18px_40px_rgba(0,0,0,0.45)] flex items-center justify-center overflow-hidden">
+                    {/* Top-left curved glass reflection highlight */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-4 left-5 w-14 h-20 rounded-full border-t-[3px] border-l-[3px] border-white/30 -rotate-12"
+                    />
+                    {/* Gentle trapped snowflakes drifting inside the dome */}
+                    {GLOBE_FLAKES.map((f, i) => (
+                      <span
+                        key={i}
+                        aria-hidden="true"
+                        className="holiday-globe-flake pointer-events-none absolute top-0 rounded-full bg-white/90"
+                        style={{
+                          left: f.left,
+                          width: f.size,
+                          height: f.size,
+                          animationDelay: f.delay,
+                          animationDuration: f.duration,
+                        }}
+                      />
+                    ))}
+                    {/* Soft snowy floor mound inside the bottom curve */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -bottom-5 inset-x-0 h-14 rounded-t-[100%] bg-gradient-to-b from-white via-[#EAF6FF] to-[#CBE6FA]"
+                    />
+                    <AndesLogo
+                      variant="sad"
+                      interactive
+                      withWhiteBg
+                      className="relative z-10 h-28 w-28 sm:h-32 sm:w-32 rounded-[1.5rem] p-4 shadow-xl ring-1 ring-white/25"
+                      alt="Andes 404 — missing in the wash"
+                    />
+                  </div>
+                  {/* Dark navy & gold-trimmed pedestal base */}
+                  <div className="relative z-10 w-32 h-5 -mt-2 rounded-b-xl bg-gradient-to-b from-[#1E3A5F] to-[#0B1B30] border border-sky-200/20 shadow-lg flex items-start justify-center">
+                    <span className="block w-full h-[2px] bg-gradient-to-r from-transparent via-amber-300/70 to-transparent" />
+                  </div>
+                  {/* Big 404 Watermark Badge perched at base corner */}
+                  <span className="absolute bottom-1 right-2 z-20 px-3 py-1 rounded-full bg-[#0A6FD8] text-white font-display font-extrabold text-sm tracking-tight shadow-lg">
+                    404
+                  </span>
+                </div>
+              ) : (
+                <div className="relative w-48 h-48 sm:w-52 sm:h-52 flex items-center justify-center">
+                  <AndesLogo
+                    variant="sad"
+                    interactive
+                    withWhiteBg
+                    className="h-36 w-36 sm:h-40 sm:w-40 rounded-[2rem] p-5 shadow-[0_18px_40px_rgba(0,0,0,0.45)] ring-2 ring-white/15"
+                    alt="Andes 404 — missing in the wash"
+                  />
 
-                {/* Big 404 Watermark Badge */}
-                <span className="absolute -bottom-2 right-0 px-3 py-1 rounded-full bg-[#0A6FD8] text-white font-display font-extrabold text-sm tracking-tight shadow-lg">
-                  404
-                </span>
-              </div>
+                  {/* Big 404 Watermark Badge */}
+                  <span className="absolute -bottom-2 right-0 px-3 py-1 rounded-full bg-[#0A6FD8] text-white font-display font-extrabold text-sm tracking-tight shadow-lg">
+                    404
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="relative z-10 text-xs text-slate-300 leading-relaxed border-t border-white/10 pt-4">
