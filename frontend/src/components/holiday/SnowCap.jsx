@@ -33,6 +33,11 @@ function SleighAndReindeer() {
       aria-hidden="true"
       className="pointer-events-none select-none w-44 sm:w-60 h-[62px] sm:h-[82px]"
     >
+      {/* Subtle pale glacier-blue snow contact shadows grounding reindeer & sleigh */}
+      <ellipse cx="58" cy="79" rx="22" ry="3.2" fill="#B6DCF8" fillOpacity="0.6" />
+      <ellipse cx="114" cy="79" rx="20" ry="3" fill="#B6DCF8" fillOpacity="0.6" />
+      <ellipse cx="202" cy="73" rx="46" ry="3.5" fill="#B6DCF8" fillOpacity="0.6" />
+
       {/* Thin golden reins linking both reindeer cleanly to sleigh front rail */}
       <path
         d="M58,42 C82,48 98,52 122,47 C138,44 152,50 166,52"
@@ -60,6 +65,13 @@ function SleighAndReindeer() {
           strokeLinecap="round"
           strokeLinejoin="round"
         />
+        {/* Dark hoof tips */}
+        <g fill="#2C1206">
+          <ellipse cx="21.5" cy="56.2" rx="2.1" ry="1.2" />
+          <ellipse cx="33.5" cy="56.2" rx="2.1" ry="1.2" />
+          <ellipse cx="47.5" cy="56.2" rx="2.1" ry="1.2" />
+          <ellipse cx="55.5" cy="56.2" rx="2.1" ry="1.2" />
+        </g>
         {/* Body */}
         <ellipse cx="42" cy="30" rx="18" ry="9" fill="#92400E" />
         {/* Cream tail */}
@@ -103,6 +115,13 @@ function SleighAndReindeer() {
           strokeLinecap="round"
           strokeLinejoin="round"
         />
+        {/* Dark hoof tips */}
+        <g fill="#2C1206">
+          <ellipse cx="19.5" cy="53.2" rx="2" ry="1.15" />
+          <ellipse cx="31.5" cy="53.2" rx="2" ry="1.15" />
+          <ellipse cx="45.5" cy="53.2" rx="2" ry="1.15" />
+          <ellipse cx="53.5" cy="53.2" rx="2" ry="1.15" />
+        </g>
         <ellipse cx="40" cy="28" rx="17" ry="8.5" fill="#78350F" />
         <ellipse cx="56" cy="24" rx="3.8" ry="2.6" fill="#FEF3C7" transform="rotate(-18 56 24)" />
         <path d="M28,27 L20,12 L30,13 L35,26 Z" fill="#78350F" />
@@ -202,6 +221,7 @@ function SleighAndReindeer() {
 function PineTreeSilhouette({ x, y, scale = 1 }) {
   return (
     <g transform={`translate(${x}, ${y}) scale(${scale})`}>
+      <ellipse cx="0" cy="25" rx="16" ry="3.2" fill="#B6DCF8" fillOpacity="0.55" />
       <rect x="-2.2" y="16" width="4.4" height="10" fill="#1E293B" />
       <path d="M0,-28 L-15,0 L15,0 Z" fill="#163E35" />
       <path d="M0,-14 L-19,12 L19,12 Z" fill="#11332C" />
@@ -239,28 +259,13 @@ export default function SnowCap({
     return (
       <div
         aria-hidden="true"
-        className={`pointer-events-none select-none relative w-full overflow-hidden bg-transparent h-[86px] sm:h-[96px] ${className}`}
+        className={`pointer-events-none select-none relative w-full overflow-hidden bg-transparent h-[96px] sm:h-[112px] ${className}`}
       >
-        {/* Snow-dusted evergreen pine shoulders on the left */}
-        <svg
-          viewBox="0 0 120 72"
-          aria-hidden="true"
-          className="absolute bottom-[12px] left-2 sm:left-6 lg:left-14 w-20 sm:w-24 h-12 sm:h-14 z-[1] pointer-events-none"
-        >
-          <PineTreeSilhouette x={28} y={36} scale={0.78} />
-          <PineTreeSilhouette x={60} y={30} scale={0.96} />
-          <PineTreeSilhouette x={92} y={40} scale={0.68} />
-        </svg>
-
-        {/* Empty crimson sleigh with harnessed reindeer opposite the trees */}
-        <div className="absolute right-2 sm:right-6 lg:right-14 bottom-[10px] sm:bottom-[12px] z-[1] pointer-events-none">
-          <SleighAndReindeer />
-        </div>
-
+        {/* Background Alpine snowbank & footer transition */}
         <svg
           viewBox="0 0 1440 88"
           preserveAspectRatio="none"
-          className="relative z-[2] w-full h-full block"
+          className="relative z-[1] w-full h-full block"
         >
           <defs>
             <linearGradient id={`front-${safeId}`} x1="0" y1="0" x2="0" y2="1">
@@ -272,23 +277,39 @@ export default function SnowCap({
 
           {/* Back pale-glacier Alpine ridge over transparent upper sky */}
           <path
-            d="M0,48 C180,22 360,46 560,30 C760,14 960,44 1170,26 C1290,16 1380,32 1440,28 L1440,88 L0,88 Z"
+            d="M0,44 C180,26 360,44 560,30 C760,18 960,40 1170,28 C1290,22 1380,32 1440,30 L1440,88 L0,88 Z"
             fill="#D8EEFD"
             fillOpacity="0.92"
           />
 
-          {/* Sculpted foreground snowbank */}
+          {/* Smooth white snow shelf across both left and right edges */}
           <path
-            d="M0,58 C170,34 340,56 540,42 C740,28 920,56 1130,40 C1270,30 1375,46 1440,42 L1440,88 L0,88 Z"
+            d="M0,52 C170,44 340,56 540,46 C740,38 920,56 1130,46 C1270,42 1375,50 1440,46 L1440,88 L0,88 Z"
             fill={`url(#front-${safeId})`}
           />
 
-          {/* Solid footer color contour curving cleanly up into the snowbank */}
+          {/* Solid footer color contour kept low so trees, hooves & runners rest on white snow */}
           <path
-            d="M0,74 C210,56 420,76 660,64 C890,52 1140,76 1440,60 L1440,88 L0,88 Z"
+            d="M0,78 C210,72 420,82 660,76 C890,72 1140,82 1440,75 L1440,88 L0,88 Z"
             fill="#081A31"
           />
         </svg>
+
+        {/* Snow-dusted evergreen pine shoulders in front of the snowbank (left) */}
+        <svg
+          viewBox="0 0 120 72"
+          aria-hidden="true"
+          className="absolute bottom-[16px] sm:bottom-[20px] left-2 sm:left-6 lg:left-14 w-20 sm:w-28 h-14 sm:h-16 z-[3] pointer-events-none"
+        >
+          <PineTreeSilhouette x={28} y={36} scale={0.78} />
+          <PineTreeSilhouette x={60} y={30} scale={0.96} />
+          <PineTreeSilhouette x={92} y={40} scale={0.68} />
+        </svg>
+
+        {/* Empty crimson sleigh with harnessed reindeer in front of the snowbank (right) */}
+        <div className="absolute right-2 sm:right-6 lg:right-14 bottom-[14px] sm:bottom-[18px] z-[3] pointer-events-none">
+          <SleighAndReindeer />
+        </div>
       </div>
     );
   }
