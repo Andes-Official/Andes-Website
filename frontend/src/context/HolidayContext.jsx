@@ -1,12 +1,15 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { fetchAppConfig } from '../services/appConfigService';
 
 /**
- * Single master switch to enable or retire the seasonal winter / holiday UI.
- * Set to `false` after the holiday season to cleanly revert the entire site.
+ * Single master fallback switch to enable or retire the seasonal winter / holiday UI.
+ * Live Admin Portal toggles override this via `store_settings/config.website_enhancements`.
  */
 export const HOLIDAY_SEASON_ACTIVE = true;
 
 const STORAGE_KEY = 'andes_holiday_theme_v1';
+const REMOTE_CACHE_KEY = 'andes_remote_winter_v1';
+const REMOTE_REFRESH_THROTTLE_MS = 30000;
 const FLURRY_DURATION_MS = 6000;
 const PILE_START_SCALE = 0.8;
 const PILE_MAX_SCALE = 1.0;
@@ -37,6 +40,19 @@ export function emitSnowPuff(x, y, count = 14) {
   );
 }
 
+function readInitialRemoteWinter() {
+  if (!HOLIDAY_SEASON_ACTIVE) return false;
+  if (typeof window === 'undefined') return HOLIDAY_SEASON_ACTIVE;
+  try {
+    const saved = window.sessionStorage.getItem(REMOTE_CACHE_KEY);
+    if (saved === 'off') return false;
+    if (saved === 'on') return true;
+  } catch {
+    // Storage unavailable; fall back to seasonal default
+  }
+  return HOLIDAY_SEASON_ACTIVE;
+}
+
 function readInitialPreference() {
   if (!HOLIDAY_SEASON_ACTIVE) return false;
   if (typeof window === 'undefined') return HOLIDAY_SEASON_ACTIVE;
@@ -51,8 +67,12 @@ function readInitialPreference() {
 }
 
 export function HolidayProvider({ children }) {
-  const [holidayEnabled, setHolidayEnabledState] = useState(readInitialPreference);
+  const [remoteWinterEnabled, setRemoteWinterEnabled] = useState(readInitialRemoteWinter);
+  const [localEnabled, setLocalEnabled] = useState(readInitialPreference);
   const [flurryActive, setFlurryActive] = useState(false);
+
+  const seasonActive = HOLIDAY_SEASON_ACTIVE && remoteWinterEnabled;
+  const holidayEnabled = seasonActive && localEnabled;
 
   const flurryTimerRef = useRef(null);
   const pileTimerRef = useRef(null);
@@ -67,10 +87,10 @@ export function HolidayProvider({ children }) {
 
   const setHolidayEnabled = useCallback((nextValue) => {
     if (!HOLIDAY_SEASON_ACTIVE) {
-      setHolidayEnabledState(false);
+      setLocalEnabled(false);
       return;
     }
-    setHolidayEnabledState((prev) => {
+    setLocalEnabled((prev) => {
       const resolved = typeof nextValue === 'function' ? nextValue(prev) : Boolean(nextValue);
       try {
         window.localStorage.setItem(STORAGE_KEY, resolved ? 'on' : 'off');
@@ -86,7 +106,7 @@ export function HolidayProvider({ children }) {
   }, [setHolidayEnabled]);
 
   const triggerFlurry = useCallback(() => {
-    if (!HOLIDAY_SEASON_ACTIVE) return;
+    if (!seasonActive) return;
     setHolidayEnabled(true);
     setFlurryActive(true);
     setPileScale(PILE_FLURRY_SCALE);
@@ -106,7 +126,41 @@ export function HolidayProvider({ children }) {
       setPileScale(PILE_MAX_SCALE);
       flurryTimerRef.current = null;
     }, FLURRY_DURATION_MS);
-  }, [setHolidayEnabled, setPileScale]);
+  }, [seasonActive, setHolidayEnabled, setPileScale]);
+
+  // Sync live Admin Portal toggle from Firestore store_settings/config
+  useEffect(() => {
+    if (!HOLIDAY_SEASON_ACTIVE || typeof window === 'undefined') return undefined;
+    let cancelled = false;
+    let lastFetchAt = 0;
+
+    const syncRemote = async (force = false) => {
+      const now = Date.now();
+      if (force && now - lastFetchAt < REMOTE_REFRESH_THROTTLE_MS) return;
+      lastFetchAt = now;
+      try {
+        const cfg = await fetchAppConfig(force);
+        if (cancelled) return;
+        const nextRemote = cfg?.websiteEnhancements?.winterChristmasEnabled !== false;
+        setRemoteWinterEnabled(nextRemote);
+        try {
+          window.sessionStorage.setItem(REMOTE_CACHE_KEY, nextRemote ? 'on' : 'off');
+        } catch {
+          // Ignore storage write errors
+        }
+      } catch {
+        // Keep cached or default value if Firestore is temporarily unreachable
+      }
+    };
+
+    syncRemote(false);
+    const onFocus = () => syncRemote(true);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('focus', onFocus);
+    };
+  }, []);
 
   // Sync root theme attribute & gentle snow accumulation growth
   useEffect(() => {
@@ -172,14 +226,14 @@ export function HolidayProvider({ children }) {
 
   const value = useMemo(
     () => ({
-      seasonActive: HOLIDAY_SEASON_ACTIVE,
+      seasonActive,
       holidayEnabled,
       flurryActive,
       toggleHoliday,
       setHolidayEnabled,
       triggerFlurry,
     }),
-    [holidayEnabled, flurryActive, toggleHoliday, setHolidayEnabled, triggerFlurry]
+    [seasonActive, holidayEnabled, flurryActive, toggleHoliday, setHolidayEnabled, triggerFlurry]
   );
 
   return <HolidayContext.Provider value={value}>{children}</HolidayContext.Provider>;

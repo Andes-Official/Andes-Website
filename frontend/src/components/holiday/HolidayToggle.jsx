@@ -1,13 +1,13 @@
 import React from 'react';
 import { FaSnowflake } from 'react-icons/fa';
-import { HOLIDAY_SEASON_ACTIVE, useHoliday } from '../../context/HolidayContext';
+import { useHoliday } from '../../context/HolidayContext';
 
 /**
  * Compact understated circular snowflake toggle for mobile headers.
  */
 export function HolidayNavButton({ isHeroOverlay = false, className = '' }) {
-  const { holidayEnabled, toggleHoliday } = useHoliday();
-  if (!HOLIDAY_SEASON_ACTIVE) return null;
+  const { seasonActive, holidayEnabled, toggleHoliday } = useHoliday();
+  if (!seasonActive) return null;
 
   return (
     <button
@@ -35,8 +35,8 @@ export function HolidayNavButton({ isHeroOverlay = false, className = '' }) {
  * Discreet icon-only circular snowflake toggle on desktop (bottom-left z-[104]).
  */
 export default function HolidayToggle() {
-  const { holidayEnabled, toggleHoliday } = useHoliday();
-  if (!HOLIDAY_SEASON_ACTIVE) return null;
+  const { seasonActive, holidayEnabled, toggleHoliday } = useHoliday();
+  if (!seasonActive) return null;
 
   return (
     <button
