@@ -13,7 +13,7 @@ import {
 import { toast } from "react-toastify";
 import appStoreIcon from "../assets/appstoreicon.svg";
 import playStoreIcon from "../assets/playstoreicon.svg";
-import logoIcon from "../assets/logo.jpg";
+import AndesLogo from "./AndesLogo";
 
 const MyFooter = () => {
   const handleSubscribe = (e) => {
@@ -31,10 +31,11 @@ const MyFooter = () => {
           {/* Column 1: Brand & Pune Contact */}
           <div className="lg:col-span-4 space-y-5">
             <Link to="/" className="inline-flex items-center gap-2.5">
-              <img
-                src={logoIcon}
+              <AndesLogo
+                withWhiteBg
+                interactive
                 alt="Andes Laundry"
-                className="h-9 w-9 rounded-xl object-contain bg-white p-0.5"
+                className="h-9 w-9 rounded-xl p-1 shadow-sm"
               />
               <span className="font-display text-2xl font-extrabold text-white tracking-[-0.03em]">
                 Andes

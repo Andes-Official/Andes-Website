@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { FaArrowRight, FaHome, FaTag, FaShieldAlt, FaClock, FaBoxOpen } from 'react-icons/fa';
+import AndesLogo from '../components/AndesLogo';
 
 const QUICK_DESTINATIONS = [
   {
@@ -63,63 +64,16 @@ const NotFound = () => {
               <span className="font-mono text-[11px] text-slate-400">SPIN CYCLE</span>
             </div>
 
-            {/* Bespoke Front-Load Drum SVG Illustration */}
+            {/* Crooked Roof + Upside-Down Smile 404 Andes Logo */}
             <div className="relative z-10 my-8 sm:my-10 flex items-center justify-center">
               <div className="relative w-48 h-48 sm:w-52 sm:h-52 flex items-center justify-center">
-                {/* Outer Washer Porthole Ring */}
-                <svg
-                  viewBox="0 0 220 220"
-                  className="w-full h-full drop-shadow-[0_18px_36px_rgba(0,0,0,0.45)]"
-                  aria-hidden="true"
-                >
-                  <defs>
-                    <linearGradient id="drumGlass" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#122B4D" />
-                      <stop offset="100%" stopColor="#08162B" />
-                    </linearGradient>
-                    <linearGradient id="waterWave" x1="0%" y1="0%" x2="0%" y2="100%">
-                      <stop offset="0%" stopColor="#0A6FD8" stopOpacity="0.65" />
-                      <stop offset="100%" stopColor="#063A73" stopOpacity="0.9" />
-                    </linearGradient>
-                  </defs>
-
-                  {/* Outer stainless bezel */}
-                  <circle cx="110" cy="110" r="102" fill="#0E223D" stroke="#2B4566" strokeWidth="3" />
-                  <circle cx="110" cy="110" r="88" fill="url(#drumGlass)" stroke="#1E3A5F" strokeWidth="2" />
-
-                  {/* Water swirl */}
-                  <path
-                    d="M30 128 Q68 112 110 126 T190 122 A82 82 0 0 1 30 128 Z"
-                    fill="url(#waterWave)"
-                  />
-
-                  {/* Floating single sock */}
-                  <g transform="translate(82 68) rotate(-14 28 32)">
-                    <path
-                      d="M18 4 L38 4 L38 44 C38 52 46 56 54 60 C60 63 60 72 52 75 C44 78 30 72 22 65 C16 59 16 50 16 42 Z"
-                      fill="#F6F4EF"
-                      stroke="#CBD5E1"
-                      strokeWidth="2"
-                    />
-                    <rect x="18" y="8" width="20" height="6" rx="2" fill="#0A6FD8" />
-                    <path d="M44 63 C50 61 54 65 51 71" stroke="#0A6FD8" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-                  </g>
-
-                  {/* Bubbles */}
-                  <circle cx="62" cy="80" r="5" fill="#7CC4FF" fillOpacity="0.45" />
-                  <circle cx="152" cy="74" r="7" fill="#7CC4FF" fillOpacity="0.35" />
-                  <circle cx="158" cy="100" r="3.5" fill="#FFFFFF" fillOpacity="0.5" />
-
-                  {/* Subtle glass highlight arc */}
-                  <path
-                    d="M48 64 A74 74 0 0 1 118 38"
-                    fill="none"
-                    stroke="#FFFFFF"
-                    strokeOpacity="0.18"
-                    strokeWidth="4"
-                    strokeLinecap="round"
-                  />
-                </svg>
+                <AndesLogo
+                  variant="sad"
+                  interactive
+                  withWhiteBg
+                  className="h-36 w-36 sm:h-40 sm:w-40 rounded-[2rem] p-5 shadow-[0_18px_40px_rgba(0,0,0,0.45)] ring-2 ring-white/15"
+                  alt="Andes 404 — missing in the wash"
+                />
 
                 {/* Big 404 Watermark Badge */}
                 <span className="absolute -bottom-2 right-0 px-3 py-1 rounded-full bg-[#0A6FD8] text-white font-display font-extrabold text-sm tracking-tight shadow-lg">

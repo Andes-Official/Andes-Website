@@ -3,7 +3,7 @@ import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useAuth } from '../context/AuthContext';
 import { useOrder } from '../context/OrderContext';
-import logoIcon from '../assets/logo.jpg';
+import AndesLogo from './AndesLogo';
 import ConfirmModal from './common/ConfirmModal';
 import {
   FaHome,
@@ -107,7 +107,7 @@ const DashboardLayout = () => {
             onClick={() => setDrawerOpen(false)}
             className="flex items-center gap-2.5"
           >
-            <img src={logoIcon} alt="Andes Laundry" className="h-8 w-8 rounded-lg object-contain border border-[#E2E8F0] bg-white p-0.5" />
+            <AndesLogo withWhiteBg interactive alt="Andes Laundry" className="h-8 w-8 rounded-lg border border-[#E2E8F0] p-1" />
             <span className="font-display font-bold text-lg text-[#0F172A] tracking-tight">
               Andes
             </span>
@@ -208,7 +208,7 @@ const DashboardLayout = () => {
               <FaBars size={16} />
             </button>
             <Link to="/dashboard" className="flex items-center gap-2">
-              <img src={logoIcon} alt="Andes" className="h-7 w-7 rounded-md object-contain border border-[#E2E8F0] bg-white p-0.5" />
+              <AndesLogo withWhiteBg interactive alt="Andes" className="h-7 w-7 rounded-md border border-[#E2E8F0] p-0.5" />
               <span className="font-display font-bold text-base text-[#0F172A]">Andes</span>
             </Link>
           </div>

@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { FaCheckCircle, FaClock, FaTruck, FaArrowRight, FaStar } from 'react-icons/fa';
+import { FaClock, FaTruck, FaArrowRight, FaStar } from 'react-icons/fa';
+import AndesLogo from '../components/AndesLogo';
 
 const GOOGLE_REVIEW_URL = 'https://maps.app.goo.gl/vyhuTfA5ZEgF4wi48?g_st=iw';
 
@@ -24,8 +25,14 @@ const OrderConfirmation = () => {
       </Helmet>
 
       <div className="max-w-lg w-full bg-white rounded-2xl border border-[#E2E8F0] shadow-card p-6 sm:p-10 text-center space-y-6">
-        <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
-          <FaCheckCircle size={32} />
+        <div className="flex justify-center pt-2">
+          <AndesLogo
+            variant="celebrate"
+            interactive
+            withWhiteBg
+            className="h-20 w-20 rounded-3xl p-3 shadow-lg border border-sky-100"
+            alt="Order confirmed"
+          />
         </div>
 
         <div>

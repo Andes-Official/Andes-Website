@@ -6,7 +6,7 @@ import { functions } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { fetchAppConfig } from '../services/appConfigService';
 import { useNavigate } from 'react-router-dom';
-import logoIcon from '../assets/logo.jpg';
+import AndesLogo from './AndesLogo';
 
 const GUEST_QUICK_SUGGESTIONS = [
   'What are your Pune prices?',
@@ -242,7 +242,7 @@ const AiChatWidget = () => {
           className="fixed bottom-20 right-4 lg:bottom-6 lg:right-6 z-[105] group inline-flex items-center gap-2.5 h-12 pl-2 pr-4 rounded-full bg-[#081B33] hover:bg-[#0A6FD8] text-white ring-1 ring-white/15 shadow-[0_14px_36px_rgba(8,27,51,0.32)] transition-all duration-200 hover:-translate-y-0.5 active:scale-95"
         >
           <span className="relative w-8 h-8 rounded-full bg-white flex items-center justify-center p-1 shrink-0 shadow-xs">
-            <img src={logoIcon} alt="" className="w-full h-full object-contain rounded-full" />
+            <AndesLogo withWhiteBg={false} alt="" className="w-full h-full p-0.5" />
             <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#081B33] group-hover:ring-[#0A6FD8] transition-colors" />
           </span>
           <span className="flex flex-col items-start leading-none">
@@ -269,7 +269,7 @@ const AiChatWidget = () => {
             />
             <div className="relative z-10 flex items-center gap-3 min-w-0">
               <div className="relative w-10 h-10 rounded-2xl bg-white p-1.5 flex items-center justify-center shrink-0 shadow-sm">
-                <img src={logoIcon} alt="Andes" className="w-full h-full object-contain" />
+                <AndesLogo withWhiteBg={false} alt="Andes" className="w-full h-full" />
                 <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#07172C]" />
               </div>
               <div className="min-w-0">
