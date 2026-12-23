@@ -152,6 +152,9 @@ function App() {
         </Suspense>
         {toastPortal}
         <AiChatWidget />
+        <WinterSnowfallCanvas />
+        <SleighFlyby />
+        <HolidayToggle />
       </>
     );
   }
