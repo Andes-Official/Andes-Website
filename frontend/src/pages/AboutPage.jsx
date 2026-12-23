@@ -5,6 +5,7 @@ import TeamSection from "../components/TeamSection";
 import WorkWithUs from "../components/WorkWithUs";
 import TrustedBy from "../components/TrustedBy";
 import washFoldPhoto from "../assets/editorial/wash_fold.webp";
+import SnowCap from "../components/holiday/SnowCap";
 
 const AboutPage = () => {
   return (
@@ -41,6 +42,7 @@ const AboutPage = () => {
             }}
           />
         </div>
+        <SnowCap variant="hero-frost" subtle />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl space-y-6">

@@ -11,6 +11,8 @@ import 'react-toastify/dist/ReactToastify.css';
 import MobileStickyBtn from "./components/MobileStickyBtn";
 import AiChatWidget from "./components/AiChatWidget";
 import PageLoader from './components/common/PageLoader';
+import WinterSnowfallCanvas from "./components/holiday/WinterSnowfallCanvas";
+import HolidayToggle from "./components/holiday/HolidayToggle";
 
 // Core top-bar public pages imported eagerly so switching nav tabs never suspends or flashes a loader
 import LandingPage from "./pages/LandingPage";
@@ -97,6 +99,8 @@ function App() {
         </Suspense>
         {toastPortal}
         <AiChatWidget />
+        <WinterSnowfallCanvas />
+        <HolidayToggle />
       </>
     );
   }
@@ -121,6 +125,8 @@ function App() {
         </Suspense>
         {toastPortal}
         <AiChatWidget />
+        <WinterSnowfallCanvas />
+        <HolidayToggle />
       </>
     );
   }
@@ -181,6 +187,8 @@ function App() {
       {toastPortal}
       <AiChatWidget />
       <MobileStickyBtn />
+      <WinterSnowfallCanvas />
+      <HolidayToggle />
     </>
   );
 }

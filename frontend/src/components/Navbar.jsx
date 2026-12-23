@@ -16,6 +16,9 @@ import {
   FaWallet,
 } from "react-icons/fa";
 import ConfirmModal from "./common/ConfirmModal";
+import { useHoliday } from "../context/HolidayContext";
+import HolidayLights from "./holiday/HolidayLights";
+import { HolidayNavButton } from "./holiday/HolidayToggle";
 
 const NAV_LINKS = [
   { label: "Services", to: "/services" },
@@ -35,6 +38,7 @@ const Navbar = () => {
   const navigate = useNavigate();
   const { currentUser, logout } = useAuth();
   const { totalItems, totalPrice } = useOrder();
+  const { holidayEnabled } = useHoliday();
   const activeSub = useMemo(() => getActiveSubscriptionSummary(currentUser), [currentUser]);
   const tierTheme = activeSub.active ? getTierTheme(activeSub) : null;
 
@@ -107,6 +111,8 @@ const Navbar = () => {
         className={`fixed top-0 inset-x-0 z-[100] transition-colors duration-200 ${
           isHeroOverlay
             ? "bg-gradient-to-b from-[#061325]/70 via-[#061325]/30 to-transparent"
+            : holidayEnabled
+            ? "bg-white/92 backdrop-blur-xl border-b border-sky-100 shadow-[0_4px_24px_rgba(8,27,51,0.06)]"
             : "bg-white shadow-[0_4px_24px_rgba(8,27,51,0.06)]"
         }`}
       >
@@ -213,6 +219,7 @@ const Navbar = () => {
                 </Link>
                 <Link
                   to="/dashboard"
+                  data-snow-pile
                   className={`inline-flex items-center gap-2 h-10 px-5 rounded-full text-sm font-semibold transition-colors ${
                     isHeroOverlay
                       ? "bg-white text-[#081B33] hover:bg-[#EAF4FF]"
@@ -250,6 +257,7 @@ const Navbar = () => {
                 </Link>
                 <Link
                   to="/services"
+                  data-snow-pile
                   className={`inline-flex items-center h-10 px-5 rounded-full text-sm font-semibold transition-all ${
                     isHeroOverlay
                       ? "bg-white text-[#081B33] hover:bg-[#EAF4FF] shadow-md"
@@ -264,6 +272,7 @@ const Navbar = () => {
 
           {/* Mobile Controls */}
           <div className="flex md:hidden items-center gap-1.5">
+            <HolidayNavButton isHeroOverlay={isHeroOverlay} />
             <Link
               to="/order"
               aria-label="View cart"
@@ -291,6 +300,9 @@ const Navbar = () => {
               {isOpen ? <FaTimes size={18} /> : <FaBars size={18} />}
             </button>
           </div>
+        </div>
+        <div className="absolute left-0 right-0 top-full pointer-events-none">
+          <HolidayLights isHeroOverlay={isHeroOverlay} />
         </div>
       </header>
 

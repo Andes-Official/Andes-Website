@@ -14,8 +14,11 @@ import { toast } from "react-toastify";
 import appStoreIcon from "../assets/appstoreicon.svg";
 import playStoreIcon from "../assets/playstoreicon.svg";
 import AndesLogo from "./AndesLogo";
+import { useHoliday } from "../context/HolidayContext";
+import SnowCap from "./holiday/SnowCap";
 
 const MyFooter = () => {
+  const { holidayEnabled } = useHoliday();
   const handleSubscribe = (e) => {
     e.preventDefault();
     toast.success("Thanks for subscribing!");
@@ -25,7 +28,8 @@ const MyFooter = () => {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="bg-[#081A31] text-slate-300 font-sans border-t border-white/10">
+    <footer className="relative bg-[#081A31] text-slate-300 font-sans border-t border-white/10">
+      <SnowCap variant="footer-drift" />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-12">
           {/* Column 1: Brand & Pune Contact */}
@@ -247,7 +251,8 @@ const MyFooter = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-slate-400">
           <p>© {currentYear} ANDES Services Private Limited. All rights reserved.</p>
           <p>
-            Made with <FaHeart className="inline text-rose-500 text-[10px] mx-0.5" /> in Pune, India
+            {holidayEnabled ? "Season's Greetings · " : ""}Made with{" "}
+            <FaHeart className="inline text-rose-500 text-[10px] mx-0.5" /> in Pune, India
           </p>
         </div>
       </div>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { FaArrowRight, FaCheckCircle, FaGift } from 'react-icons/fa';
 import { fetchSubscriptionPlans } from '../services/subscriptionService';
 import { getTierTheme } from '../utils/tierTheme';
+import SnowCap from './holiday/SnowCap';
 
 const MonthlyPassesSpotlight = ({ compact = false }) => {
   const [plans, setPlans] = useState([]);
@@ -71,8 +72,10 @@ const MonthlyPassesSpotlight = ({ compact = false }) => {
             return (
               <div
                 key={plan.id}
+                data-snow-pile
                 className={`relative overflow-hidden rounded-2xl border pl-6 pr-5 sm:pr-6 py-6 flex flex-col justify-between gap-5 transition-all ${theme.surface}`}
               >
+                <SnowCap variant="mini" inset />
                 <span aria-hidden="true" className={`absolute left-0 top-0 bottom-0 w-1 ${theme.accentSpine}`} />
 
                 <div className="space-y-4">
