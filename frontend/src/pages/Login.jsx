@@ -261,7 +261,7 @@ const Login = () => {
                 <meta name="robots" content="noindex, nofollow" />
             </Helmet>
             <div data-snow-pile className="relative max-w-md w-full space-y-6 bg-white p-8 rounded-2xl shadow-soft border border-slate-100">
-                <SnowCap variant="ledge" icicles />
+                <SnowCap variant="ledge" />
                 <div className="text-center">
                     <h2 className="text-3xl font-extrabold text-slate-900">
                         {needsName ? 'One quick thing' : showReset ? 'Reset Password' : 'Welcome Back'}

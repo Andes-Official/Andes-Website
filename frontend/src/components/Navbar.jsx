@@ -17,7 +17,6 @@ import {
 } from "react-icons/fa";
 import ConfirmModal from "./common/ConfirmModal";
 import { useHoliday } from "../context/HolidayContext";
-import HolidayLights from "./holiday/HolidayLights";
 import { HolidayNavButton } from "./holiday/HolidayToggle";
 
 const NAV_LINKS = [
@@ -219,7 +218,6 @@ const Navbar = () => {
                 </Link>
                 <Link
                   to="/dashboard"
-                  data-snow-pile
                   className={`inline-flex items-center gap-2 h-10 px-5 rounded-full text-sm font-semibold transition-colors ${
                     isHeroOverlay
                       ? "bg-white text-[#081B33] hover:bg-[#EAF4FF]"
@@ -257,7 +255,6 @@ const Navbar = () => {
                 </Link>
                 <Link
                   to="/services"
-                  data-snow-pile
                   className={`inline-flex items-center h-10 px-5 rounded-full text-sm font-semibold transition-all ${
                     isHeroOverlay
                       ? "bg-white text-[#081B33] hover:bg-[#EAF4FF] shadow-md"
@@ -300,9 +297,6 @@ const Navbar = () => {
               {isOpen ? <FaTimes size={18} /> : <FaBars size={18} />}
             </button>
           </div>
-        </div>
-        <div className="absolute left-0 right-0 top-full pointer-events-none">
-          <HolidayLights isHeroOverlay={isHeroOverlay} />
         </div>
       </header>
 

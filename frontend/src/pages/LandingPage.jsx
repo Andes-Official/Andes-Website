@@ -651,7 +651,6 @@ const LandingPage = () => {
             }}
           />
         </div>
-        <SnowCap variant="hero-frost" />
 
         {/* Hero Main Content */}
         <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-20 pb-6 sm:pt-36 sm:pb-12 lg:pt-40 lg:pb-14 flex-1 flex flex-col justify-center">
@@ -734,7 +733,7 @@ const LandingPage = () => {
                 data-snow-pile
                 className="relative bg-white rounded-2xl sm:rounded-full p-1.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 shadow-[0_24px_60px_rgba(4,16,32,0.42)]"
               >
-                <SnowCap variant="pill" icicles />
+                <SnowCap variant="pill" />
                 <div ref={inputWrapRef} className="relative flex-1">
                   <FaMapMarkerAlt className="absolute left-4 top-1/2 -translate-y-1/2 text-[#0A6FD8] text-sm pointer-events-none" />
                   <input
@@ -1120,7 +1119,6 @@ const LandingPage = () => {
           3. HOW ANDES WORKS — Deep Ink Interactive Film Stage
          ═══════════════════════════════════════════════════════════════════════ */}
       <section className="relative overflow-hidden py-12 sm:py-22 lg:py-28 bg-[#07172C] text-white">
-        <SnowCap variant="hero-frost" subtle />
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-9 lg:mb-14">
             <div className="space-y-2 max-w-xl">
@@ -1243,11 +1241,9 @@ const LandingPage = () => {
 
             {/* Live Editorial Media Stage (Right 7 cols) — All 3 slides mounted for gradual 700ms crossfade */}
             <div className="lg:col-span-7">
-              <div
-                data-snow-pile
-                className="relative rounded-[1.5rem] sm:rounded-[2rem] overflow-hidden bg-[#0E2340] ring-1 ring-white/15 aspect-[16/10] shadow-[0_28px_70px_-20px_rgba(0,0,0,0.55)]"
-              >
-                <SnowCap variant="ledge" icicles inset className="z-30" />
+              <div className="relative" data-snow-pile>
+                <SnowCap variant="ledge" className="left-7 right-7" />
+                <div className="relative rounded-[1.5rem] sm:rounded-[2rem] overflow-hidden bg-[#0E2340] ring-1 ring-white/15 aspect-[16/10] shadow-[0_28px_70px_-20px_rgba(0,0,0,0.55)]">
                 {HOW_IT_WORKS.map((item, idx) => {
                   const isCurrent = idx === activeStepIndex;
                   return (
@@ -1313,6 +1309,7 @@ const LandingPage = () => {
                   })}
                 </div>
               </div>
+              </div>
 
               {/* Mobile Active Step Copy (<lg) */}
               <div className="lg:hidden mt-4 space-y-1.5">
@@ -1375,7 +1372,7 @@ const LandingPage = () => {
           </div>
 
           {/* 4-Column Tactile Guarantee Cards — Native Horizontal Snap Carousel on Mobile */}
-          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 no-scrollbar">
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 pt-3 -mt-3 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 no-scrollbar">
             {GUARANTEES.map((g) => {
               const Icon = g.icon;
               return (
@@ -1484,7 +1481,7 @@ const LandingPage = () => {
             </div>
 
             {/* Perforated Voucher Ticket Strip — Swipeable Snap Carousel on Mobile */}
-            <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-3 sm:gap-4 no-scrollbar">
+            <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 pt-3 -mt-3 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-3 sm:gap-4 no-scrollbar">
               {coupons.slice(0, 3).map((c) => {
                 const code = String(c.code || c.id || "").toUpperCase();
                 const isCopied = copiedCode === code;
@@ -1654,7 +1651,7 @@ const LandingPage = () => {
                 data-snow-pile
                 className="relative w-full max-w-[330px] rounded-3xl bg-white text-[#081B33] p-5 border border-[#D4E6FA] shadow-[0_24px_60px_-20px_rgba(10,111,216,0.2)] space-y-4"
               >
-                <SnowCap variant="ledge" icicles />
+                <SnowCap variant="ledge" />
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <div>
                     <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#64748B]">

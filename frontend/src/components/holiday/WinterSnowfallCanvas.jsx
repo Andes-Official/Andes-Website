@@ -255,6 +255,7 @@ export default function WinterSnowfallCanvas() {
     refreshRectsRef.current = collectLedges;
     collectLedges();
 
+    let lastScrollY = window.scrollY;
     let scrollThrottleTimer = null;
     const scheduleCollect = () => {
       if (scrollThrottleTimer !== null) return;
@@ -262,6 +263,21 @@ export default function WinterSnowfallCanvas() {
         scrollThrottleTimer = null;
         collectLedges();
       }, 180);
+    };
+
+    const onScroll = () => {
+      const nextScrollY = window.scrollY;
+      const dy = nextScrollY - lastScrollY;
+      lastScrollY = nextScrollY;
+      if (dy !== 0) {
+        for (let i = settledPool.length - 1; i >= 0; i--) {
+          settledPool[i].y -= dy;
+          if (settledPool[i].y < -10 || settledPool[i].y > height + 10) {
+            settledPool.splice(i, 1);
+          }
+        }
+      }
+      scheduleCollect();
     };
 
     const spawnPuff = (x, y, count = 14) => {
@@ -327,7 +343,7 @@ export default function WinterSnowfallCanvas() {
     };
 
     window.addEventListener('resize', onResize, { passive: true });
-    window.addEventListener('scroll', scheduleCollect, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('mouseover', onMouseOver, { passive: true });
     window.addEventListener('andes:snow-puff', onSnowPuff);
@@ -509,7 +525,7 @@ export default function WinterSnowfallCanvas() {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       if (scrollThrottleTimer !== null) window.clearTimeout(scrollThrottleTimer);
       window.removeEventListener('resize', onResize);
-      window.removeEventListener('scroll', scheduleCollect);
+      window.removeEventListener('scroll', onScroll);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('mouseover', onMouseOver);
       window.removeEventListener('andes:snow-puff', onSnowPuff);

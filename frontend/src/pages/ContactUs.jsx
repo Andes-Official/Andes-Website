@@ -12,7 +12,6 @@ import {
 } from "react-icons/fa";
 import { toast } from "react-toastify";
 import { PUNE_AREA_COORDS } from "../utils/puneServiceability";
-import SnowCap from "../components/holiday/SnowCap";
 
 const CONTACT_DETAILS = [
   {
@@ -111,7 +110,6 @@ const ContactUs = () => {
           className="pointer-events-none absolute -top-20 right-0 w-[520px] h-[520px] rounded-full opacity-25 blur-3xl"
           style={{ background: "radial-gradient(circle, #0A6FD8 0%, transparent 70%)" }}
         />
-        <SnowCap variant="hero-frost" subtle />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">

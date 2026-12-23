@@ -9,9 +9,7 @@ import { toast } from 'react-toastify';
 import { FcGoogle } from 'react-icons/fc';
 import AndesLogo from './AndesLogo';
 import ConfirmModal from './common/ConfirmModal';
-import HolidayLights from './holiday/HolidayLights';
 import { HolidayNavButton } from './holiday/HolidayToggle';
-import SnowCap from './holiday/SnowCap';
 import {
   FaHome,
   FaBoxOpen,
@@ -155,9 +153,6 @@ const DashboardLayout = () => {
           >
             <FaTimes size={15} />
           </button>
-          <div className="absolute left-0 right-0 top-full pointer-events-none z-20">
-            <HolidayLights compact />
-          </div>
         </div>
 
         {/* User identity + Rank indicator + Quick CTA */}
@@ -191,11 +186,9 @@ const DashboardLayout = () => {
 
           <Link
             to="/services"
-            data-snow-pile
             onClick={() => setDrawerOpen(false)}
             className="relative inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-[#081B33] hover:bg-[#0A6FD8] text-[#FDFCFA] font-semibold text-sm transition-colors"
           >
-            <SnowCap variant="mini" />
             <FaPlus size={11} />
             <span>{activeSub.unlimited ? 'Book ₹0 pickup' : 'Book pickup'}</span>
           </Link>
@@ -290,9 +283,6 @@ const DashboardLayout = () => {
             >
               <FaPlus size={10} /> Book
             </Link>
-          </div>
-          <div className="absolute left-0 right-0 top-full pointer-events-none z-20">
-            <HolidayLights compact />
           </div>
         </header>
 

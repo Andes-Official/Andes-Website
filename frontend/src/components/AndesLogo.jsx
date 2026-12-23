@@ -45,9 +45,9 @@ export default function AndesLogo({
   alt = "Andes Laundry",
 }) {
   const { holidayEnabled } = useHoliday();
-  const [clicks, setClicks] = useState(0);
   const [tapping, setTapping] = useState(false);
   const [party, setParty] = useState(variant === "celebrate");
+  const clicksRef = useRef(0);
   const resetTimerRef = useRef(null);
   const tapTimerRef = useRef(null);
   const partyTimerRef = useRef(null);
@@ -79,20 +79,19 @@ export default function AndesLogo({
     });
 
     if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
-    resetTimerRef.current = setTimeout(() => setClicks(0), 5000);
+    resetTimerRef.current = setTimeout(() => {
+      clicksRef.current = 0;
+    }, 5000);
 
-    setClicks((prev) => {
-      const next = prev + 1;
-      if (next >= EASTER_EGG_CLICKS) {
-        setParty(true);
-        if (partyTimerRef.current) clearTimeout(partyTimerRef.current);
-        partyTimerRef.current = setTimeout(() => {
-          if (variant !== "celebrate") setParty(false);
-        }, 4200);
-        return 0;
-      }
-      return next;
-    });
+    clicksRef.current += 1;
+    if (clicksRef.current >= EASTER_EGG_CLICKS) {
+      clicksRef.current = 0;
+      setParty(true);
+      if (partyTimerRef.current) clearTimeout(partyTimerRef.current);
+      partyTimerRef.current = setTimeout(() => {
+        if (variant !== "celebrate") setParty(false);
+      }, 4200);
+    }
   };
 
   const isPartyActive = party || variant === "celebrate";
@@ -104,7 +103,6 @@ export default function AndesLogo({
       onClick={handleClick}
       role="img"
       aria-label={alt}
-      title={interactive ? "Click me 10 times!" : undefined}
       className={`andes-logo-wrap relative inline-flex items-center justify-center shrink-0 select-none ${
         interactive ? "cursor-pointer" : ""
       } ${withWhiteBg ? "bg-white" : "bg-transparent"} ${tapping ? "is-tapping" : ""} ${
@@ -174,42 +172,24 @@ export default function AndesLogo({
         </g>
       </svg>
 
-      {/* Tap progress hint from click 3 to 9 */}
-      {interactive && !isPartyActive && clicks >= 3 && clicks < EASTER_EGG_CLICKS && (
-        <span className="pointer-events-none absolute -top-2.5 -right-2.5 z-20 flex h-4 min-w-[20px] items-center justify-center rounded-full bg-[#1390F1] px-1 text-[9px] font-extrabold text-white shadow">
-          {clicks}/10
-        </span>
-      )}
-
-      {/* Spin Cycle / Celebration bubbles + badge */}
+      {/* Spin Cycle / Celebration bubbles only (no counter or text badge) */}
       {isPartyActive && (
-        <>
-          <span className="pointer-events-none absolute inset-0 overflow-visible">
-            {(holidayEnabled ? HOLIDAY_BUBBLES : BUBBLES).map((b, i) => (
-              <span
-                key={i}
-                className="andes-bubble absolute left-1/2 top-1/2 rounded-full border border-white/80"
-                style={{
-                  width: b.size,
-                  height: b.size,
-                  background: `radial-gradient(circle at 30% 30%, #ffffff, ${b.color})`,
-                  animationDelay: b.delay,
-                  "--bx": b.bx,
-                  "--by": b.by,
-                }}
-              />
-            ))}
-          </span>
-          {showPartyBadge && variant !== "celebrate" && (
-            <span className="pointer-events-none absolute left-full top-1/2 z-[120] ml-3 -translate-y-1/2 whitespace-nowrap rounded-full bg-[#081B33] px-3 py-1 text-[11px] font-bold text-white shadow-xl ring-1 ring-sky-400/40">
-              {isSad
-                ? "Cheered right up! Freshly washed"
-                : holidayEnabled
-                ? "Holiday spin cycle! Fresh & frosty"
-                : "Spin cycle unlocked! Freshly washed"}
-            </span>
-          )}
-        </>
+        <span className="pointer-events-none absolute inset-0 overflow-visible">
+          {(holidayEnabled ? HOLIDAY_BUBBLES : BUBBLES).map((b, i) => (
+            <span
+              key={i}
+              className="andes-bubble absolute left-1/2 top-1/2 rounded-full border border-white/80"
+              style={{
+                width: b.size,
+                height: b.size,
+                background: `radial-gradient(circle at 30% 30%, #ffffff, ${b.color})`,
+                animationDelay: b.delay,
+                "--bx": b.bx,
+                "--by": b.by,
+              }}
+            />
+          ))}
+        </span>
       )}
     </span>
   );

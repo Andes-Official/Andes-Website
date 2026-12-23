@@ -15,7 +15,6 @@ import {
 import ironPhoto from "../assets/editorial/iron.webp";
 import blazerPhoto from "../assets/editorial/cell_dry_clean.webp";
 import AdSlot from "../components/AdSlot";
-import SnowCap from "../components/holiday/SnowCap";
 
 const ASSURANCES = [
   {
@@ -111,7 +110,6 @@ const AndesAssured = () => {
           className="pointer-events-none absolute -top-24 -right-24 w-[480px] h-[480px] rounded-full opacity-25 blur-3xl"
           style={{ background: "radial-gradient(circle, #0A6FD8 0%, transparent 70%)" }}
         />
-        <SnowCap variant="hero-frost" subtle />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
