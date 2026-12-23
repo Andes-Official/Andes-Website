@@ -11,13 +11,15 @@ const AMBIENT_INTERVAL_MS = 130000;
  * (footer sleigh tap or 10-click Santa-hat logo Easter egg).
  */
 export default function SleighFlyby() {
-  const { holidayEnabled } = useHoliday();
+  const { holidayEnabled, features } = useHoliday();
+  const sleighActive =
+    holidayEnabled && (features?.santaHatLogo !== false || features?.footerScene !== false);
   const [flightKey, setFlightKey] = useState(0);
   const flyingRef = useRef(false);
   const clearTimerRef = useRef(null);
 
   useEffect(() => {
-    if (!holidayEnabled) {
+    if (!sleighActive) {
       flyingRef.current = false;
       setFlightKey(0);
       if (clearTimerRef.current) {
@@ -66,9 +68,9 @@ export default function SleighFlyby() {
       }
       flyingRef.current = false;
     };
-  }, [holidayEnabled]);
+  }, [sleighActive]);
 
-  if (!holidayEnabled || flightKey === 0) return null;
+  if (!sleighActive || flightKey === 0) return null;
 
   return (
     <div

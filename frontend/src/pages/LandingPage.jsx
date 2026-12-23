@@ -180,7 +180,9 @@ const LandingPage = () => {
   const { currentUser } = useAuth();
   const { cart, cartMode, addToCart, updateQuantity } = useOrder();
   const { services } = useServiceCatalog();
-  const { holidayEnabled } = useHoliday();
+  const { holidayEnabled, features } = useHoliday();
+  const showAccents = holidayEnabled && features?.festiveAccents !== false;
+  const showSnow = holidayEnabled && features?.snowfall !== false;
 
   const [mode, setMode] = useState("regular");
   const [areaQuery, setAreaQuery] = useState("");
@@ -537,7 +539,7 @@ const LandingPage = () => {
 
   const handleHeroSubmit = (e) => {
     e.preventDefault();
-    if (holidayEnabled && e.currentTarget) {
+    if (showSnow && e.currentTarget) {
       const r = e.currentTarget.getBoundingClientRect();
       emitSnowPuff(r.left + r.width / 2, r.top + 4, 18);
     }
@@ -657,7 +659,7 @@ const LandingPage = () => {
           <div className="max-w-2xl space-y-4 sm:space-y-6">
             {/* Clean Trust Eyebrow Pill */}
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[11px] sm:text-xs font-medium text-white/90">
-              {holidayEnabled ? (
+              {showAccents ? (
                 <>
                   <FaSnowflake className="text-sky-300 shrink-0" size={11} />
                   <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
@@ -741,7 +743,7 @@ const LandingPage = () => {
                     value={areaQuery}
                     onFocus={(e) => {
                       setShowSuggestions(true);
-                      if (holidayEnabled) {
+                      if (showSnow) {
                         const r = e.currentTarget.getBoundingClientRect();
                         emitSnowPuff(r.left + r.width * 0.35, r.top, 8);
                       }
@@ -949,7 +951,7 @@ const LandingPage = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-5 sm:mb-9">
             <div className="space-y-1.5 sm:space-y-2 max-w-xl">
-              {holidayEnabled && (
+              {showAccents && (
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-[#0A6FD8] text-[11px] font-semibold">
                   <FaSnowflake size={10} className="text-sky-500" />
                   <span>Winter Wardrobe &amp; Blanket Care</span>
@@ -1554,7 +1556,7 @@ const LandingPage = () => {
       <section className="py-14 sm:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="relative rounded-[1.75rem] sm:rounded-[2rem] bg-[#EDF5FD] border border-[#D4E6FA] text-[#081B33] p-5 sm:p-12 lg:p-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center overflow-hidden">
-            {holidayEnabled && (
+            {showAccents && (
               <svg
                 aria-hidden="true"
                 viewBox="0 0 420 180"
@@ -1578,8 +1580,8 @@ const LandingPage = () => {
             )}
             <div className="relative z-10 lg:col-span-7 space-y-5">
               <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white text-[#0A6FD8] text-xs font-semibold border border-[#D4E6FA]">
-                {holidayEnabled && <FaSnowflake size={10} className="text-sky-500" />}
-                <span>{holidayEnabled ? "Winter Ready · iOS · Android · Web" : "iOS · Android · Web"}</span>
+                {showAccents && <FaSnowflake size={10} className="text-sky-500" />}
+                <span>{showAccents ? "Winter Ready · iOS · Android · Web" : "iOS · Android · Web"}</span>
               </span>
               <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-[#081B33] tracking-[-0.035em] leading-[1.06]">
                 Ready to cross laundry off your week?

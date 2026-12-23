@@ -80,8 +80,8 @@ function LightStrand({ count }) {
  * Renders cleanly at scrollY = 0 and scrolls out of view naturally as the user reads.
  */
 export default function HolidayLights({ className = '' }) {
-  const { holidayEnabled } = useHoliday();
-  if (!holidayEnabled) return null;
+  const { holidayEnabled, features } = useHoliday();
+  if (!holidayEnabled || features?.fairyLights === false) return null;
 
   return (
     <div

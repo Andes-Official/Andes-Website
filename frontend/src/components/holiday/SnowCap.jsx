@@ -250,7 +250,7 @@ export default function SnowCap({
   icicles = false,
   className = '',
 }) {
-  const { holidayEnabled } = useHoliday();
+  const { holidayEnabled, features } = useHoliday();
   const rawId = useId();
   const safeId = rawId.replace(/:/g, '');
   const [pinesShaking, setPinesShaking] = useState(false);
@@ -263,6 +263,8 @@ export default function SnowCap({
   }, []);
 
   if (!holidayEnabled) return null;
+  if (variant === 'footer-drift' && features?.footerScene === false) return null;
+  if (variant !== 'footer-drift' && features?.snowfall === false) return null;
 
   const handleShakePines = (e) => {
     setPinesShaking(false);

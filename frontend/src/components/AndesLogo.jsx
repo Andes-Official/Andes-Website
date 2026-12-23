@@ -44,7 +44,8 @@ export default function AndesLogo({
   showHolidayHat = true,
   alt = "Andes Laundry",
 }) {
-  const { holidayEnabled } = useHoliday();
+  const { holidayEnabled, features } = useHoliday();
+  const showHat = holidayEnabled && showHolidayHat && features?.santaHatLogo !== false;
   const [tapping, setTapping] = useState(false);
   const [party, setParty] = useState(variant === "celebrate");
   const clicksRef = useRef(0);
@@ -87,7 +88,7 @@ export default function AndesLogo({
     if (clicksRef.current >= EASTER_EGG_CLICKS) {
       clicksRef.current = 0;
       setParty(true);
-      if (holidayEnabled && typeof window !== "undefined") {
+      if (showHat && typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent("andes:sleigh-flyby"));
       }
       if (partyTimerRef.current) clearTimeout(partyTimerRef.current);
@@ -123,7 +124,7 @@ export default function AndesLogo({
         </g>
         <g className="andes-roof">
           <path d={ANDES_ROOF_PATH} fill="#158FF0" />
-          {holidayEnabled && showHolidayHat && (
+          {showHat && (
             <g aria-hidden="true">
               {/* Fresh snow frost resting along the upper left roof slope */}
               <path

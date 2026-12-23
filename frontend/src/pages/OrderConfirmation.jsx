@@ -10,7 +10,8 @@ const GOOGLE_REVIEW_URL = 'https://maps.app.goo.gl/vyhuTfA5ZEgF4wi48?g_st=iw';
 
 const OrderConfirmation = () => {
   const location = useLocation();
-  const { holidayEnabled } = useHoliday();
+  const { holidayEnabled, features } = useHoliday();
+  const showFestiveConfirm = holidayEnabled && features?.festiveAccents !== false;
   const logoWrapRef = useRef(null);
   const { orderId, finalTotal, pickupTime, dropTime } = location.state || {};
 
@@ -22,14 +23,14 @@ const OrderConfirmation = () => {
   }, [finalTotal]);
 
   useEffect(() => {
-    if (!holidayEnabled) return undefined;
+    if (!showFestiveConfirm) return undefined;
     const t = window.setTimeout(() => {
       if (!logoWrapRef.current) return;
       const r = logoWrapRef.current.getBoundingClientRect();
       emitSnowPuff(r.left + r.width / 2, r.top + r.height * 0.25, 18);
     }, 250);
     return () => window.clearTimeout(t);
-  }, [holidayEnabled]);
+  }, [showFestiveConfirm]);
 
   return (
     <div className="holiday-winter-section min-h-[85vh] bg-[#F8FAFC] pt-28 pb-16 px-4 flex items-center justify-center">
@@ -44,7 +45,7 @@ const OrderConfirmation = () => {
       >
         <SnowCap variant="ledge" />
         <div ref={logoWrapRef} className="relative flex justify-center pt-2">
-          {holidayEnabled && (
+          {showFestiveConfirm && (
             <>
               <FaSnowflake
                 aria-hidden="true"

@@ -158,7 +158,8 @@ const NewServicePage = () => {
   const [searchParams] = useSearchParams();
   const { currentUser } = useAuth();
   const { cart, cartMode, totalItems, totalPrice, addToCart } = useOrder();
-  const { holidayEnabled } = useHoliday();
+  const { holidayEnabled, features } = useHoliday();
+  const showWinterWearFilter = holidayEnabled && features?.winterWearFilter !== false;
   const { services, mainCategories, loading, error } = useServiceCatalog();
   const [regularPlans, setRegularPlans] = useState([]);
   const [liveSubStatus, setLiveSubStatus] = useState(null);
@@ -225,7 +226,7 @@ const NewServicePage = () => {
       if (vis[k] === false || vis[nameKey] === false) return false;
       return true;
     });
-    if (holidayEnabled && !isInstant) {
+    if (showWinterWearFilter && !isInstant) {
       const hasWinter = services.some((s) => !s.instantOnly && isWinterWearService(s));
       if (hasWinter) {
         const winterTab = {
@@ -241,7 +242,7 @@ const NewServicePage = () => {
       }
     }
     return list;
-  }, [mainCategories, appConfig.servicesCategoriesVisible, appConfig.bagsSectionEnabled, holidayEnabled, isInstant, services]);
+  }, [mainCategories, appConfig.servicesCategoriesVisible, appConfig.bagsSectionEnabled, showWinterWearFilter, isInstant, services]);
 
   useEffect(() => {
     if (visibleMainCategories.length > 0 && !visibleMainCategories.some((c) => c.key === selectedMain)) {

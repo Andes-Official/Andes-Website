@@ -44,11 +44,12 @@ const GLOBE_FLAKES = [
 
 const NotFound = () => {
   const location = useLocation();
-  const { holidayEnabled } = useHoliday();
+  const { holidayEnabled, features } = useHoliday();
+  const showSnowGlobe = holidayEnabled && features?.festiveAccents !== false;
   const missingPath = location.pathname || '/';
 
   const handleShakeGlobe = (e) => {
-    if (!holidayEnabled) return;
+    if (!showSnowGlobe) return;
     const rect = e.currentTarget.getBoundingClientRect();
     emitSnowPuff(rect.left + rect.width / 2, rect.top + rect.height * 0.28, 12);
   };
@@ -84,7 +85,7 @@ const NotFound = () => {
 
             {/* Crooked Roof + Upside-Down Smile 404 Andes Logo (Snow Globe in Winter Mode) */}
             <div className="relative z-10 my-8 sm:my-10 flex items-center justify-center">
-              {holidayEnabled ? (
+              {showSnowGlobe ? (
                 <div
                   onClick={handleShakeGlobe}
                   className="relative w-52 h-52 sm:w-56 sm:h-56 flex flex-col items-center justify-center"
