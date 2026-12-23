@@ -149,7 +149,7 @@ html[data-holiday-theme="winter"] .card {
     0 10px 26px -14px rgba(14, 116, 198, 0.18);
 }
 
-html[data-holiday-theme="winter"] .holiday-auto-snow::before {
+html[data-holiday-theme="winter"]:not([data-holiday-snow="off"]) .holiday-auto-snow::before {
   content: "";
   position: absolute;
   top: auto;
@@ -168,7 +168,7 @@ html[data-holiday-theme="winter"] .holiday-auto-snow::before {
   transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-html[data-holiday-theme="winter"] .holiday-auto-snow {
+html[data-holiday-theme="winter"]:not([data-holiday-snow="off"]) .holiday-auto-snow {
   position: relative;
   border-color: #D2E4F5;
 }

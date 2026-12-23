@@ -7,6 +7,32 @@ import { db } from '../firebase';
  * share the exact same thresholds, time slots, cashback, service details,
  * high-demand areas, family schedule, student referral, and AI chat flag.
  */
+export const DEFAULT_WINTER_FEATURES = {
+  snowfall: true,
+  snowIntensity: 'normal',
+  fairyLights: true,
+  santaHatLogo: true,
+  footerScene: true,
+  snowmanMascot: true,
+  winterWearFilter: true,
+  festiveAccents: true,
+  visitorToggle: true,
+};
+
+export function getWebsiteEnvironment() {
+  if (typeof window === 'undefined') return 'production';
+  const host = String(window.location.hostname || '').toLowerCase();
+  if (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host.startsWith('preview.') ||
+    host.endsWith('.vercel.app')
+  ) {
+    return 'preview';
+  }
+  return 'production';
+}
+
 export const DEFAULT_APP_CONFIG = {
   minimumOrderValue: 149,
   freeDeliveryThreshold: 149,
@@ -48,8 +74,20 @@ export const DEFAULT_APP_CONFIG = {
   riderTipOptions: [10, 20, 30],
   riderTipMax: 200,
   websiteEnhancements: {
+    environment: 'production',
     winterChristmasEnabled: true,
     activeSeasonalTheme: 'winter_christmas',
+    features: DEFAULT_WINTER_FEATURES,
+    production: {
+      winterChristmasEnabled: true,
+      activeSeasonalTheme: 'winter_christmas',
+      features: DEFAULT_WINTER_FEATURES,
+    },
+    preview: {
+      winterChristmasEnabled: true,
+      activeSeasonalTheme: 'winter_christmas',
+      features: DEFAULT_WINTER_FEATURES,
+    },
   },
 };
 
@@ -58,22 +96,66 @@ let cachedAt = 0;
 let inFlightConfigPromise = null;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
-function parseWebsiteEnhancements(raw) {
-  if (!raw || typeof raw !== 'object') {
-    return DEFAULT_APP_CONFIG.websiteEnhancements;
-  }
-  const activeSeasonalThemeRaw = String(raw.active_seasonal_theme ?? '').trim();
+const VALID_SNOW_INTENSITIES = new Set(['gentle', 'normal', 'blizzard']);
+
+function parseBoolFlag(primary, fallback, defVal = true) {
+  if (typeof primary === 'boolean') return primary;
+  if (typeof fallback === 'boolean') return fallback;
+  return defVal;
+}
+
+function parseEnvEnhancements(node, fallbackNode = null) {
+  const src = node && typeof node === 'object' ? node : {};
+  const fb = fallbackNode && typeof fallbackNode === 'object' ? fallbackNode : {};
+  const activeRaw = String(src.active_seasonal_theme ?? fb.active_seasonal_theme ?? '').trim();
   const winterChristmasEnabled =
-    typeof raw.winter_christmas_enabled === 'boolean'
-      ? raw.winter_christmas_enabled
-      : activeSeasonalThemeRaw
-      ? activeSeasonalThemeRaw !== 'none'
+    typeof src.winter_christmas_enabled === 'boolean'
+      ? src.winter_christmas_enabled
+      : typeof fb.winter_christmas_enabled === 'boolean'
+      ? fb.winter_christmas_enabled
+      : activeRaw
+      ? activeRaw !== 'none'
       : true;
   const activeSeasonalTheme =
-    activeSeasonalThemeRaw || (winterChristmasEnabled ? 'winter_christmas' : 'none');
+    activeRaw || (winterChristmasEnabled ? 'winter_christmas' : 'none');
+  const rawIntensity = String(src.snow_intensity ?? fb.snow_intensity ?? 'normal')
+    .toLowerCase()
+    .trim();
+  const snowIntensity = VALID_SNOW_INTENSITIES.has(rawIntensity) ? rawIntensity : 'normal';
+
   return {
     winterChristmasEnabled,
     activeSeasonalTheme,
+    features: {
+      snowfall: parseBoolFlag(src.snowfall, fb.snowfall, true),
+      snowIntensity,
+      fairyLights: parseBoolFlag(src.fairy_lights, fb.fairy_lights, true),
+      santaHatLogo: parseBoolFlag(src.santa_hat_logo, fb.santa_hat_logo, true),
+      footerScene: parseBoolFlag(src.footer_scene, fb.footer_scene, true),
+      snowmanMascot: parseBoolFlag(src.snowman_mascot, fb.snowman_mascot, true),
+      winterWearFilter: parseBoolFlag(src.winter_wear_filter, fb.winter_wear_filter, true),
+      festiveAccents: parseBoolFlag(src.festive_accents, fb.festive_accents, true),
+      visitorToggle: parseBoolFlag(src.visitor_toggle, fb.visitor_toggle, true),
+    },
+  };
+}
+
+function parseWebsiteEnhancements(raw) {
+  const env = getWebsiteEnvironment();
+  if (!raw || typeof raw !== 'object') {
+    return {
+      ...DEFAULT_APP_CONFIG.websiteEnhancements,
+      environment: env,
+    };
+  }
+  const production = parseEnvEnhancements(raw.production, raw);
+  const preview = parseEnvEnhancements(raw.preview, raw.production || raw);
+  const active = env === 'preview' ? preview : production;
+  return {
+    environment: env,
+    ...active,
+    production,
+    preview,
   };
 }
 

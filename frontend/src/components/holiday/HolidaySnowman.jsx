@@ -10,7 +10,7 @@ export default function HolidaySnowman({
   className = '',
   interactive = true,
 }) {
-  const { holidayEnabled } = useHoliday();
+  const { holidayEnabled, features } = useHoliday();
   const rawId = useId();
   const safeId = rawId.replace(/:/g, '');
   const [hopping, setHopping] = useState(false);
@@ -22,7 +22,7 @@ export default function HolidaySnowman({
     };
   }, []);
 
-  if (!holidayEnabled) return null;
+  if (!holidayEnabled || features?.snowmanMascot === false) return null;
 
   const sizeClass =
     size === 'sm'

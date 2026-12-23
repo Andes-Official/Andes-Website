@@ -1,5 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { fetchAppConfig } from '../services/appConfigService';
+import {
+  DEFAULT_WINTER_FEATURES,
+  fetchAppConfig,
+  getWebsiteEnvironment,
+} from '../services/appConfigService';
 
 /**
  * Single master fallback switch to enable or retire the seasonal winter / holiday UI.
@@ -8,7 +12,8 @@ import { fetchAppConfig } from '../services/appConfigService';
 export const HOLIDAY_SEASON_ACTIVE = true;
 
 const STORAGE_KEY = 'andes_holiday_theme_v1';
-const REMOTE_CACHE_KEY = 'andes_remote_winter_v1';
+const REMOTE_CACHE_KEY = `andes_remote_winter_v2_${getWebsiteEnvironment()}`;
+const LEGACY_REMOTE_CACHE_KEY = 'andes_remote_winter_v1';
 const REMOTE_REFRESH_THROTTLE_MS = 30000;
 const FLURRY_DURATION_MS = 6000;
 const PILE_START_SCALE = 0.8;
@@ -21,6 +26,7 @@ const defaultHolidayContext = {
   seasonActive: HOLIDAY_SEASON_ACTIVE,
   holidayEnabled: false,
   flurryActive: false,
+  features: DEFAULT_WINTER_FEATURES,
   toggleHoliday: () => {},
   setHolidayEnabled: () => {},
   triggerFlurry: () => {},
@@ -40,17 +46,34 @@ export function emitSnowPuff(x, y, count = 14) {
   );
 }
 
-function readInitialRemoteWinter() {
-  if (!HOLIDAY_SEASON_ACTIVE) return false;
-  if (typeof window === 'undefined') return HOLIDAY_SEASON_ACTIVE;
+function readInitialRemoteState() {
+  const fallback = {
+    enabled: HOLIDAY_SEASON_ACTIVE,
+    features: DEFAULT_WINTER_FEATURES,
+  };
+  if (!HOLIDAY_SEASON_ACTIVE) return { enabled: false, features: DEFAULT_WINTER_FEATURES };
+  if (typeof window === 'undefined') return fallback;
   try {
     const saved = window.sessionStorage.getItem(REMOTE_CACHE_KEY);
-    if (saved === 'off') return false;
-    if (saved === 'on') return true;
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && typeof parsed === 'object') {
+        return {
+          enabled: typeof parsed.enabled === 'boolean' ? parsed.enabled : HOLIDAY_SEASON_ACTIVE,
+          features: {
+            ...DEFAULT_WINTER_FEATURES,
+            ...(parsed.features && typeof parsed.features === 'object' ? parsed.features : {}),
+          },
+        };
+      }
+    }
+    const legacy = window.sessionStorage.getItem(LEGACY_REMOTE_CACHE_KEY);
+    if (legacy === 'off') return { enabled: false, features: DEFAULT_WINTER_FEATURES };
+    if (legacy === 'on') return { enabled: true, features: DEFAULT_WINTER_FEATURES };
   } catch {
     // Storage unavailable; fall back to seasonal default
   }
-  return HOLIDAY_SEASON_ACTIVE;
+  return fallback;
 }
 
 function readInitialPreference() {
@@ -67,11 +90,12 @@ function readInitialPreference() {
 }
 
 export function HolidayProvider({ children }) {
-  const [remoteWinterEnabled, setRemoteWinterEnabled] = useState(readInitialRemoteWinter);
+  const [remoteState, setRemoteState] = useState(readInitialRemoteState);
   const [localEnabled, setLocalEnabled] = useState(readInitialPreference);
   const [flurryActive, setFlurryActive] = useState(false);
 
-  const seasonActive = HOLIDAY_SEASON_ACTIVE && remoteWinterEnabled;
+  const features = remoteState.features || DEFAULT_WINTER_FEATURES;
+  const seasonActive = HOLIDAY_SEASON_ACTIVE && remoteState.enabled;
   const holidayEnabled = seasonActive && localEnabled;
 
   const flurryTimerRef = useRef(null);
@@ -106,7 +130,7 @@ export function HolidayProvider({ children }) {
   }, [setHolidayEnabled]);
 
   const triggerFlurry = useCallback(() => {
-    if (!seasonActive) return;
+    if (!seasonActive || features.snowfall === false) return;
     setHolidayEnabled(true);
     setFlurryActive(true);
     setPileScale(PILE_FLURRY_SCALE);
@@ -126,9 +150,9 @@ export function HolidayProvider({ children }) {
       setPileScale(PILE_MAX_SCALE);
       flurryTimerRef.current = null;
     }, FLURRY_DURATION_MS);
-  }, [seasonActive, setHolidayEnabled, setPileScale]);
+  }, [seasonActive, features.snowfall, setHolidayEnabled, setPileScale]);
 
-  // Sync live Admin Portal toggle from Firestore store_settings/config
+  // Sync live Admin Portal toggle & granular feature flags from Firestore store_settings/config
   useEffect(() => {
     if (!HOLIDAY_SEASON_ACTIVE || typeof window === 'undefined') return undefined;
     let cancelled = false;
@@ -141,10 +165,17 @@ export function HolidayProvider({ children }) {
       try {
         const cfg = await fetchAppConfig(force);
         if (cancelled) return;
-        const nextRemote = cfg?.websiteEnhancements?.winterChristmasEnabled !== false;
-        setRemoteWinterEnabled(nextRemote);
+        const enh = cfg?.websiteEnhancements;
+        const nextState = {
+          enabled: enh?.winterChristmasEnabled !== false,
+          features: {
+            ...DEFAULT_WINTER_FEATURES,
+            ...(enh?.features && typeof enh.features === 'object' ? enh.features : {}),
+          },
+        };
+        setRemoteState(nextState);
         try {
-          window.sessionStorage.setItem(REMOTE_CACHE_KEY, nextRemote ? 'on' : 'off');
+          window.sessionStorage.setItem(REMOTE_CACHE_KEY, JSON.stringify(nextState));
         } catch {
           // Ignore storage write errors
         }
@@ -167,13 +198,14 @@ export function HolidayProvider({ children }) {
     if (typeof document === 'undefined') return undefined;
     const root = document.documentElement;
     root.dataset.holidayTheme = holidayEnabled ? 'winter' : 'off';
+    root.dataset.holidaySnow = holidayEnabled && features.snowfall !== false ? 'on' : 'off';
 
     if (pileTimerRef.current) {
       window.clearInterval(pileTimerRef.current);
       pileTimerRef.current = null;
     }
 
-    if (!holidayEnabled) {
+    if (!holidayEnabled || features.snowfall === false) {
       setFlurryActive(false);
       if (flurryTimerRef.current) {
         window.clearTimeout(flurryTimerRef.current);
@@ -215,7 +247,7 @@ export function HolidayProvider({ children }) {
         pileTimerRef.current = null;
       }
     };
-  }, [holidayEnabled, setPileScale]);
+  }, [holidayEnabled, features.snowfall, setPileScale]);
 
   useEffect(() => {
     return () => {
@@ -229,11 +261,20 @@ export function HolidayProvider({ children }) {
       seasonActive,
       holidayEnabled,
       flurryActive,
+      features,
       toggleHoliday,
       setHolidayEnabled,
       triggerFlurry,
     }),
-    [seasonActive, holidayEnabled, flurryActive, toggleHoliday, setHolidayEnabled, triggerFlurry]
+    [
+      seasonActive,
+      holidayEnabled,
+      flurryActive,
+      features,
+      toggleHoliday,
+      setHolidayEnabled,
+      triggerFlurry,
+    ]
   );
 
   return <HolidayContext.Provider value={value}>{children}</HolidayContext.Provider>;

@@ -6,8 +6,8 @@ import { useHoliday } from '../../context/HolidayContext';
  * Compact understated circular snowflake toggle for mobile headers.
  */
 export function HolidayNavButton({ isHeroOverlay = false, className = '' }) {
-  const { seasonActive, holidayEnabled, toggleHoliday } = useHoliday();
-  if (!seasonActive) return null;
+  const { seasonActive, holidayEnabled, features, toggleHoliday } = useHoliday();
+  if (!seasonActive || features?.visitorToggle === false) return null;
 
   return (
     <button
@@ -35,8 +35,8 @@ export function HolidayNavButton({ isHeroOverlay = false, className = '' }) {
  * Discreet icon-only circular snowflake toggle on desktop (bottom-left z-[104]).
  */
 export default function HolidayToggle() {
-  const { seasonActive, holidayEnabled, toggleHoliday } = useHoliday();
-  if (!seasonActive) return null;
+  const { seasonActive, holidayEnabled, features, toggleHoliday } = useHoliday();
+  if (!seasonActive || features?.visitorToggle === false) return null;
 
   return (
     <button

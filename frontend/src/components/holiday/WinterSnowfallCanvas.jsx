@@ -168,8 +168,16 @@ function makeFlake(width, height, { randomY = false, extraFlurry = false } = {})
   };
 }
 
+const SNOW_INTENSITY_MULTIPLIERS = {
+  gentle: { density: 0.5, speed: 0.78, sway: 0.85 },
+  normal: { density: 1.0, speed: 1.0, sway: 1.0 },
+  blizzard: { density: 1.65, speed: 1.35, sway: 1.35 },
+};
+
 export default function WinterSnowfallCanvas() {
-  const { holidayEnabled, flurryActive } = useHoliday();
+  const { holidayEnabled, flurryActive, features } = useHoliday();
+  const snowActive = holidayEnabled && features?.snowfall !== false;
+  const snowIntensity = features?.snowIntensity || 'normal';
   const location = useLocation();
   const canvasRef = useRef(null);
   const flurryRef = useRef(flurryActive);
@@ -180,19 +188,21 @@ export default function WinterSnowfallCanvas() {
   }, [flurryActive]);
 
   useEffect(() => {
-    if (!holidayEnabled) return;
+    if (!snowActive) return;
     const t = window.setTimeout(() => refreshRectsRef.current(), 120);
     return () => window.clearTimeout(t);
-  }, [location.pathname, holidayEnabled]);
+  }, [location.pathname, snowActive]);
 
   useEffect(() => {
-    if (!holidayEnabled) return undefined;
+    if (!snowActive) return undefined;
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
     const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) return undefined;
 
     const sprites = createSnowSprites();
+    const intensity =
+      SNOW_INTENSITY_MULTIPLIERS[snowIntensity] || SNOW_INTENSITY_MULTIPLIERS.normal;
     const prefersReduced =
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -201,8 +211,9 @@ export default function WinterSnowfallCanvas() {
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     const getBaseCount = () => {
-      if (prefersReduced) return 28;
-      return width >= 768 ? 105 : 55;
+      if (prefersReduced) return Math.max(18, Math.round(28 * intensity.density));
+      const base = width >= 768 ? 105 : 55;
+      return Math.max(20, Math.round(base * intensity.density));
     };
 
     const resize = () => {
@@ -365,7 +376,8 @@ export default function WinterSnowfallCanvas() {
 
       const isFlurry = flurryRef.current;
       const desiredBase = getBaseCount();
-      const desiredFlurryExtra = isFlurry && !prefersReduced ? 85 : 0;
+      const desiredFlurryExtra =
+        isFlurry && !prefersReduced ? Math.round(85 * intensity.density) : 0;
 
       // Top up extra flurry flakes while flurry mode is active
       if (desiredFlurryExtra > 0) {
@@ -381,17 +393,24 @@ export default function WinterSnowfallCanvas() {
 
       mouseBreeze += (mouseBreezeTarget - mouseBreeze) * Math.min(1, dt * 3);
       const globalWind =
-        Math.sin(elapsed * 0.35) * (isFlurry ? 42 : 12) +
-        Math.sin(elapsed * 0.9) * (isFlurry ? 18 : 5) +
-        mouseBreeze * (isFlurry ? 1.5 : 1);
+        (Math.sin(elapsed * 0.35) * (isFlurry ? 42 : 12) +
+          Math.sin(elapsed * 0.9) * (isFlurry ? 18 : 5) +
+          mouseBreeze * (isFlurry ? 1.5 : 1)) *
+        intensity.sway;
 
       ctx.clearRect(0, 0, width, height);
 
       // Update & render falling flakes
       for (let i = flakes.length - 1; i >= 0; i--) {
         const f = flakes[i];
-        const sway = Math.sin(elapsed * (isFlurry ? 2.6 : 1.15) + f.swayPhase) * f.swayAmp * 34;
-        const speedMul = isFlurry ? (f.extraFlurry ? 1.35 : 1.9) : prefersReduced ? 0.55 : 1;
+        const sway =
+          Math.sin(elapsed * (isFlurry ? 2.6 : 1.15) + f.swayPhase) *
+          f.swayAmp *
+          34 *
+          intensity.sway;
+        const speedMul =
+          (isFlurry ? (f.extraFlurry ? 1.35 : 1.9) : prefersReduced ? 0.55 : 1) *
+          intensity.speed;
 
         f.x += (f.vx + globalWind * f.z + sway) * dt;
         f.y += f.vy * speedMul * dt;
@@ -531,9 +550,9 @@ export default function WinterSnowfallCanvas() {
       window.removeEventListener('andes:snow-puff', onSnowPuff);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [holidayEnabled]);
+  }, [snowActive, snowIntensity]);
 
-  if (!holidayEnabled) return null;
+  if (!snowActive) return null;
 
   return (
     <canvas
