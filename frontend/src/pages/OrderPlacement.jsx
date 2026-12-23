@@ -275,7 +275,7 @@ const OrderPlacement = () => {
     setCouponError('');
     try {
       const upper = String(code || '').trim().toUpperCase();
-      if (upper.startsWith('EMP-')) {
+      const tryRedeemEmployee = async () => {
         const empRes = await redeemEmployeeBenefitCoupon(upper);
         if (empRes?.ok && empRes?.activated) {
           invalidateLiveSubscriptionCache();
@@ -285,11 +285,19 @@ const OrderPlacement = () => {
           setAppliedCoupon(null);
           setCouponDiscount(0);
           toast.success(empRes.message || 'Employee Benefit activated! Every item is now ₹0.');
-        } else {
+          return { handled: true };
+        }
+        return { handled: false, empRes };
+      };
+
+      if (upper.startsWith('EMP-')) {
+        const { handled, empRes } = await tryRedeemEmployee();
+        if (!handled) {
           setCouponError(empRes?.message || 'Could not redeem Employee Benefit coupon.');
         }
         return;
       }
+
       const res = await validateAndComputeCoupon({
         code,
         uid: currentUser.uid,
@@ -297,7 +305,15 @@ const OrderPlacement = () => {
         couponsList: availableCoupons,
       });
       if (!res.valid) {
-        setCouponError(res.error || 'Invalid coupon code.');
+        // Fallback: support custom-named Employee Benefit codes without an EMP- prefix
+        const { handled, empRes } = await tryRedeemEmployee();
+        if (handled) return;
+        const empMsg = String(empRes?.message || '');
+        const isSpecificEmpError =
+          empRes?.employeeBenefit &&
+          empMsg &&
+          !/invalid employee benefit coupon code/i.test(empMsg);
+        setCouponError(isSpecificEmpError ? empMsg : (res.error || 'Invalid coupon code.'));
         setAppliedCoupon(null);
         setCouponDiscount(0);
       } else {

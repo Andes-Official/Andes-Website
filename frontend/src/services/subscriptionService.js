@@ -143,7 +143,7 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
           : {};
       const active = liveStatus.active === true;
       const planId = String(plan.planId || user?.subscriptionPlanId || '');
-      const unlimited = Boolean(
+      const isEmployeePlan = Boolean(
         liveStatus.unlimited === true ||
           liveStatus.employeeBenefit === true ||
           plan.unlimited === true ||
@@ -152,6 +152,13 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
           user?.subscriptionPlan?.unlimited === true ||
           planId === 'soc_employee_benefit' ||
           planId.startsWith('emp_')
+      );
+      const unlimited = active && isEmployeePlan;
+      const benefitPaused = Boolean(
+        isEmployeePlan && (liveStatus.paused === true || user?.subscriptionPaused === true)
+      );
+      const benefitRevoked = Boolean(
+        isEmployeePlan && (liveStatus.revoked === true || user?.subscriptionRevoked === true)
       );
       const kind = ['kg', 'piece', 'both'].includes(plan.kind) ? plan.kind : 'kg';
       const kg = kind === 'piece' ? 0 : Number(plan.kg || 0);
@@ -220,6 +227,11 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
         usedUp,
         unlimited,
         employeeBenefit: unlimited,
+        isEmployeePlan,
+        benefitPaused,
+        benefitRevoked,
+        benefitPauseReason: String(user?.subscriptionPausedReason || ''),
+        benefitRevokeReason: String(user?.subscriptionRevokedReason || ''),
         tier,
         daysLeft: unlimited ? null : daysLeft,
         walletCashbackPercent: unlimited ? 0 : walletCashbackPercent,
@@ -237,9 +249,9 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
         ),
         kind,
         kgService: plan.kgService === 'wash_fold' ? 'wash_fold' : 'wash_iron',
-        planKg: kg,
-        usedKg,
-        remainingKg: kgLeft,
+        planKg: unlimited ? 0 : kg,
+        usedKg: unlimited ? 0 : usedKg,
+        remainingKg: unlimited ? 0 : kgLeft,
         pieces,
         usedPieces,
         piecesLeft,
@@ -323,13 +335,16 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
     (kind === 'piece' ? 0 : remainingKg) +
     Object.values(piecesLeft).reduce((s, n) => s + Number(n || 0), 0);
   const planId = String(rawPlan?.planId || user.subscriptionPlanId || '');
-  const unlimited = Boolean(
+  const isEmployeePlan = Boolean(
     user.subscriptionEmployeeBenefit === true ||
       rawPlan?.unlimited === true ||
       rawPlan?.employeeBenefit === true ||
       planId === 'soc_employee_benefit' ||
       planId.startsWith('emp_')
   );
+  const unlimited = active && isEmployeePlan;
+  const benefitPaused = Boolean(isEmployeePlan && user.subscriptionPaused === true);
+  const benefitRevoked = Boolean(isEmployeePlan && user.subscriptionRevoked === true);
   const usedUp = active && !unlimited && totalPlanUnits > 0 && totalLeftUnits <= 0;
   const tier = unlimited ? 'employee' : String(rawPlan?.tier || '').toLowerCase();
   const walletCashbackPercent = Number(
@@ -349,6 +364,11 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
     usedUp,
     unlimited,
     employeeBenefit: unlimited,
+    isEmployeePlan,
+    benefitPaused,
+    benefitRevoked,
+    benefitPauseReason: String(user.subscriptionPausedReason || ''),
+    benefitRevokeReason: String(user.subscriptionRevokedReason || ''),
     tier,
     daysLeft: unlimited ? null : daysLeft,
     walletCashbackPercent: unlimited ? 0 : walletCashbackPercent,
@@ -364,9 +384,9 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
     ),
     kind,
     kgService: rawPlan?.kgService === 'wash_fold' ? 'wash_fold' : 'wash_iron',
-    planKg,
-    usedKg,
-    remainingKg,
+    planKg: unlimited ? 0 : planKg,
+    usedKg: unlimited ? 0 : usedKg,
+    remainingKg: unlimited ? 0 : remainingKg,
     pieces,
     usedPieces,
     piecesLeft,

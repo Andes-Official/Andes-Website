@@ -368,8 +368,28 @@ const SubscriptionsPage = () => {
         </div>
       )}
 
+      {/* Paused / Revoked Employee Benefit Notice */}
+      {(activeSub.benefitPaused || activeSub.benefitRevoked) && !activeSub.active && (
+        <section className={`rounded-2xl border p-4 sm:p-5 text-xs ${
+          activeSub.benefitRevoked
+            ? 'border-rose-200 bg-rose-50 text-rose-900'
+            : 'border-amber-200 bg-amber-50 text-amber-900'
+        }`}>
+          <p className="font-bold text-sm">
+            {activeSub.benefitRevoked
+              ? 'Your Employee Benefit has been revoked.'
+              : 'Your Employee Benefit is currently paused.'}
+          </p>
+          <p className="mt-1 opacity-90">
+            {activeSub.benefitRevoked
+              ? (activeSub.benefitRevokeReason || 'Standard prices apply to new orders. If you received a new code, redeem it below.')
+              : (activeSub.benefitPauseReason || 'Standard prices apply until an admin resumes it. You can also enter a new code below.')}
+          </p>
+        </section>
+      )}
+
       {/* Employee Benefit Code Redeem Bar */}
-      {!activeSub.unlimited && currentUser?.uid && (
+      {!(activeSub.active && activeSub.unlimited) && currentUser?.uid && (
         <section className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-950">
