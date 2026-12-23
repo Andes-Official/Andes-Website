@@ -64,7 +64,7 @@ const NotFound = () => {
               <span className="font-mono text-[11px] text-slate-400">SPIN CYCLE</span>
             </div>
 
-            {/* Bespoke Front-Load Drum SVG Illustration */}
+            {/* Crooked Roof + Upside-Down Smile 404 Andes Logo */}
             <div className="relative z-10 my-8 sm:my-10 flex items-center justify-center">
               <div className="relative w-48 h-48 sm:w-52 sm:h-52 flex items-center justify-center">
                 {/* Crooked Roof + Upside-Down Smile 404 Andes Logo (click 10 times to cheer it up!) */}
