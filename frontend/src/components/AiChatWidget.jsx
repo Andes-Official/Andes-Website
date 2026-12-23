@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { fetchAppConfig } from '../services/appConfigService';
 import { useNavigate } from 'react-router-dom';
 import AndesLogo from './AndesLogo';
+import HolidaySnowman from './holiday/HolidaySnowman';
 
 const GUEST_QUICK_SUGGESTIONS = [
   'What are your Pune prices?',
@@ -356,15 +357,18 @@ const AiChatWidget = () => {
 
             {!loadingHistory && messages.length === 0 && !blockedMsg && (
               <div className="space-y-3.5 pt-1">
-                <div className="bg-white rounded-2xl rounded-tl-md border border-[#E5E1D8] px-4 py-3.5 shadow-[0_2px_10px_rgba(8,27,51,0.03)]">
-                  <p className="font-display text-xs font-bold text-[#0A6FD8] mb-1">
-                    Hi, I&apos;m Shreya
-                  </p>
-                  <p className="text-[13.5px] text-[#081B33] leading-relaxed">
-                    {isSignedIn
-                      ? 'Your Andes concierge for Pune. Ask about your orders, doorstep rates, or scheduling a pickup.'
-                      : 'Your Andes concierge for Pune. Ask about services, prices, or how doorstep pickup works.'}
-                  </p>
+                <div className="bg-white rounded-2xl rounded-tl-md border border-[#E5E1D8] px-4 py-3.5 shadow-[0_2px_10px_rgba(8,27,51,0.03)] flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-display text-xs font-bold text-[#0A6FD8] mb-1">
+                      Hi, I&apos;m Shreya
+                    </p>
+                    <p className="text-[13.5px] text-[#081B33] leading-relaxed">
+                      {isSignedIn
+                        ? 'Your Andes concierge for Pune. Ask about your orders, doorstep rates, or scheduling a pickup.'
+                        : 'Your Andes concierge for Pune. Ask about services, prices, or how doorstep pickup works.'}
+                    </p>
+                  </div>
+                  <HolidaySnowman size="sm" className="shrink-0" />
                 </div>
 
                 <div className="space-y-1.5">

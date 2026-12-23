@@ -12,6 +12,8 @@ import {
 } from "react-icons/fa";
 import { toast } from "react-toastify";
 import { PUNE_AREA_COORDS } from "../utils/puneServiceability";
+import SnowCap from "../components/holiday/SnowCap";
+import HolidaySnowman from "../components/holiday/HolidaySnowman";
 
 const CONTACT_DETAILS = [
   {
@@ -94,7 +96,7 @@ const ContactUs = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F4EF] font-sans text-[#081B33]">
+    <div className="holiday-winter-section min-h-screen bg-[#F6F4EF] font-sans text-[#081B33]">
       <Helmet>
         <title>Contact Us | Andes Laundry</title>
         <meta
@@ -130,7 +132,11 @@ const ContactUs = () => {
 
             {/* Shreya AI Call Assistant Card */}
             <div className="lg:col-span-6">
-              <div className="rounded-3xl bg-white/[0.06] backdrop-blur-xl border border-white/15 p-6 sm:p-7 space-y-5 shadow-2xl">
+              <div
+                data-snow-pile
+                className="relative rounded-3xl bg-white/[0.06] backdrop-blur-xl border border-white/15 p-6 sm:p-7 space-y-5 shadow-2xl"
+              >
+                <SnowCap variant="ledge" />
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-center gap-3.5">
                     <div className="w-12 h-12 rounded-2xl bg-[#0A6FD8] text-white flex items-center justify-center shrink-0 shadow-lg">
@@ -151,6 +157,7 @@ const ContactUs = () => {
                       </p>
                     </div>
                   </div>
+                  <HolidaySnowman size="md" className="-my-2 shrink-0" />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -221,13 +228,22 @@ const ContactUs = () => {
                 })}
               </div>
 
-              <div className="rounded-3xl bg-[#EDF5FD] border border-[#D4E6FA] p-6 space-y-3">
-                <p className="font-display text-base font-bold text-[#081B33]">
-                  Need help with an existing order?
-                </p>
-                <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
-                  Signed-in customers can raise an order-linked complaint with photos and track live updates inside the dashboard.
-                </p>
+              <div
+                data-snow-pile
+                className="relative rounded-3xl bg-[#EDF5FD] border border-[#D4E6FA] p-6 space-y-3"
+              >
+                <SnowCap variant="mini" />
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-1.5">
+                    <p className="font-display text-base font-bold text-[#081B33]">
+                      Need help with an existing order?
+                    </p>
+                    <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+                      Signed-in customers can raise an order-linked complaint with photos and track live updates inside the dashboard.
+                    </p>
+                  </div>
+                  <HolidaySnowman size="sm" className="shrink-0 -mt-1" />
+                </div>
                 <div className="flex flex-wrap gap-2.5 pt-1">
                   <Link
                     to="/dashboard/complaints"
@@ -250,7 +266,11 @@ const ContactUs = () => {
             </div>
 
             {/* Right Form — Real Pre-filled WhatsApp + Email Delivery */}
-            <div className="lg:col-span-7 bg-white rounded-3xl border border-[#E5E1D8] p-6 sm:p-8 shadow-soft">
+            <div
+              data-snow-pile
+              className="relative lg:col-span-7 bg-white rounded-3xl border border-[#E5E1D8] p-6 sm:p-8 shadow-soft"
+            >
+              <SnowCap variant="ledge" />
               <h2 className="font-display text-2xl font-extrabold text-[#081B33] tracking-[-0.025em] mb-1">
                 Send us a message
               </h2>

@@ -26,6 +26,179 @@ function IcicleCluster({ className = '', flip = false }) {
   );
 }
 
+function SleighAndReindeer() {
+  return (
+    <svg
+      viewBox="0 0 260 88"
+      aria-hidden="true"
+      className="pointer-events-none select-none w-44 sm:w-60 h-[62px] sm:h-[82px]"
+    >
+      {/* Thin golden reins linking both reindeer cleanly to sleigh front rail */}
+      <path
+        d="M58,42 C82,48 98,52 122,47 C138,44 152,50 166,52"
+        fill="none"
+        stroke="#FACC15"
+        strokeWidth="1.25"
+        strokeOpacity="0.85"
+      />
+      <path
+        d="M116,44 C132,52 148,54 166,54"
+        fill="none"
+        stroke="#EAB308"
+        strokeWidth="1.15"
+        strokeOpacity="0.8"
+      />
+
+      {/* Lead Reindeer (facing left) */}
+      <g transform="translate(18, 22)">
+        {/* Back & front legs anchored toward snowbank */}
+        <path
+          d="M28,34 L25,52 L22,56 M34,34 L36,51 L34,56 M48,34 L50,52 L48,56 M54,34 L58,50 L56,56"
+          fill="none"
+          stroke="#78350F"
+          strokeWidth="3.1"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {/* Body */}
+        <ellipse cx="42" cy="30" rx="18" ry="9" fill="#92400E" />
+        {/* Cream tail */}
+        <ellipse cx="59" cy="26" rx="4" ry="2.8" fill="#FEF3C7" transform="rotate(-20 59 26)" />
+        {/* Neck & cream chest */}
+        <path d="M29,29 L21,13 L31,14 L36,28 Z" fill="#92400E" />
+        <path d="M25,24 C23,28 24,33 29,34 C31,30 30,26 27,23 Z" fill="#FEF3C7" fillOpacity="0.88" />
+        {/* Head */}
+        <ellipse cx="19" cy="14" rx="8.5" ry="5.5" fill="#92400E" transform="rotate(-14 19 14)" />
+        {/* Ear */}
+        <ellipse cx="26" cy="9" rx="4.2" ry="2.2" fill="#78350F" transform="rotate(25 26 9)" />
+        {/* Antlers */}
+        <path
+          d="M23,9 L21,1 M21,5 L16,3 M22,3 L25,-1 M25,9 L29,2 M28,5 L32,4"
+          fill="none"
+          stroke="#451A03"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+        {/* Eye */}
+        <circle cx="17" cy="13" r="1" fill="#1E1B18" />
+        {/* Glowing ruby nose */}
+        <circle cx="10.5" cy="15.5" r="2.4" fill="#EF4444" />
+        <circle cx="10.1" cy="14.9" r="0.8" fill="#FCA5A5" />
+        {/* Gold collar + bell */}
+        <path d="M25,20 L33,22" fill="none" stroke="#FACC15" strokeWidth="2.4" strokeLinecap="round" />
+        <circle cx="24.5" cy="22.8" r="2.2" fill="#FDE047" />
+        <circle cx="24.5" cy="22.8" r="2.2" fill="none" stroke="#B45309" strokeWidth="0.6" />
+        {/* Back harness band */}
+        <path d="M40,21 L40,38" fill="none" stroke="#DC2626" strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M36,24 L44,24" fill="none" stroke="#FACC15" strokeWidth="1.1" />
+      </g>
+
+      {/* Second Reindeer (facing left, slightly behind) */}
+      <g transform="translate(76, 25)">
+        <path
+          d="M26,32 L23,49 L20,53 M32,32 L34,48 L32,53 M46,32 L48,49 L46,53 M52,32 L56,47 L54,53"
+          fill="none"
+          stroke="#5C280B"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <ellipse cx="40" cy="28" rx="17" ry="8.5" fill="#78350F" />
+        <ellipse cx="56" cy="24" rx="3.8" ry="2.6" fill="#FEF3C7" transform="rotate(-18 56 24)" />
+        <path d="M28,27 L20,12 L30,13 L35,26 Z" fill="#78350F" />
+        <path d="M24,22 C22,26 23,31 28,32 C30,28 29,24 26,21 Z" fill="#FEF3C7" fillOpacity="0.82" />
+        <ellipse cx="18" cy="13" rx="8" ry="5.2" fill="#78350F" transform="rotate(-12 18 13)" />
+        <ellipse cx="25" cy="8.5" rx="4" ry="2.1" fill="#5C280B" transform="rotate(24 25 8.5)" />
+        <path
+          d="M22,8.5 L20,1 M20,4.5 L15.5,3 M24.5,8.5 L28,2 M27,5 L31,3.5"
+          fill="none"
+          stroke="#451A03"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <circle cx="16" cy="12" r="1" fill="#1E1B18" />
+        <circle cx="10.2" cy="14.2" r="1.8" fill="#451A03" />
+        <path d="M24,19 L31,21" fill="none" stroke="#FACC15" strokeWidth="2.2" strokeLinecap="round" />
+        <path d="M39,20 L39,36" fill="none" stroke="#DC2626" strokeWidth="2.4" strokeLinecap="round" />
+      </g>
+
+      {/* Empty Crimson Sleigh (facing left) */}
+      <g transform="translate(154, 18)">
+        {/* Golden curved runners resting on snowbank */}
+        <path
+          d="M2,54 C-4,52 -5,44 2,42 C7,41 8,48 4,50"
+          fill="none"
+          stroke="#EAB308"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+        />
+        <path
+          d="M2,54 L86,54 C94,54 96,46 92,43"
+          fill="none"
+          stroke="#EAB308"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+        />
+        {/* Runner struts */}
+        <path
+          d="M24,42 L20,54 M66,42 L68,54"
+          fill="none"
+          stroke="#CA8A04"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+        {/* Dark shaded recessed empty interior backrest / seat well */}
+        <path
+          d="M22,30 L70,30 L80,10 C84,12 86,20 82,36 L22,36 Z"
+          fill="#7F1D1D"
+        />
+        <path
+          d="M28,34 L68,34 L72,27 L34,27 Z"
+          fill="#991B1B"
+        />
+        {/* Sculpted outer crimson sleigh body */}
+        <path
+          d="M12,24 C8,28 12,42 26,44 L72,44 C88,44 96,34 94,18 C93,10 88,6 82,8 C76,10 78,24 68,29 C56,35 34,35 24,27 C19,23 15,21 12,24 Z"
+          fill="#DC2626"
+        />
+        {/* Subtle body shading */}
+        <path
+          d="M18,37 C28,43 58,43 74,41 C84,39 91,31 92,22 C87,32 76,38 62,38 L26,38 Z"
+          fill="#B91C1C"
+          fillOpacity="0.82"
+        />
+        {/* Delicate gold top rail trim */}
+        <path
+          d="M12,24 C17,22 22,25 27,29 C38,35 58,34 70,28 C78,24 77,11 83,8 C88,6 93,10 94,18"
+          fill="none"
+          stroke="#FDE047"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+        />
+        {/* Decorative gold swirl on sleigh flank */}
+        <path
+          d="M28,36 C38,32 52,37 64,34"
+          fill="none"
+          stroke="#FACC15"
+          strokeWidth="1.1"
+          strokeOpacity="0.7"
+          strokeLinecap="round"
+        />
+        {/* Fresh white snow dusting on top rim of backrest & prow */}
+        <path
+          d="M78,9 C82,5 89,6 92,10 C89,11 84,9 79,12 Z"
+          fill="#FFFFFF"
+        />
+        <path
+          d="M11,23 C14,20 19,20 22,24 C18,24 14,23 11,25 Z"
+          fill="#FFFFFF"
+          fillOpacity="0.95"
+        />
+      </g>
+    </svg>
+  );
+}
+
 function PineTreeSilhouette({ x, y, scale = 1 }) {
   return (
     <g transform={`translate(${x}, ${y}) scale(${scale})`}>
@@ -66,28 +239,23 @@ export default function SnowCap({
     return (
       <div
         aria-hidden="true"
-        className={`pointer-events-none select-none relative w-full overflow-hidden bg-transparent ${className}`}
-        style={{ height: '76px' }}
+        className={`pointer-events-none select-none relative w-full overflow-hidden bg-transparent h-[86px] sm:h-[96px] ${className}`}
       >
-        {/* Snow-dusted evergreen pine shoulders perched behind the front bank */}
+        {/* Snow-dusted evergreen pine shoulders on the left */}
         <svg
           viewBox="0 0 120 72"
           aria-hidden="true"
-          className="hidden sm:block absolute bottom-[10px] left-6 lg:left-14 w-24 h-14 z-[1] pointer-events-none"
+          className="absolute bottom-[12px] left-2 sm:left-6 lg:left-14 w-20 sm:w-24 h-12 sm:h-14 z-[1] pointer-events-none"
         >
           <PineTreeSilhouette x={28} y={36} scale={0.78} />
           <PineTreeSilhouette x={60} y={30} scale={0.96} />
           <PineTreeSilhouette x={92} y={40} scale={0.68} />
         </svg>
-        <svg
-          viewBox="0 0 120 72"
-          aria-hidden="true"
-          className="hidden sm:block absolute bottom-[10px] right-6 lg:right-14 w-24 h-14 z-[1] pointer-events-none"
-        >
-          <PineTreeSilhouette x={26} y={40} scale={0.68} />
-          <PineTreeSilhouette x={60} y={30} scale={0.96} />
-          <PineTreeSilhouette x={94} y={36} scale={0.78} />
-        </svg>
+
+        {/* Empty crimson sleigh with harnessed reindeer opposite the trees */}
+        <div className="absolute right-2 sm:right-6 lg:right-14 bottom-[10px] sm:bottom-[12px] z-[1] pointer-events-none">
+          <SleighAndReindeer />
+        </div>
 
         <svg
           viewBox="0 0 1440 88"
