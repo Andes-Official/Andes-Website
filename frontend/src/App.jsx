@@ -14,6 +14,7 @@ import PageLoader from './components/common/PageLoader';
 import WinterSnowfallCanvas from "./components/holiday/WinterSnowfallCanvas";
 import HolidayToggle from "./components/holiday/HolidayToggle";
 import HolidayLights from "./components/holiday/HolidayLights";
+import SleighFlyby from "./components/holiday/SleighFlyby";
 
 // Core top-bar public pages imported eagerly so switching nav tabs never suspends or flashes a loader
 import LandingPage from "./pages/LandingPage";
@@ -101,6 +102,7 @@ function App() {
         {toastPortal}
         <AiChatWidget />
         <WinterSnowfallCanvas />
+        <SleighFlyby />
         <HolidayToggle />
       </>
     );
@@ -127,6 +129,7 @@ function App() {
         {toastPortal}
         <AiChatWidget />
         <WinterSnowfallCanvas />
+        <SleighFlyby />
         <HolidayToggle />
       </>
     );
@@ -192,6 +195,7 @@ function App() {
       <AiChatWidget />
       <MobileStickyBtn />
       <WinterSnowfallCanvas />
+      <SleighFlyby />
       <HolidayToggle />
     </>
   );

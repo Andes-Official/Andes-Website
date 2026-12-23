@@ -87,6 +87,9 @@ export default function AndesLogo({
     if (clicksRef.current >= EASTER_EGG_CLICKS) {
       clicksRef.current = 0;
       setParty(true);
+      if (holidayEnabled && typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("andes:sleigh-flyby"));
+      }
       if (partyTimerRef.current) clearTimeout(partyTimerRef.current);
       partyTimerRef.current = setTimeout(() => {
         if (variant !== "celebrate") setParty(false);

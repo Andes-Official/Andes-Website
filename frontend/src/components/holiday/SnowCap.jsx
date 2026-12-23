@@ -1,5 +1,5 @@
-import React, { useId } from 'react';
-import { useHoliday } from '../../context/HolidayContext';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { emitSnowPuff, useHoliday } from '../../context/HolidayContext';
 
 function IcicleCluster({ className = '', flip = false }) {
   const rawId = useId();
@@ -93,7 +93,8 @@ function SleighAndReindeer() {
         />
         {/* Eye */}
         <circle cx="17" cy="13" r="1" fill="#1E1B18" />
-        {/* Glowing ruby nose */}
+        {/* Glowing ruby nose with soft slow twinkle */}
+        <circle cx="10.5" cy="15.5" r="5.2" fill="#EF4444" fillOpacity="0.38" className="holiday-rudolph-glow" />
         <circle cx="10.5" cy="15.5" r="2.4" fill="#EF4444" />
         <circle cx="10.1" cy="14.9" r="0.8" fill="#FCA5A5" />
         {/* Gold collar + bell */}
@@ -252,8 +253,35 @@ export default function SnowCap({
   const { holidayEnabled } = useHoliday();
   const rawId = useId();
   const safeId = rawId.replace(/:/g, '');
+  const [pinesShaking, setPinesShaking] = useState(false);
+  const shakeTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
+    };
+  }, []);
 
   if (!holidayEnabled) return null;
+
+  const handleShakePines = (e) => {
+    setPinesShaking(false);
+    window.requestAnimationFrame(() => {
+      setPinesShaking(true);
+      if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
+      shakeTimerRef.current = window.setTimeout(() => setPinesShaking(false), 420);
+    });
+    const rect = e.currentTarget.getBoundingClientRect();
+    emitSnowPuff(rect.left + rect.width * 0.3, rect.top + 10, 11);
+    emitSnowPuff(rect.left + rect.width * 0.65, rect.top + 6, 11);
+  };
+
+  const handleSleighTap = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    emitSnowPuff(rect.left + rect.width * 0.16, rect.top + rect.height * 0.36, 10);
+    emitSnowPuff(rect.left + rect.width * 0.82, rect.top + rect.height * 0.25, 10);
+    window.dispatchEvent(new CustomEvent('andes:sleigh-flyby'));
+  };
 
   if (variant === 'footer-drift') {
     return (
@@ -296,20 +324,36 @@ export default function SnowCap({
         </svg>
 
         {/* Snow-dusted evergreen pine shoulders in front of the snowbank (left) */}
-        <svg
-          viewBox="0 0 120 72"
-          aria-hidden="true"
-          className="absolute bottom-[16px] sm:bottom-[20px] left-2 sm:left-6 lg:left-14 w-20 sm:w-28 h-14 sm:h-16 z-[3] pointer-events-none"
+        <button
+          type="button"
+          onClick={handleShakePines}
+          aria-label="Shake snow off pine trees"
+          title="Shake snow"
+          className={`pointer-events-auto cursor-pointer bg-transparent border-0 p-0 focus:outline-none absolute bottom-[16px] sm:bottom-[20px] left-2 sm:left-6 lg:left-14 w-20 sm:w-28 h-14 sm:h-16 z-[3] ${
+            pinesShaking ? 'holiday-pine-shake' : ''
+          }`}
         >
-          <PineTreeSilhouette x={28} y={36} scale={0.78} />
-          <PineTreeSilhouette x={60} y={30} scale={0.96} />
-          <PineTreeSilhouette x={92} y={40} scale={0.68} />
-        </svg>
+          <svg
+            viewBox="0 0 120 72"
+            aria-hidden="true"
+            className="w-full h-full pointer-events-none"
+          >
+            <PineTreeSilhouette x={28} y={36} scale={0.78} />
+            <PineTreeSilhouette x={60} y={30} scale={0.96} />
+            <PineTreeSilhouette x={92} y={40} scale={0.68} />
+          </svg>
+        </button>
 
         {/* Empty crimson sleigh with harnessed reindeer in front of the snowbank (right) */}
-        <div className="absolute right-2 sm:right-6 lg:right-14 bottom-[14px] sm:bottom-[18px] z-[3] pointer-events-none">
+        <button
+          type="button"
+          onClick={handleSleighTap}
+          aria-label="Send sleigh flying"
+          title="Send sleigh across the sky"
+          className="pointer-events-auto cursor-pointer bg-transparent border-0 p-0 focus:outline-none absolute right-2 sm:right-6 lg:right-14 bottom-[14px] sm:bottom-[18px] z-[3]"
+        >
           <SleighAndReindeer />
-        </div>
+        </button>
       </div>
     );
   }

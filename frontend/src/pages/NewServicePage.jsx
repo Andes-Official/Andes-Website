@@ -23,6 +23,7 @@ import {
 } from 'react-icons/fa';
 import { useOrder } from '../context/OrderContext';
 import { useAuth } from '../context/AuthContext';
+import { useHoliday } from '../context/HolidayContext';
 import {
   fetchSubscriptionPlans,
   fetchLiveSubscriptionStatus,
@@ -116,6 +117,33 @@ const SUB_GROUP_RULES = [
   },
 ];
 
+const WINTER_WEAR_KEYWORDS = [
+  'winter',
+  'coat',
+  'jacket',
+  'puffer',
+  'sweater',
+  'hoodie',
+  'shawl',
+  'muffler',
+  'glove',
+  'wool',
+  'woolen',
+  'blanket',
+  'quilt',
+  'blazer',
+  'cardigan',
+  'overcoat',
+  'pullover',
+  'scarf',
+  'leather',
+];
+
+const isWinterWearService = (service) => {
+  const text = `${service.displayName || ''} ${service.name || ''}`.toLowerCase();
+  return WINTER_WEAR_KEYWORDS.some((kw) => text.includes(kw));
+};
+
 const classifySubGroup = (service) => {
   const text = `${service.displayName || ''} ${service.name || ''}`.toLowerCase();
   for (const rule of SUB_GROUP_RULES) {
@@ -130,6 +158,7 @@ const NewServicePage = () => {
   const [searchParams] = useSearchParams();
   const { currentUser } = useAuth();
   const { cart, cartMode, totalItems, totalPrice, addToCart } = useOrder();
+  const { holidayEnabled } = useHoliday();
   const { services, mainCategories, loading, error } = useServiceCatalog();
   const [regularPlans, setRegularPlans] = useState([]);
   const [liveSubStatus, setLiveSubStatus] = useState(null);
@@ -184,16 +213,35 @@ const NewServicePage = () => {
     }
   }, [cartMode]);
 
+  const activeMode = cartMode || serviceMode;
+  const isInstant = activeMode === 'instant';
+
   const visibleMainCategories = useMemo(() => {
     const vis = appConfig.servicesCategoriesVisible || {};
-    return mainCategories.filter((c) => {
+    const list = mainCategories.filter((c) => {
       const k = String(c.key || '').toLowerCase().trim();
       const nameKey = String(c.name || '').toLowerCase().trim();
       if (k === 'bags' && appConfig.bagsSectionEnabled === false) return false;
       if (vis[k] === false || vis[nameKey] === false) return false;
       return true;
     });
-  }, [mainCategories, appConfig.servicesCategoriesVisible, appConfig.bagsSectionEnabled]);
+    if (holidayEnabled && !isInstant) {
+      const hasWinter = services.some((s) => !s.instantOnly && isWinterWearService(s));
+      if (hasWinter) {
+        const winterTab = {
+          id: 'winter_wear',
+          key: 'winter_wear',
+          name: 'Winter Wear',
+          seasonal: true,
+        };
+        if (list.length > 0) {
+          return [list[0], winterTab, ...list.slice(1)];
+        }
+        return [winterTab];
+      }
+    }
+    return list;
+  }, [mainCategories, appConfig.servicesCategoriesVisible, appConfig.bagsSectionEnabled, holidayEnabled, isInstant, services]);
 
   useEffect(() => {
     if (visibleMainCategories.length > 0 && !visibleMainCategories.some((c) => c.key === selectedMain)) {
@@ -235,9 +283,6 @@ const NewServicePage = () => {
     };
   }, [totalItems]);
 
-  const activeMode = cartMode || serviceMode;
-  const isInstant = activeMode === 'instant';
-
   const activeSubscription = useMemo(
     () => getActiveSubscriptionSummary(currentUser, liveSubStatus),
     [currentUser, liveSubStatus]
@@ -257,15 +302,22 @@ const NewServicePage = () => {
 
   const categoryCounts = useMemo(() => {
     const byCat = {};
+    const winterList = [];
     services.forEach((s) => {
       if (Boolean(s.instantOnly) !== isInstant) return;
       byCat[s.mainCategory] = byCat[s.mainCategory] || [];
       byCat[s.mainCategory].push(s);
+      if (!isInstant && isWinterWearService(s)) {
+        winterList.push(s);
+      }
     });
     const counts = {};
     Object.entries(byCat).forEach(([cat, list]) => {
       counts[cat] = groupServicesForDisplay(list).length;
     });
+    if (!isInstant) {
+      counts.winter_wear = groupServicesForDisplay(winterList).length;
+    }
     return counts;
   }, [services, isInstant]);
 
@@ -281,6 +333,9 @@ const NewServicePage = () => {
           (service.name || '').toLowerCase().includes(q) ||
           (service.displayName || '').toLowerCase().includes(q)
         );
+      }
+      if (selectedMain === 'winter_wear') {
+        return isWinterWearService(service);
       }
       return service.mainCategory === selectedMain;
     });
@@ -312,6 +367,7 @@ const NewServicePage = () => {
   const activeCategoryTitle = useMemo(() => {
     if (isInstant) return 'Andes Instant (4h Express)';
     if (searchQuery.trim()) return `Results for "${searchQuery.trim()}"`;
+    if (selectedMain === 'winter_wear') return 'Winter Wear & Blankets';
     const match = mainCategories.find((c) => c.key === selectedMain);
     return match?.name || 'Services';
   }, [isInstant, searchQuery, mainCategories, selectedMain]);

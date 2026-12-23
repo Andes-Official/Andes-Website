@@ -1,13 +1,17 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { FaClock, FaTruck, FaArrowRight, FaStar } from 'react-icons/fa';
+import { FaClock, FaTruck, FaArrowRight, FaStar, FaSnowflake } from 'react-icons/fa';
 import AndesLogo from '../components/AndesLogo';
+import SnowCap from '../components/holiday/SnowCap';
+import { emitSnowPuff, useHoliday } from '../context/HolidayContext';
 
 const GOOGLE_REVIEW_URL = 'https://maps.app.goo.gl/vyhuTfA5ZEgF4wi48?g_st=iw';
 
 const OrderConfirmation = () => {
   const location = useLocation();
+  const { holidayEnabled } = useHoliday();
+  const logoWrapRef = useRef(null);
   const { orderId, finalTotal, pickupTime, dropTime } = location.state || {};
 
   useEffect(() => {
@@ -17,15 +21,57 @@ const OrderConfirmation = () => {
     }
   }, [finalTotal]);
 
+  useEffect(() => {
+    if (!holidayEnabled) return undefined;
+    const t = window.setTimeout(() => {
+      if (!logoWrapRef.current) return;
+      const r = logoWrapRef.current.getBoundingClientRect();
+      emitSnowPuff(r.left + r.width / 2, r.top + r.height * 0.25, 18);
+    }, 250);
+    return () => window.clearTimeout(t);
+  }, [holidayEnabled]);
+
   return (
-    <div className="min-h-[85vh] bg-[#F8FAFC] pt-28 pb-16 px-4 flex items-center justify-center">
+    <div className="holiday-winter-section min-h-[85vh] bg-[#F8FAFC] pt-28 pb-16 px-4 flex items-center justify-center">
       <Helmet>
         <title>Order Confirmed | Andes Laundry</title>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
 
-      <div className="max-w-lg w-full bg-white rounded-2xl border border-[#E2E8F0] shadow-card p-6 sm:p-10 text-center space-y-6">
-        <div className="flex justify-center pt-2">
+      <div
+        data-snow-pile
+        className="relative max-w-lg w-full bg-white rounded-2xl border border-[#E2E8F0] shadow-card p-6 sm:p-10 text-center space-y-6"
+      >
+        <SnowCap variant="ledge" />
+        <div ref={logoWrapRef} className="relative flex justify-center pt-2">
+          {holidayEnabled && (
+            <>
+              <FaSnowflake
+                aria-hidden="true"
+                size={12}
+                className="holiday-confirm-flake pointer-events-none absolute -top-1 left-[calc(50%-62px)] text-sky-400"
+                style={{ animationDelay: '0s' }}
+              />
+              <FaSnowflake
+                aria-hidden="true"
+                size={10}
+                className="holiday-confirm-flake pointer-events-none absolute top-4 left-[calc(50%-78px)] text-sky-300"
+                style={{ animationDelay: '0.8s' }}
+              />
+              <FaSnowflake
+                aria-hidden="true"
+                size={13}
+                className="holiday-confirm-flake pointer-events-none absolute -top-2 left-[calc(50%+50px)] text-sky-400"
+                style={{ animationDelay: '1.4s' }}
+              />
+              <FaSnowflake
+                aria-hidden="true"
+                size={10}
+                className="holiday-confirm-flake pointer-events-none absolute top-5 left-[calc(50%+66px)] text-amber-300"
+                style={{ animationDelay: '2.1s' }}
+              />
+            </>
+          )}
           <AndesLogo
             variant="celebrate"
             interactive

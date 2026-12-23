@@ -51,6 +51,67 @@
   animation: holiday-snowman-hop 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+@keyframes holiday-rudolph-glow {
+  0%, 100% { opacity: 0.25; transform: scale(0.92); }
+  50%      { opacity: 0.85; transform: scale(1.22); }
+}
+
+@keyframes holiday-pine-shake {
+  0%, 100% { transform: rotate(0deg); }
+  20%      { transform: rotate(-4deg); }
+  45%      { transform: rotate(3.5deg); }
+  70%      { transform: rotate(-2deg); }
+  85%      { transform: rotate(1.2deg); }
+}
+
+@keyframes holiday-sleigh-glide {
+  0%   { transform: translateX(18vw) translateY(6px); opacity: 0; }
+  8%   { opacity: 0.92; }
+  28%  { transform: translateX(-20vw) translateY(-6px); }
+  55%  { transform: translateX(-58vw) translateY(5px); }
+  82%  { transform: translateX(-96vw) translateY(-4px); opacity: 0.9; }
+  100% { transform: translateX(-118vw) translateY(2px); opacity: 0; }
+}
+
+@keyframes holiday-globe-fall {
+  0%   { transform: translateY(-6px) translateX(0px); opacity: 0; }
+  15%  { opacity: 0.9; }
+  50%  { transform: translateY(64px) translateX(7px); opacity: 0.8; }
+  85%  { opacity: 0.7; }
+  100% { transform: translateY(138px) translateX(-4px); opacity: 0; }
+}
+
+@keyframes holiday-confirm-flake {
+  0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.55; }
+  50%      { transform: translateY(-5px) rotate(28deg); opacity: 1; }
+}
+
+.holiday-rudolph-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: holiday-rudolph-glow 2.8s ease-in-out infinite;
+}
+
+.holiday-pine-shake {
+  transform-origin: bottom center;
+  animation: holiday-pine-shake 420ms ease-in-out;
+}
+
+.holiday-sleigh-glide {
+  animation: holiday-sleigh-glide 5.6s linear forwards;
+  will-change: transform, opacity;
+}
+
+.holiday-globe-flake {
+  animation-name: holiday-globe-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.holiday-confirm-flake {
+  animation: holiday-confirm-flake 3.2s ease-in-out infinite;
+}
+
 .holiday-bulb {
   animation-name: holiday-bulb-twinkle;
   animation-timing-function: ease-in-out;
@@ -138,6 +199,11 @@ html[data-holiday-theme="winter"] .btn-primary:hover::after {
   .holiday-icicle-glint,
   .holiday-star,
   .holiday-snowman-arm,
+  .holiday-rudolph-glow,
+  .holiday-pine-shake,
+  .holiday-sleigh-glide,
+  .holiday-globe-flake,
+  .holiday-confirm-flake,
   html[data-holiday-theme="winter"] .btn-primary:hover::after {
     animation: none !important;
   }
