@@ -114,6 +114,8 @@ export function buildCartDetailsPayload({
   const effectiveConvenienceFee = Number(convenienceFee || 0);
   const effectiveDeliveryFee = Number(deliveryFee || 0);
   const effectiveOtherCharges = Number(otherCharges || 0);
+  const effectiveSubDiscount = Number(subscriptionOrderFields?.subscriptionEstimate?.discount || 0);
+  const effectivePlanPercentDiscount = Number(subscriptionOrderFields?.planPercentOff?.estimate || 0);
   const effectiveRiderTip = Math.max(0, Number(riderTip || 0));
   const effectiveCouponDiscount = Number(couponDiscount || 0);
   const effectiveWalletUsed = Number(walletAmountUsed || 0);
@@ -122,7 +124,7 @@ export function buildCartDetailsPayload({
     0,
     Number(
       (
-        itemSubtotal +
+        Math.max(0, itemSubtotal - effectiveSubDiscount - effectivePlanPercentDiscount) +
         effectiveConvenienceFee +
         effectiveDeliveryFee +
         effectiveOtherCharges +

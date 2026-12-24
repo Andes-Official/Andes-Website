@@ -109,25 +109,47 @@ const HomeStealDeals = () => {
       }
     }
 
-    const res = addToCart(
-      {
-        id: deal.id,
-        serviceId: deal.serviceId || deal.docId || deal.id,
-        name: deal.name,
-        displayName: deal.displayName || deal.name,
-        price: deal.price,
-        unit: deal.unit || 'piece',
-        mainCategory: deal.category || 'general',
-        isSpecialKgService: Boolean(deal.isKg),
-        isFeaturedDeal: Boolean(deal.isFeaturedDeal),
-        image: deal.image || pickFallbackImg(deal.name, deal.category),
-      },
-      1,
-      'regular'
-    );
+    const dealItem = {
+      id: deal.id,
+      serviceId: deal.serviceId || deal.docId || deal.id,
+      name: deal.name,
+      displayName: deal.displayName || deal.name,
+      price: deal.price,
+      unit: deal.unit || 'piece',
+      mainCategory: deal.category || 'general',
+      isSpecialKgService: Boolean(deal.isKg),
+      isFeaturedDeal: Boolean(deal.isFeaturedDeal),
+      image: deal.image || pickFallbackImg(deal.name, deal.category),
+    };
+    const res = addToCart(dealItem, 1, 'regular', { asPlan: false });
 
     if (res?.conflict) {
-      toast.info('Cart is locked to Instant mode. Clear cart to switch to Regular.');
+      if (res.conflictType === 'billing_mode') {
+        toast.warn(
+          ({ closeToast }) => (
+            <div className="space-y-2">
+              <p className="font-semibold text-sm text-[#0B2545]">Replace cart items?</p>
+              <p className="text-xs text-slate-600">
+                Your cart has subscription items. Clear the cart to add paid items?
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  addToCart(dealItem, 1, 'regular', { asPlan: false, forceReplace: true });
+                  closeToast();
+                  toast.success(`Added ${deal.name} to cart`);
+                }}
+                className="w-full bg-brand text-white text-xs font-semibold py-2 rounded-lg"
+              >
+                Clear cart &amp; add
+              </button>
+            </div>
+          ),
+          { autoClose: 6000, closeOnClick: false }
+        );
+      } else {
+        toast.info('Cart is locked to Instant mode. Clear cart to switch to Regular.');
+      }
     } else {
       toast.success(`Added ${deal.name} to cart`);
     }

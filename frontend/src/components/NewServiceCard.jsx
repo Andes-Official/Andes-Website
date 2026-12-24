@@ -3,10 +3,23 @@ import { useOrder } from '../context/OrderContext';
 import { toast } from 'react-toastify';
 import { FaMinus, FaPlus, FaTshirt, FaBolt, FaInfo, FaCrown } from 'react-icons/fa';
 import { toCartItem } from '../utils/serviceCatalog';
-import { getServicePassCoverage } from '../services/subscriptionService';
+import {
+  getServicePassCoverage,
+  canAddToPlan,
+  planAllowanceFor,
+  planPiecesLeftLive,
+  planRoomFor,
+  PIECE_LABELS,
+} from '../services/subscriptionService';
 
-const NewServiceCard = ({ service, serviceMode = 'regular', onShowInfo, activeSubscription = null }) => {
-  const { cart, addToCart, updateQuantity, removeFromCart, clearCart } = useOrder();
+const NewServiceCard = ({
+  service,
+  serviceMode = 'regular',
+  onShowInfo,
+  activeSubscription = null,
+  onCartConflict = null,
+}) => {
+  const { cart, cartBillingMode, addToCart, updateQuantity, removeFromCart, clearCart } = useOrder();
 
   const currentPrice = service.price;
   const originalPrice = service.original || currentPrice;
@@ -18,35 +31,75 @@ const NewServiceCard = ({ service, serviceMode = 'regular', onShowInfo, activeSu
   const cartItem = cart.find((item) => item.id === service.id);
   const quantity = cartItem ? cartItem.quantity : 0;
   const isInstant = serviceMode === 'instant';
-  const passCover = getServicePassCoverage(service, activeSubscription, cart, serviceMode);
+  const passCover = getServicePassCoverage(
+    service,
+    activeSubscription,
+    cart,
+    serviceMode,
+    cartBillingMode
+  );
+  const isUnlimited = Boolean(activeSubscription?.active && activeSubscription?.unlimited);
+  const canUseSubBtn = Boolean(
+    activeSubscription?.active &&
+      !isUnlimited &&
+      canAddToPlan(service, serviceMode, activeSubscription)
+  );
+  const allowance = canUseSubBtn ? planAllowanceFor(service, serviceMode, activeSubscription) : null;
+  const liveLeft = allowance
+    ? planPiecesLeftLive(allowance, activeSubscription, cart, cartBillingMode)
+    : 0;
+  const hasPlanLeft = allowance ? liveLeft > 0 : false;
   const coveredFreeNow = passCover.eligible && passCover.remainingAfterCart > 0;
+  const showFreePrice = passCover.unlimited || (coveredFreeNow && cartBillingMode !== 'paid');
+  const isPlanLine = cartBillingMode === 'plan' && !isUnlimited;
 
-  const handleAddToCart = () => {
+  const handleAddToCart = (asPlan = false) => {
+    const cartItemPayload = toCartItem(service);
     if (window.fbq) {
-      window.fbq('track', 'AddToCart', { currency: 'INR', value: currentPrice });
+      window.fbq('track', 'AddToCart', { currency: 'INR', value: asPlan || isUnlimited ? 0 : currentPrice });
     }
 
-    const result = addToCart(toCartItem(service), 1, serviceMode);
+    const result = addToCart(cartItemPayload, 1, serviceMode, {
+      asPlan,
+      unlimited: isUnlimited,
+    });
 
     if (result?.conflict) {
+      if (onCartConflict) {
+        onCartConflict({
+          ...result,
+          item: cartItemPayload,
+          quantity: 1,
+          serviceMode,
+          asPlan,
+        });
+        return;
+      }
+      const isBillingConflict = result.conflictType === 'billing_mode';
       const lockedLabel = result.currentMode === 'instant' ? 'Andes Instant' : 'Regular Service';
       toast.warn(
         ({ closeToast }) => (
           <div className="space-y-2">
-            <p className="font-semibold text-sm text-[#0B2545]">Switch service mode?</p>
+            <p className="font-semibold text-sm text-[#0B2545]">
+              {isBillingConflict ? 'Replace cart items?' : 'Switch service mode?'}
+            </p>
             <p className="text-xs text-slate-600">
-              Your cart currently has <strong>{lockedLabel}</strong> items. Clear it to add this item.
+              {isBillingConflict
+                ? result.currentBillingMode === 'plan'
+                  ? 'Your cart has items from your subscription. Clear the cart and add this paid item?'
+                  : 'Your cart has paid items. Clear the cart and add this item from your subscription?'
+                : `Your cart currently has ${lockedLabel} items. Clear it to add this item.`}
             </p>
             <button
               type="button"
               onClick={() => {
                 clearCart();
                 closeToast();
-                toast.success('Cart cleared. You can now add items in the new mode.');
+                toast.success('Cart cleared. You can now add the item.');
               }}
               className="w-full bg-brand text-white text-xs font-semibold py-2 rounded-lg"
             >
-              Clear cart &amp; switch
+              Clear cart
             </button>
           </div>
         ),
@@ -55,7 +108,31 @@ const NewServiceCard = ({ service, serviceMode = 'regular', onShowInfo, activeSu
       return;
     }
 
-    toast.success(`${service.displayName} added to cart`, { autoClose: 1200 });
+    toast.success(
+      asPlan && !isUnlimited
+        ? `${service.displayName} added from your pass (₹0)`
+        : `${service.displayName} added to cart`,
+      { autoClose: 1200 }
+    );
+  };
+
+  const handleIncrement = () => {
+    if (isPlanLine) {
+      const room = planRoomFor(
+        { ...service, serviceMode },
+        activeSubscription,
+        cart,
+        cartBillingMode
+      );
+      if (quantity >= room) {
+        const label = PIECE_LABELS[allowance] || 'plan';
+        toast.info(
+          `Plan limit reached: No ${label} items left on your plan. Add extra items in a separate paid order.`
+        );
+        return;
+      }
+    }
+    updateQuantity(service.id, quantity + 1);
   };
 
   return (
@@ -134,7 +211,7 @@ const NewServiceCard = ({ service, serviceMode = 'regular', onShowInfo, activeSu
         <div className="flex items-center justify-between gap-2 pt-0.5">
           <div className="min-w-0">
             <div className="flex items-baseline gap-1 flex-wrap">
-              {coveredFreeNow ? (
+              {showFreePrice ? (
                 <>
                   <span className="font-display font-extrabold text-[15px] sm:text-base text-emerald-700 tabular-nums">
                     ₹0
@@ -168,9 +245,11 @@ const NewServiceCard = ({ service, serviceMode = 'regular', onShowInfo, activeSu
                   <span className="text-emerald-700 inline-flex items-center gap-1">
                     <FaCrown size={8} />
                     <span>
-                      {coveredFreeNow
-                        ? `Included in pass (${passCover.remainingAfterCart} left)`
-                        : `Pass limit in bag · extra at ₹${currentPrice}`}
+                      {hasPlanLeft
+                        ? allowance === 'kg'
+                          ? `${liveLeft.toFixed(1)} kg left`
+                          : `${liveLeft} left`
+                        : `0 left · extra at ₹${currentPrice}`}
                     </span>
                   </span>
                 )}
@@ -179,7 +258,11 @@ const NewServiceCard = ({ service, serviceMode = 'regular', onShowInfo, activeSu
           </div>
 
           {quantity > 0 ? (
-            <div className="inline-flex items-center rounded-full bg-[#081B33] text-white h-8 sm:h-9 px-1 shadow-xs">
+            <div
+              className={`inline-flex items-center rounded-full text-white h-8 sm:h-9 px-1 shadow-xs shrink-0 ${
+                isPlanLine ? 'bg-emerald-700' : 'bg-[#081B33]'
+              }`}
+            >
               <button
                 type="button"
                 aria-label="Decrease quantity"
@@ -198,17 +281,44 @@ const NewServiceCard = ({ service, serviceMode = 'regular', onShowInfo, activeSu
               <button
                 type="button"
                 aria-label="Increase quantity"
-                onClick={() => updateQuantity(service.id, quantity + 1)}
+                onClick={handleIncrement}
                 className="w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center hover:bg-white/15 transition-colors"
               >
                 <FaPlus size={9} />
               </button>
             </div>
+          ) : canUseSubBtn ? (
+            <div className="flex flex-col items-end gap-1.5 shrink-0">
+              {hasPlanLeft ? (
+                <button
+                  type="button"
+                  onClick={() => handleAddToCart(true)}
+                  className="inline-flex items-center justify-center px-3 h-7 sm:h-8 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] whitespace-nowrap transition-colors active:scale-[0.97]"
+                >
+                  Add to subs · ₹0
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  className="inline-flex items-center justify-center px-3 h-7 sm:h-8 rounded-full bg-slate-100 text-slate-400 font-semibold text-[11px] whitespace-nowrap cursor-not-allowed"
+                >
+                  Subs: none left
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => handleAddToCart(false)}
+                className="inline-flex items-center justify-center px-3 h-7 sm:h-8 rounded-full border border-[#081B33]/25 bg-white hover:bg-[#081B33] hover:text-white text-[#081B33] font-semibold text-[11px] whitespace-nowrap transition-colors active:scale-[0.97]"
+              >
+                Add · ₹{currentPrice}
+              </button>
+            </div>
           ) : (
             <button
               type="button"
-              onClick={handleAddToCart}
-              className="inline-flex items-center gap-1.5 px-3.5 h-8 sm:h-9 rounded-full bg-[#081B33] hover:bg-[#0A6FD8] text-white font-semibold text-xs transition-colors active:scale-[0.97]"
+              onClick={() => handleAddToCart(isUnlimited)}
+              className="inline-flex items-center gap-1.5 px-3.5 h-8 sm:h-9 rounded-full bg-[#081B33] hover:bg-[#0A6FD8] text-white font-semibold text-xs transition-colors active:scale-[0.97] shrink-0"
             >
               <FaPlus size={9} />
               <span>Add</span>

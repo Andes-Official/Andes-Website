@@ -24,12 +24,14 @@ import RiderTipCard from './RiderTipCard';
 const PaymentSummaryStep = ({
   totalPrice,
   cartMode,
+  cartBillingMode = '',
   riderTip = 0,
   setRiderTip,
   riderTipPresets = [10, 20, 30],
   riderTipMax = 200,
   convenienceFee,
   deliveryFee,
+  planPickupsExhausted = false,
   // Slot state
   dateOptions,
   selectedDateIso,
@@ -61,6 +63,7 @@ const PaymentSummaryStep = ({
   activeSubscription = null,
   subscriptionCoveredEstimate = 0,
   planCover = null,
+  planPercent = null,
   passUpsell = null,
   // Payment method
   paymentMethod = 'cod',
@@ -75,6 +78,7 @@ const PaymentSummaryStep = ({
   serviceability = { ok: true, highDemandHit: false },
   cashbackConfig = null,
   estimatedCashback = 0,
+  cashbackBase = 0,
   // Totals & submit
   finalTotal,
   onPlaceOrder,
@@ -302,19 +306,51 @@ const PaymentSummaryStep = ({
 
       {/* 4. ACTIVE SUBSCRIPTION COVER BANNER */}
       {activeSubscription?.active && (
-        <section className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center justify-between gap-4">
+        <section
+          className={`rounded-2xl p-4 flex items-center justify-between gap-4 border ${
+            planCover?.usesPlan
+              ? 'bg-emerald-50 border-emerald-200'
+              : 'bg-slate-50 border-slate-200'
+          }`}
+        >
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+            <div
+              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                planCover?.usesPlan
+                  ? 'bg-emerald-100 text-emerald-700'
+                  : 'bg-slate-200 text-slate-600'
+              }`}
+            >
               <FaCrown size={15} />
             </div>
             <div>
-              <p className="text-sm font-bold text-emerald-950">
-                Active Andes subscription applied
+              <p
+                className={`text-sm font-bold ${
+                  planCover?.usesPlan ? 'text-emerald-950' : 'text-slate-900'
+                }`}
+              >
+                {planCover?.usesPlan
+                  ? `${activeSubscription.label || 'Active Pass'} applied`
+                  : `Paid order · ${activeSubscription.label || 'Active Pass'} active`}
               </p>
-              <p className="text-xs text-emerald-800">
-                {activeSubscription.remainingKg > 0
-                  ? `${activeSubscription.remainingKg.toFixed(1)} kg remaining on your plan`
-                  : 'Plan benefits auto-applied on eligible regular items'}
+              <p
+                className={`text-xs ${
+                  planCover?.usesPlan ? 'text-emerald-800' : 'text-slate-600'
+                }`}
+              >
+                {planCover?.usesPlan
+                  ? activeSubscription.remainingKg > 0
+                    ? `${activeSubscription.remainingKg.toFixed(1)} kg remaining on your plan`
+                    : 'Eligible items are covered ₹0 under your active pass'
+                  : `${
+                      planPercent?.discount > 0
+                        ? `${planPercent.percent}% plan discount + `
+                        : ''
+                    }${
+                      cashbackConfig?.enabled
+                        ? `${cashbackConfig.percent || 2}% wallet cashback on ₹${cashbackConfig.minOrder || 149}+`
+                        : 'Billed at regular rates'
+                    }`}
               </p>
             </div>
           </div>
@@ -372,6 +408,19 @@ const PaymentSummaryStep = ({
       />
 
       {/* Coupon Card */}
+      {planCover?.usesPlan || activeSubscription?.unlimited ? (
+        <section className="rounded-2xl bg-emerald-50/70 border border-emerald-200/80 px-4 py-3.5 text-xs font-medium text-emerald-900 flex items-center gap-2.5">
+          <FaTags size={12} className="text-emerald-700 shrink-0" />
+          <span>Your plan covers this order, so coupons can&apos;t be used on it.</span>
+        </section>
+      ) : planPercent?.discount > 0 ? (
+        <section className="rounded-2xl bg-emerald-50/70 border border-emerald-200/80 px-4 py-3.5 text-xs font-medium text-emerald-900 flex items-center gap-2.5">
+          <FaTags size={12} className="text-emerald-700 shrink-0" />
+          <span>
+            Your {activeSubscription?.label || 'pass'} gives {planPercent.percent}% off regular items, so coupons can&apos;t be combined on this order.
+          </span>
+        </section>
+      ) : (
       <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-5 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -470,6 +519,7 @@ const PaymentSummaryStep = ({
           </div>
         )}
       </section>
+      )}
 
       {/* 5.5 IRONING STAINED/TORN NOTICE & SPECIAL INSTRUCTIONS (Mobile 2.5.9 Parity) */}
       <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-5 space-y-3.5">
@@ -631,7 +681,11 @@ const PaymentSummaryStep = ({
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#475569]">Pickup & delivery</span>
+                <span className="text-[#475569]">
+                  {planPickupsExhausted && deliveryFee > 0
+                    ? 'Pickup & delivery (free pickups used)'
+                    : 'Pickup & delivery'}
+                </span>
                 <span
                   className={`font-semibold ${
                     deliveryFee === 0 ? 'text-emerald-600' : 'text-[#0F172A]'
@@ -710,6 +764,12 @@ const PaymentSummaryStep = ({
                   </div>
                 )
               )}
+              {planPercent?.discount > 0 && (
+                <div className="flex justify-between text-emerald-700 font-semibold">
+                  <span>{planPercent.label || `Plan discount (${planPercent.percent}% off)`}</span>
+                  <span className="tabular-nums">-₹{planPercent.discount.toFixed(0)}</span>
+                </div>
+              )}
               {couponDiscount > 0 && (
                 <div className="flex justify-between text-emerald-700">
                   <span>Coupon discount</span>
@@ -736,10 +796,25 @@ const PaymentSummaryStep = ({
 
           {cashbackConfig?.enabled && estimatedCashback > 0 && (
             <div className="rounded-xl bg-[#0A6FD8] text-white px-4 py-2.5 flex items-center justify-between text-xs font-semibold">
-              <span>You&apos;ll earn ₹{estimatedCashback} wallet cashback on this order</span>
+              <span>
+                You&apos;ll earn ₹{estimatedCashback} wallet cashback
+                {cashbackConfig.fromPlan ? ` (${cashbackConfig.planLabel})` : ' on this order'}
+              </span>
               <span className="text-blue-100">{cashbackConfig.percent}% back</span>
             </div>
           )}
+          {cashbackConfig?.enabled &&
+            estimatedCashback <= 0 &&
+            cashbackBase > 0 &&
+            Number(cashbackConfig.minOrder || 0) > cashbackBase && (
+              <div className="rounded-xl bg-[#EDF5FD] border border-[#BFDDFC] text-[#081B33] px-4 py-2.5 flex items-center justify-between text-xs font-semibold">
+                <span>
+                  Add ₹{Math.ceil(Number(cashbackConfig.minOrder) - cashbackBase)} more to get{' '}
+                  {cashbackConfig.percent}% wallet cashback
+                </span>
+                <span className="text-[#0A6FD8]">{cashbackConfig.percent}% back</span>
+              </div>
+            )}
         </div>
 
         <div className="px-5 py-3 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-center gap-2 text-xs text-[#475569]">

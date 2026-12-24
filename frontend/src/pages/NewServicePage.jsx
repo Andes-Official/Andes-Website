@@ -6,7 +6,12 @@ import { useServiceCatalog, toCartItem } from '../utils/serviceCatalog';
 import CartSidebar from '../components/CartSidebar';
 import ServiceDetailsModal from '../components/ServiceDetailsModal';
 import EmployeeBenefitCard from '../components/EmployeeBenefitCard';
-import { fetchAppConfig, DEFAULT_APP_CONFIG } from '../services/appConfigService';
+import ConfirmModal from '../components/common/ConfirmModal';
+import {
+  fetchAppConfig,
+  DEFAULT_APP_CONFIG,
+  getEffectiveCashbackConfig,
+} from '../services/appConfigService';
 import { toast } from 'react-toastify';
 import {
   FaSearch,
@@ -29,6 +34,7 @@ import {
   fetchLiveSubscriptionStatus,
   getActiveSubscriptionSummary,
   computePlanCoverEstimate,
+  computePaidOrderPlanDiscount,
   findBestPassUpsell,
   PIECE_KEYS,
   PIECE_LABELS,
@@ -156,7 +162,7 @@ const classifySubGroup = (service) => {
 const NewServicePage = () => {
   const [searchParams] = useSearchParams();
   const { currentUser } = useAuth();
-  const { cart, cartMode, totalItems, totalPrice, addToCart } = useOrder();
+  const { cart, cartMode, cartBillingMode, isPlanCart, totalItems, totalPrice, addToCart } = useOrder();
   const { holidayEnabled, features } = useHoliday();
   const showWinterWearFilter = holidayEnabled && features?.winterWearFilter !== false;
   const { services, mainCategories, loading, error } = useServiceCatalog();
@@ -172,6 +178,7 @@ const NewServicePage = () => {
   const [desktopExpanded, setDesktopExpanded] = useState(false);
   const [appConfig, setAppConfig] = useState(DEFAULT_APP_CONFIG);
   const [infoService, setInfoService] = useState(null);
+  const [cartConflict, setCartConflict] = useState(null);
   const catalogScrollRef = useRef(null);
 
   useEffect(() => {
@@ -288,8 +295,12 @@ const NewServicePage = () => {
     [currentUser, liveSubStatus]
   );
   const planCover = useMemo(
-    () => computePlanCoverEstimate(activeSubscription, cart, activeMode),
-    [activeSubscription, cart, activeMode]
+    () => computePlanCoverEstimate(activeSubscription, cart, activeMode, cartBillingMode),
+    [activeSubscription, cart, activeMode, cartBillingMode]
+  );
+  const planPercent = useMemo(
+    () => computePaidOrderPlanDiscount(activeSubscription, cart, activeMode, cartBillingMode),
+    [activeSubscription, cart, activeMode, cartBillingMode]
   );
   const passUpsell = useMemo(
     () => findBestPassUpsell(cart, regularPlans, activeSubscription, activeMode),
@@ -383,9 +394,17 @@ const NewServicePage = () => {
       ? groupedDisplayItems.slice(0, MOBILE_INITIAL_LIMIT)
       : groupedDisplayItems;
 
+  const effectiveCashback = useMemo(
+    () => getEffectiveCashbackConfig(appConfig.cashback, activeSubscription),
+    [appConfig.cashback, activeSubscription]
+  );
   const effectiveCashbackMinOrder = Math.max(
-    Number(appConfig.cashback?.minOrder || 0),
+    Number(effectiveCashback.minOrder || 0),
     Number(appConfig.minimumOrderValue || 149)
+  );
+  const mobileBagSubtotal = Math.max(
+    0,
+    totalPrice - Number(planCover?.estimatedCoverAmount || 0) - Number(planPercent?.discount || 0)
   );
 
   return (
@@ -610,6 +629,7 @@ const NewServicePage = () => {
                             serviceMode={activeMode}
                             onShowInfo={setInfoService}
                             activeSubscription={activeSubscription}
+                            onCartConflict={setCartConflict}
                           />
                         ) : (
                           <NewServiceCard
@@ -618,6 +638,7 @@ const NewServicePage = () => {
                             serviceMode={activeMode}
                             onShowInfo={setInfoService}
                             activeSubscription={activeSubscription}
+                            onCartConflict={setCartConflict}
                           />
                         )
                       )}
@@ -641,6 +662,7 @@ const NewServicePage = () => {
                           serviceMode={activeMode}
                           onShowInfo={setInfoService}
                           activeSubscription={activeSubscription}
+                          onCartConflict={setCartConflict}
                         />
                       ) : (
                         <NewServiceCard
@@ -649,6 +671,7 @@ const NewServicePage = () => {
                           serviceMode={activeMode}
                           onShowInfo={setInfoService}
                           activeSubscription={activeSubscription}
+                          onCartConflict={setCartConflict}
                         />
                       )
                     )}
@@ -772,18 +795,20 @@ const NewServicePage = () => {
                 </Link>
               )
             )}
-            {appConfig.cashback?.enabled && !activeSubscription.unlimited && (
+            {effectiveCashback.enabled && !activeSubscription.unlimited && (
               <div className="rounded-2xl bg-[#0A6FD8] text-white px-4 py-3.5 shadow-sm flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-display text-sm font-bold leading-snug">
-                    Earn {appConfig.cashback.percent}% wallet cashback
+                    Earn {effectiveCashback.percent}% wallet cashback
                   </p>
                   <p className="text-[11px] text-blue-100 mt-0.5">
-                    Up to ₹{appConfig.cashback.cap} back on orders ₹{effectiveCashbackMinOrder}+
+                    {effectiveCashback.cap > 0
+                      ? `Up to ₹${effectiveCashback.cap} back on paid orders ₹${effectiveCashbackMinOrder}+`
+                      : `On paid orders ₹${effectiveCashbackMinOrder}+`}
                   </p>
                 </div>
                 <span className="px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold shrink-0">
-                  LIVE
+                  {effectiveCashback.fromPlan ? 'PASS' : 'LIVE'}
                 </span>
               </div>
             )}
@@ -791,6 +816,7 @@ const NewServicePage = () => {
               freeDeliveryThreshold={appConfig.freeDeliveryThreshold}
               activeSubscription={activeSubscription}
               planCover={planCover}
+              planPercent={planPercent}
               passUpsell={passUpsell}
             />
           </div>
@@ -801,15 +827,72 @@ const NewServicePage = () => {
         service={infoService}
         serviceMode={activeMode}
         configServiceDetails={appConfig.serviceDetails}
+        activeSubscription={activeSubscription}
+        cart={cart}
+        cartBillingMode={cartBillingMode}
         onClose={() => setInfoService(null)}
-        onAdd={(svc) => {
-          const res = addToCart(toCartItem(svc), 1, activeMode);
+        onAdd={(svc, opts = {}) => {
+          const asPlan = typeof opts.asPlan === 'boolean' ? opts.asPlan : Boolean(activeSubscription?.unlimited);
+          const itemPayload = toCartItem(svc);
+          const res = addToCart(itemPayload, 1, activeMode, {
+            asPlan,
+            unlimited: Boolean(activeSubscription?.unlimited),
+          });
           if (res?.conflict) {
-            toast.info('Clear your cart first to switch between Regular and Instant.');
+            setCartConflict({
+              ...res,
+              item: itemPayload,
+              quantity: 1,
+              serviceMode: activeMode,
+              asPlan,
+            });
           } else {
-            toast.success(`${svc.displayName} added to cart`, { autoClose: 1200 });
+            toast.success(
+              asPlan && !activeSubscription?.unlimited
+                ? `${svc.displayName} added from your pass (₹0)`
+                : `${svc.displayName} added to cart`,
+              { autoClose: 1200 }
+            );
           }
         }}
+      />
+
+      <ConfirmModal
+        open={Boolean(cartConflict)}
+        title={
+          cartConflict?.conflictType === 'billing_mode'
+            ? 'Replace cart items?'
+            : 'Switch service mode?'
+        }
+        description={
+          cartConflict?.conflictType === 'billing_mode'
+            ? cartConflict.currentBillingMode === 'plan'
+              ? 'Your cart has items from your subscription. Subscription items and paid items are ordered separately. Clear the cart and add this paid item?'
+              : 'Your cart has paid items. Subscription items and paid items are ordered separately. Clear the cart and add this item from your subscription?'
+            : `Your cart currently has ${
+                cartConflict?.currentMode === 'instant' ? 'Andes Instant' : 'Regular Service'
+              } items. Clear the cart and add this item instead?`
+        }
+        confirmLabel={
+          cartConflict?.conflictType === 'billing_mode' ? 'Clear cart & add' : 'Clear cart & switch'
+        }
+        variant="primary"
+        onConfirm={() => {
+          if (!cartConflict) return;
+          addToCart(cartConflict.item, cartConflict.quantity, cartConflict.serviceMode, {
+            asPlan: cartConflict.asPlan,
+            forceReplace: true,
+            unlimited: Boolean(activeSubscription?.unlimited),
+          });
+          toast.success(
+            cartConflict.asPlan && !activeSubscription?.unlimited
+              ? `${cartConflict.item.displayName} added from your pass (₹0)`
+              : `${cartConflict.item.displayName} added to cart`,
+            { autoClose: 1200 }
+          );
+          setCartConflict(null);
+        }}
+        onCancel={() => setCartConflict(null)}
       />
 
       {/* Mobile Floating Cart Bar (sits cleanly above BottomNav) */}
@@ -820,11 +903,18 @@ const NewServicePage = () => {
             className="flex items-center justify-between bg-[#081B33] text-white px-4 py-3 rounded-2xl shadow-[0_12px_32px_rgba(8,27,51,0.3)] active:scale-[0.99] transition-transform"
           >
             <div>
-              <p className="text-[11px] text-slate-300 font-medium">
-                {totalItems} {totalItems === 1 ? 'item' : 'items'} · {isInstant ? '4h Instant' : 'Standard'}
+              <p className="text-[11px] text-slate-300 font-medium inline-flex items-center gap-1.5 flex-wrap">
+                <span>
+                  {totalItems} {totalItems === 1 ? 'item' : 'items'} · {isInstant ? '4h Instant' : 'Standard'}
+                </span>
+                {isPlanCart && !activeSubscription?.unlimited && (
+                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
+                    Pass order
+                  </span>
+                )}
               </p>
               <p className="font-display text-base font-extrabold leading-tight tabular-nums">
-                ₹{totalPrice.toFixed(0)}
+                ₹{mobileBagSubtotal.toFixed(0)}
               </p>
             </div>
             <span className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#0A6FD8] px-3.5 py-2 rounded-full">

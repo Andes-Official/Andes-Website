@@ -50,7 +50,7 @@ export const DEFAULT_APP_CONFIG = {
   highDemandAreas: null,
   cashback: {
     enabled: true,
-    percent: 5,
+    percent: 2,
     minOrder: 149,
     cap: 100,
   },
@@ -179,8 +179,8 @@ function parseCashback(raw) {
   if (!raw || typeof raw !== 'object') return DEFAULT_APP_CONFIG.cashback;
   return {
     enabled: raw.enabled !== false,
-    percent: Math.min(100, Math.max(0, numOr(raw.percent, 5))),
-    minOrder: Math.max(0, numOr(raw.minOrder, 0)),
+    percent: Math.min(100, Math.max(0, numOr(raw.percent, 2))),
+    minOrder: Math.max(0, numOr(raw.minOrder, 149)),
     cap: Math.max(0, numOr(raw.cap, 100)),
   };
 }
@@ -318,14 +318,65 @@ export async function fetchAppConfig(force = false) {
   }
 }
 
-export function computeCashback(payable, cashbackConfig = DEFAULT_APP_CONFIG.cashback) {
-  if (!cashbackConfig?.enabled) return 0;
+/**
+ * Resolves effective wallet cashback config: active pass tier (5% Starter/Plus,
+ * 20% Premium on ₹149+) overrides global cashback (mirrors Round 8 R7 / plan_perks.ts).
+ * Employee Benefit (unlimited) hides cashback.
+ */
+export function getEffectiveCashbackConfig(
+  cashbackConfig = DEFAULT_APP_CONFIG.cashback,
+  activeSubscription = null
+) {
+  if (activeSubscription?.unlimited || activeSubscription?.employeeBenefit) {
+    return {
+      enabled: false,
+      percent: 0,
+      minOrder: 0,
+      cap: 0,
+      fromPlan: false,
+      planLabel: '',
+    };
+  }
+  const base = cashbackConfig || DEFAULT_APP_CONFIG.cashback;
+  if (activeSubscription?.active && Number(activeSubscription.walletCashbackPercent || 0) > 0) {
+    return {
+      enabled: base.enabled !== false,
+      percent: Math.min(100, Math.max(0, Number(activeSubscription.walletCashbackPercent))),
+      minOrder:
+        Number(activeSubscription.walletCashbackMinOrder || 0) > 0
+          ? Number(activeSubscription.walletCashbackMinOrder)
+          : Math.max(0, Number(base.minOrder ?? 149)),
+      cap:
+        Number(activeSubscription.walletCashbackCap || 0) > 0
+          ? Number(activeSubscription.walletCashbackCap)
+          : Math.max(0, Number(base.cap ?? 100)),
+      fromPlan: true,
+      planLabel: activeSubscription.label || 'Active Pass',
+    };
+  }
+  return {
+    enabled: base.enabled !== false,
+    percent: Math.min(100, Math.max(0, Number(base.percent ?? 2))),
+    minOrder: Math.max(0, Number(base.minOrder ?? 149)),
+    cap: Math.max(0, Number(base.cap ?? 100)),
+    fromPlan: false,
+    planLabel: '',
+  };
+}
+
+export function computeCashback(
+  payable,
+  cashbackConfig = DEFAULT_APP_CONFIG.cashback,
+  activeSubscription = null
+) {
+  const eff = getEffectiveCashbackConfig(cashbackConfig, activeSubscription);
+  if (!eff.enabled) return 0;
   const amount = Number(payable || 0);
-  if (!Number.isFinite(amount) || amount <= 0 || amount < Number(cashbackConfig.minOrder || 0)) {
+  if (!Number.isFinite(amount) || amount <= 0 || amount < eff.minOrder) {
     return 0;
   }
-  const raw = Math.floor((amount * Number(cashbackConfig.percent || 0)) / 100);
-  return Math.min(raw, Number(cashbackConfig.cap || 100));
+  const raw = Math.floor((amount * eff.percent) / 100);
+  return eff.cap > 0 ? Math.min(raw, eff.cap) : raw;
 }
 
 function haversineKm(lat1, lng1, lat2, lng2) {

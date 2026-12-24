@@ -1,11 +1,19 @@
 import React from 'react';
 import { FaTimes, FaCheckCircle, FaInfoCircle, FaPlus, FaBolt } from 'react-icons/fa';
 import { resolveServiceDetails } from '../utils/serviceDetails';
+import {
+  canAddToPlan,
+  planAllowanceFor,
+  planPiecesLeftLive,
+} from '../services/subscriptionService';
 
 const ServiceDetailsModal = ({
   service,
   serviceMode = 'regular',
   configServiceDetails = {},
+  activeSubscription = null,
+  cart = [],
+  cartBillingMode = '',
   onClose,
   onAdd,
 }) => {
@@ -13,6 +21,17 @@ const ServiceDetailsModal = ({
 
   const details = resolveServiceDetails(service, configServiceDetails);
   const isInstant = serviceMode === 'instant';
+  const isUnlimited = Boolean(activeSubscription?.active && activeSubscription?.unlimited);
+  const canUseSubBtn = Boolean(
+    activeSubscription?.active &&
+      !isUnlimited &&
+      canAddToPlan(service, serviceMode, activeSubscription)
+  );
+  const allowance = canUseSubBtn ? planAllowanceFor(service, serviceMode, activeSubscription) : null;
+  const liveLeft = allowance
+    ? planPiecesLeftLive(allowance, activeSubscription, cart, cartBillingMode)
+    : 0;
+  const hasPlanLeft = allowance ? liveLeft > 0 : false;
 
   return (
     <div
@@ -95,26 +114,61 @@ const ServiceDetailsModal = ({
         </div>
 
         {/* Fixed Footer */}
-        <div className="px-5 py-4 sm:px-6 border-t border-slate-100 bg-white flex items-center justify-between gap-3">
+        <div className="px-5 py-4 sm:px-6 border-t border-slate-100 bg-white flex flex-wrap items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={onClose}
-            className="h-11 px-5 rounded-full border border-slate-200 text-[#081B33] text-sm font-semibold hover:bg-slate-50 transition-colors"
+            className="h-11 px-4 rounded-full border border-slate-200 text-[#081B33] text-sm font-semibold hover:bg-slate-50 transition-colors"
           >
             Close
           </button>
-          {onAdd && (
-            <button
-              type="button"
-              onClick={() => {
-                onAdd(service);
-                onClose();
-              }}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-[#0A6FD8] hover:bg-[#0859B0] text-white text-sm font-semibold transition-colors shadow-sm"
-            >
-              <FaPlus size={10} />
-              <span>Add to cart · ₹{service.price}</span>
-            </button>
+          {onAdd && canUseSubBtn ? (
+            <div className="flex flex-1 sm:flex-initial items-center justify-end gap-2">
+              {hasPlanLeft ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onAdd(service, { asPlan: true });
+                    onClose();
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 h-11 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition-colors shadow-sm whitespace-nowrap"
+                >
+                  <span>Add to subs · ₹0</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  className="inline-flex items-center justify-center h-11 px-4 rounded-full bg-slate-100 text-slate-400 text-xs sm:text-sm font-semibold cursor-not-allowed whitespace-nowrap"
+                >
+                  Subs: none left
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  onAdd(service, { asPlan: false });
+                  onClose();
+                }}
+                className="inline-flex items-center justify-center gap-1.5 h-11 px-4 rounded-full border border-[#081B33]/25 bg-white hover:bg-[#081B33] hover:text-white text-[#081B33] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap"
+              >
+                <span>Add to cart · ₹{service.price}</span>
+              </button>
+            </div>
+          ) : (
+            onAdd && (
+              <button
+                type="button"
+                onClick={() => {
+                  onAdd(service, { asPlan: isUnlimited });
+                  onClose();
+                }}
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-[#0A6FD8] hover:bg-[#0859B0] text-white text-sm font-semibold transition-colors shadow-sm"
+              >
+                <FaPlus size={10} />
+                <span>Add to cart · ₹{service.price}</span>
+              </button>
+            )
           )}
         </div>
       </div>
