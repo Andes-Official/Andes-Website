@@ -35,6 +35,7 @@ import { payWithZoho, refundZohoPayment } from '../services/zohoPaymentService';
 import {
   getActiveSubscriptionSummary,
   computePlanCoverEstimate,
+  computePaidOrderPlanDiscount,
   fetchLiveSubscriptionStatus,
   fetchSubscriptionPlans,
   findBestPassUpsell,
@@ -48,6 +49,8 @@ const OrderPlacement = () => {
   const {
     cart,
     cartMode,
+    cartBillingMode,
+    isPlanCart,
     addToCart,
     removeFromCart,
     updateQuantity,
@@ -201,8 +204,12 @@ const OrderPlacement = () => {
     [currentUser, liveSubStatus]
   );
   const planCover = useMemo(
-    () => computePlanCoverEstimate(activeSubscription, cart, cartMode),
-    [activeSubscription, cart, cartMode]
+    () => computePlanCoverEstimate(activeSubscription, cart, cartMode, cartBillingMode),
+    [activeSubscription, cart, cartMode, cartBillingMode]
+  );
+  const planPercent = useMemo(
+    () => computePaidOrderPlanDiscount(activeSubscription, cart, cartMode, cartBillingMode),
+    [activeSubscription, cart, cartMode, cartBillingMode]
   );
   const passUpsell = useMemo(
     () => findBestPassUpsell(cart, regularPlans, activeSubscription, cartMode),
@@ -225,29 +232,29 @@ const OrderPlacement = () => {
     !isUnlimitedBenefit &&
     planCover.usesPlan &&
     !isInstant &&
-    typeof activeSubscription.pickupsLeft === 'number' &&
-    activeSubscription.pickupsLeft <= 0;
+    activeSubscription.pickupsLeft === 0 &&
+    Number(activeSubscription.extraPickupFee || 0) > 0;
   const deliveryFee = isUnlimitedBenefit
     ? 0
     : planPickupsExhausted
-    ? Number(activeSubscription.extraPickupFee ?? 30)
+    ? Number(activeSubscription.extraPickupFee)
     : planCover.usesPlan || appliedCoupon?.freeDelivery || totalPrice >= freeDeliveryThreshold
     ? 0
     : feeConfig.deliveryFee;
 
   const itemTotalAfterPlan = isUnlimitedBenefit
     ? 0
-    : Math.max(0, totalPrice - planCover.estimatedCoverAmount);
-  // Round 9 N8: coupons cannot be combined with plan cover
-  const effectiveCouponDiscount =
-    isUnlimitedBenefit || planCover.usesPlan
-      ? 0
-      : Math.min(couponDiscount, itemTotalAfterPlan);
+    : Math.max(0, totalPrice - planCover.estimatedCoverAmount - planPercent.discount);
+  const couponsBlockedByPlan =
+    isUnlimitedBenefit || planCover.usesPlan || planPercent.discount > 0;
+  const effectiveCouponDiscount = couponsBlockedByPlan
+    ? 0
+    : Math.min(couponDiscount, itemTotalAfterPlan);
 
-  // Drop applied coupon automatically if cart is covered by plan or drops below minOrder
+  // Automatically clear any applied coupon if blocked by plan cover / plan % discount or below minOrder
   useEffect(() => {
     if (!appliedCoupon) return;
-    if (isUnlimitedBenefit || planCover.usesPlan) {
+    if (couponsBlockedByPlan) {
       setAppliedCoupon(null);
       setCouponDiscount(0);
       setCouponError('');
@@ -261,7 +268,7 @@ const OrderPlacement = () => {
         minReq > 0 ? `Coupon ${appliedCoupon.code} requires a minimum order of ₹${minReq}.` : ''
       );
     }
-  }, [totalPrice, appliedCoupon, planCover.usesPlan, isUnlimitedBenefit]);
+  }, [totalPrice, appliedCoupon, couponsBlockedByPlan]);
 
   const subtotalBeforeWallet = Math.max(
     0,
@@ -278,7 +285,8 @@ const OrderPlacement = () => {
       : 0;
 
   const finalTotal = Math.max(0, subtotalBeforeWallet - walletApplied);
-  const isBelowMOV = !isUnlimitedBenefit && !planCover.fullyCovered && totalPrice < minOrderValue;
+  const isBelowMOV =
+    !isUnlimitedBenefit && !isPlanCart && !planCover.fullyCovered && totalPrice < minOrderValue;
   const hasIroningItems = useMemo(() => cart.some((item) => isIroningOnlyItem(item)), [cart]);
   const serviceability = useMemo(
     () => checkAddressServiceability(selectedAddress, appConfig),
@@ -288,10 +296,15 @@ const OrderPlacement = () => {
     () => getEffectiveCashbackConfig(appConfig.cashback, activeSubscription),
     [appConfig.cashback, activeSubscription]
   );
+  const cashbackBase =
+    isUnlimitedBenefit || isPlanCart
+      ? 0
+      : Math.max(0, itemTotalAfterPlan - effectiveCouponDiscount);
   const estimatedCashback = useMemo(
-    () => computeCashback(finalTotal, appConfig.cashback, activeSubscription),
-    [finalTotal, appConfig.cashback, activeSubscription]
+    () => computeCashback(cashbackBase, appConfig.cashback, activeSubscription),
+    [cashbackBase, appConfig.cashback, activeSubscription]
   );
+  const subscriptionOrderFields = planCover.orderFields || planPercent.orderFields || null;
 
   const selectedDayObj = dateOptions.find((d) => d.iso === selectedDateIso) || dateOptions[0];
   const pickupTimeStr = `${selectedDayObj?.label || 'Today'} · ${selectedWindow}`;
@@ -489,7 +502,7 @@ const OrderPlacement = () => {
         proceedWithIroningAnyway: hasIroningItems ? proceedWithIroningAnyway : false,
         specialInstructions: String(specialInstructions || '').trim(),
         highDemandAreaHit: Boolean(serviceability.highDemandHit),
-        subscriptionOrderFields: planCover.orderFields,
+        subscriptionOrderFields,
       });
 
       navigate('/order-confirmation', {
@@ -594,6 +607,10 @@ const OrderPlacement = () => {
           <CartReviewStep
             cart={cart}
             cartMode={cartMode}
+            cartBillingMode={cartBillingMode}
+            activeSubscription={activeSubscription}
+            planCover={planCover}
+            planPercent={planPercent}
             updateQuantity={updateQuantity}
             removeFromCart={removeFromCart}
             clearCart={clearCart}
@@ -602,18 +619,19 @@ const OrderPlacement = () => {
             minOrderValue={minOrderValue}
             onNext={handleProceedToSummary}
             addToCart={addToCart}
-            planCover={planCover}
           />
         ) : (
           <PaymentSummaryStep
             totalPrice={totalPrice}
             cartMode={cartMode}
+            cartBillingMode={cartBillingMode}
             riderTip={riderTip}
             setRiderTip={setRiderTip}
             riderTipPresets={riderTipPresets}
             riderTipMax={riderTipMax}
             convenienceFee={convenienceFee}
             deliveryFee={deliveryFee}
+            planPickupsExhausted={planPickupsExhausted}
             dateOptions={dateOptions}
             selectedDateIso={selectedDateIso}
             setSelectedDateIso={setSelectedDateIso}
@@ -640,6 +658,7 @@ const OrderPlacement = () => {
             activeSubscription={activeSubscription}
             subscriptionCoveredEstimate={planCover.estimatedCoverAmount}
             planCover={planCover}
+            planPercent={planPercent}
             passUpsell={passUpsell}
             paymentMethod={paymentMethod}
             setPaymentMethod={setPaymentMethod}
@@ -652,6 +671,7 @@ const OrderPlacement = () => {
             serviceability={serviceability}
             cashbackConfig={effectiveCashbackConfig}
             estimatedCashback={estimatedCashback}
+            cashbackBase={cashbackBase}
             finalTotal={finalTotal}
             onPlaceOrder={handlePlaceOrder}
             loading={loading}

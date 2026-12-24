@@ -2,6 +2,12 @@ import React from 'react';
 import { useOrder } from '../context/OrderContext';
 import { Link } from 'react-router-dom';
 import { getTierTheme } from '../utils/tierTheme';
+import { toast } from 'react-toastify';
+import {
+  planAllowanceFor,
+  planRoomFor,
+  PIECE_LABELS,
+} from '../services/subscriptionService';
 import {
   FaShoppingBag,
   FaTrash,
@@ -18,13 +24,41 @@ const CartSidebar = ({
   freeDeliveryThreshold = 149,
   activeSubscription = null,
   planCover = null,
+  planPercent = null,
   passUpsell = null,
 }) => {
-  const { cart, cartMode, totalItems, totalPrice, removeFromCart, updateQuantity } = useOrder();
+  const {
+    cart,
+    cartMode,
+    cartBillingMode,
+    isPlanCart,
+    totalItems,
+    totalPrice,
+    removeFromCart,
+    updateQuantity,
+  } = useOrder();
 
   const freeDeliveryMin = Math.max(0, Number(freeDeliveryThreshold || 149));
   const passDiscount = Number(planCover?.estimatedCoverAmount || 0);
-  const netSubtotal = Math.max(0, totalPrice - passDiscount);
+  const planPercentDiscount = Number(planPercent?.discount || 0);
+  const netSubtotal = Math.max(0, totalPrice - passDiscount - planPercentDiscount);
+  const isUnlimited = Boolean(activeSubscription?.active && activeSubscription?.unlimited);
+  const showPlanBadge = isPlanCart && !isUnlimited;
+
+  const handleIncrease = (item) => {
+    if (showPlanBadge) {
+      const room = planRoomFor(item, activeSubscription, cart, cartBillingMode);
+      if (item.quantity >= room) {
+        const allowance = planAllowanceFor(item, item?.serviceMode || 'regular', activeSubscription);
+        const label = PIECE_LABELS[allowance] || 'plan';
+        toast.info(
+          `Plan limit reached: No ${label} items left on your plan. Add extra items in a separate paid order.`
+        );
+        return;
+      }
+    }
+    updateQuantity(item.id, item.quantity + 1);
+  };
   const freeDeliveryUnlocked = Boolean(planCover?.usesPlan) || totalPrice >= freeDeliveryMin;
   const remainingForFree = freeDeliveryUnlocked ? 0 : Math.max(0, freeDeliveryMin - totalPrice);
   const progressPct = freeDeliveryUnlocked
@@ -62,13 +96,20 @@ const CartSidebar = ({
             {totalItems}
           </span>
         </div>
-        {cartMode === 'instant' ? (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold">
-            <FaBolt size={9} /> 4h Instant
-          </span>
-        ) : (
-          <span className="text-[11px] font-semibold text-slate-500">48h Standard</span>
-        )}
+        <div className="flex items-center gap-1.5">
+          {showPlanBadge && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">
+              Subscription order
+            </span>
+          )}
+          {cartMode === 'instant' ? (
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold">
+              <FaBolt size={9} /> 4h Instant
+            </span>
+          ) : (
+            <span className="text-[11px] font-semibold text-slate-500">48h Standard</span>
+          )}
+        </div>
       </div>
 
       {/* Free Delivery Progress Bar */}
@@ -136,7 +177,7 @@ const CartSidebar = ({
                   <button
                     type="button"
                     aria-label="Increase"
-                    onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                    onClick={() => handleIncrease(item)}
                     className="p-1 text-slate-500 hover:text-brand"
                   >
                     <FaPlus size={9} />
@@ -214,6 +255,12 @@ const CartSidebar = ({
             </div>
           );
         })()}
+        {planPercentDiscount > 0 && (
+          <div className="flex justify-between items-center text-xs font-semibold text-emerald-700">
+            <span>{planPercent.label || `Plan discount (${planPercent.percent}% off)`}</span>
+            <span className="tabular-nums">-₹{planPercentDiscount.toFixed(0)}</span>
+          </div>
+        )}
         <div className="flex justify-between items-baseline">
           <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
             Estimated subtotal

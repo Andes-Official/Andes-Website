@@ -12,11 +12,19 @@ import {
 } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { useServiceCatalog, toCartItem } from '../../utils/serviceCatalog';
+import {
+  planAllowanceFor,
+  planRoomFor,
+  PIECE_LABELS,
+} from '../../services/subscriptionService';
 import ConfirmModal from '../common/ConfirmModal';
 
 const CartReviewStep = ({
   cart,
   cartMode,
+  cartBillingMode = '',
+  activeSubscription = null,
+  planPercent = null,
   updateQuantity,
   removeFromCart,
   clearCart,
@@ -29,6 +37,27 @@ const CartReviewStep = ({
 }) => {
   const { services } = useServiceCatalog();
   const [confirmClear, setConfirmClear] = useState(false);
+
+  const isUnlimited = Boolean(activeSubscription?.active && activeSubscription?.unlimited);
+  const isPlanCart = cartBillingMode === 'plan' && !isUnlimited;
+  const passDiscount = Number(planCover?.estimatedCoverAmount || 0);
+  const planPercentDiscount = Number(planPercent?.discount || 0);
+  const netSubtotal = Math.max(0, totalPrice - passDiscount - planPercentDiscount);
+
+  const handleIncrease = (item) => {
+    if (isPlanCart) {
+      const room = planRoomFor(item, activeSubscription, cart, cartBillingMode);
+      if (item.quantity >= room) {
+        const allowance = planAllowanceFor(item, item?.serviceMode || 'regular', activeSubscription);
+        const label = PIECE_LABELS[allowance] || 'plan';
+        toast.info(
+          `Plan limit reached: No ${label} items left on your plan. Add extra items in a separate paid order.`
+        );
+        return;
+      }
+    }
+    updateQuantity(item.id, item.quantity + 1);
+  };
 
   const quickServices = services
     .filter((s) => s.mainCategory === 'general' && !s.instantOnly)
@@ -113,11 +142,16 @@ const CartReviewStep = ({
 
       <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft overflow-hidden">
         <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 flex-wrap">
             <h2 className="font-display text-lg font-bold text-[#0F172A]">Items in cart</h2>
             <span className="text-xs font-semibold bg-slate-100 text-[#475569] px-2.5 py-0.5 rounded-full">
               {cart.length}
             </span>
+            {isPlanCart && (
+              <span className="inline-flex items-center gap-1 text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                Subscription order
+              </span>
+            )}
             {cartMode === 'instant' && (
               <span className="inline-flex items-center gap-1 text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 rounded-full">
                 <FaBolt size={10} /> 4h Instant
@@ -189,7 +223,7 @@ const CartReviewStep = ({
                 <button
                   type="button"
                   aria-label="Increase quantity"
-                  onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                  onClick={() => handleIncrease(item)}
                   className="w-8 h-full flex items-center justify-center text-brand"
                 >
                   <FaPlus size={10} />
@@ -224,13 +258,22 @@ const CartReviewStep = ({
           })}
         </div>
 
-        <div className="px-5 py-3.5 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-between">
+        <div className="px-5 py-3.5 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-between gap-3">
           <Link to="/services" className="text-xs font-semibold text-brand hover:underline">
             + Add more services
           </Link>
-          <p className="text-sm font-bold text-[#0F172A]">
-            Subtotal: ₹{totalPrice.toFixed(0)}
-          </p>
+          <div className="text-right">
+            {(passDiscount > 0 || planPercentDiscount > 0) && (
+              <p className="text-[11px] font-semibold text-emerald-700">
+                {passDiscount > 0
+                  ? `Pass cover -₹${passDiscount.toFixed(0)}`
+                  : `${planPercent.label} -₹${planPercentDiscount.toFixed(0)}`}
+              </p>
+            )}
+            <p className="text-sm font-bold text-[#0F172A]">
+              Subtotal: ₹{netSubtotal.toFixed(0)}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -240,7 +283,7 @@ const CartReviewStep = ({
           <div className="lg:hidden">
             <p className="text-xs text-[#475569]">Item subtotal</p>
             <p className="font-display text-lg font-bold text-[#0F172A]">
-              ₹{totalPrice.toFixed(0)}
+              ₹{netSubtotal.toFixed(0)}
             </p>
           </div>
           <button

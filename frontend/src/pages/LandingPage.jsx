@@ -565,23 +565,45 @@ const LandingPage = () => {
       navigate("/services?mode=instant");
       return;
     }
-    const res = addToCart(
-      {
-        id: svc.catalogItem.id,
-        serviceId: svc.catalogItem.serviceId || svc.catalogItem.id,
-        name: svc.catalogItem.name,
-        displayName: svc.catalogItem.displayName || svc.catalogItem.name,
-        price: Number(svc.catalogItem.price),
-        unit: svc.catalogItem.unit || svc.unit,
-        mainCategory: svc.catalogItem.mainCategory || "general",
-        isSpecialKgService: Boolean(svc.catalogItem.isSpecialKgService || svc.unit === "kg"),
-        image: svc.image,
-      },
-      1,
-      "regular"
-    );
+    const itemPayload = {
+      id: svc.catalogItem.id,
+      serviceId: svc.catalogItem.serviceId || svc.catalogItem.id,
+      name: svc.catalogItem.name,
+      displayName: svc.catalogItem.displayName || svc.catalogItem.name,
+      price: Number(svc.catalogItem.price),
+      unit: svc.catalogItem.unit || svc.unit,
+      mainCategory: svc.catalogItem.mainCategory || "general",
+      isSpecialKgService: Boolean(svc.catalogItem.isSpecialKgService || svc.unit === "kg"),
+      image: svc.image,
+    };
+    const res = addToCart(itemPayload, 1, "regular", { asPlan: false });
     if (res?.conflict) {
-      toast.info("Your cart is locked to Instant mode. Clear cart to add Regular services.");
+      if (res.conflictType === "billing_mode") {
+        toast.warn(
+          ({ closeToast }) => (
+            <div className="space-y-2">
+              <p className="font-semibold text-sm text-[#0B2545]">Replace cart items?</p>
+              <p className="text-xs text-slate-600">
+                Your cart has subscription items. Clear the cart to add paid items?
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  addToCart(itemPayload, 1, "regular", { asPlan: false, forceReplace: true });
+                  closeToast();
+                  toast.success(`Added ${svc.title} to your cart`);
+                }}
+                className="w-full bg-brand text-white text-xs font-semibold py-2 rounded-lg"
+              >
+                Clear cart &amp; add
+              </button>
+            </div>
+          ),
+          { autoClose: 6000, closeOnClick: false }
+        );
+      } else {
+        toast.info("Your cart is locked to Instant mode. Clear cart to add Regular services.");
+      }
     } else {
       toast.success(`Added ${svc.title} to your cart`);
     }

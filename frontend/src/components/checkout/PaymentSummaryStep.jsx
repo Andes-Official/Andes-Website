@@ -25,12 +25,14 @@ import RiderTipCard from './RiderTipCard';
 const PaymentSummaryStep = ({
   totalPrice,
   cartMode,
+  cartBillingMode = '',
   riderTip = 0,
   setRiderTip,
   riderTipPresets = [10, 20, 30],
   riderTipMax = 200,
   convenienceFee,
   deliveryFee,
+  planPickupsExhausted = false,
   // Slot state
   dateOptions,
   selectedDateIso,
@@ -62,6 +64,7 @@ const PaymentSummaryStep = ({
   activeSubscription = null,
   subscriptionCoveredEstimate = 0,
   planCover = null,
+  planPercent = null,
   passUpsell = null,
   // Payment method
   paymentMethod = 'cod',
@@ -75,6 +78,7 @@ const PaymentSummaryStep = ({
   serviceability = { ok: true, highDemandHit: false },
   cashbackConfig = null,
   estimatedCashback = 0,
+  cashbackBase = 0,
   // Totals & submit
   finalTotal,
   onPlaceOrder,
@@ -330,7 +334,7 @@ const PaymentSummaryStep = ({
               >
                 {planCover?.usesPlan
                   ? `${activeSubscription.label || 'Active Pass'} applied`
-                  : "Your plan doesn't cover items in this cart"}
+                  : `Paid order · ${activeSubscription.label || 'Active Pass'} active`}
               </p>
               <p
                 className={`text-xs ${
@@ -341,7 +345,15 @@ const PaymentSummaryStep = ({
                   ? activeSubscription.remainingKg > 0
                     ? `${activeSubscription.remainingKg.toFixed(1)} kg remaining on your plan`
                     : 'Eligible items are covered ₹0 under your active pass'
-                  : 'These items will be billed at regular rates (wallet cashback still applies on ₹149+)'}
+                  : `${
+                      planPercent?.discount > 0
+                        ? `${planPercent.percent}% plan discount + `
+                        : ''
+                    }${
+                      cashbackConfig?.enabled
+                        ? `${cashbackConfig.percent || 2}% wallet cashback on ₹${cashbackConfig.minOrder || 149}+`
+                        : 'Billed at regular rates'
+                    }`}
               </p>
             </div>
           </div>
@@ -398,8 +410,20 @@ const PaymentSummaryStep = ({
         onChange={setRiderTip}
       />
 
-      {/* Coupon Card (hidden on plan-covered carts — Round 9 N8) */}
-      {!planCover?.usesPlan && (
+      {/* Coupon Card */}
+      {planCover?.usesPlan || activeSubscription?.unlimited ? (
+        <section className="rounded-2xl bg-emerald-50/70 border border-emerald-200/80 px-4 py-3.5 text-xs font-medium text-emerald-900 flex items-center gap-2.5">
+          <FaTags size={12} className="text-emerald-700 shrink-0" />
+          <span>Your plan covers this order, so coupons can&apos;t be used on it.</span>
+        </section>
+      ) : planPercent?.discount > 0 ? (
+        <section className="rounded-2xl bg-emerald-50/70 border border-emerald-200/80 px-4 py-3.5 text-xs font-medium text-emerald-900 flex items-center gap-2.5">
+          <FaTags size={12} className="text-emerald-700 shrink-0" />
+          <span>
+            Your {activeSubscription?.label || 'pass'} gives {planPercent.percent}% off regular items, so coupons can&apos;t be combined on this order.
+          </span>
+        </section>
+      ) : (
       <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-5 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -665,7 +689,11 @@ const PaymentSummaryStep = ({
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#475569]">Pickup & delivery</span>
+                <span className="text-[#475569]">
+                  {planPickupsExhausted && deliveryFee > 0
+                    ? 'Pickup & delivery (free pickups used)'
+                    : 'Pickup & delivery'}
+                </span>
                 <span
                   className={`font-semibold ${
                     deliveryFee === 0 ? 'text-emerald-600' : 'text-[#0F172A]'
@@ -731,6 +759,12 @@ const PaymentSummaryStep = ({
                   </div>
                 );
               })()}
+              {planPercent?.discount > 0 && (
+                <div className="flex justify-between text-emerald-700 font-semibold">
+                  <span>{planPercent.label || `Plan discount (${planPercent.percent}% off)`}</span>
+                  <span className="tabular-nums">-₹{planPercent.discount.toFixed(0)}</span>
+                </div>
+              )}
               {couponDiscount > 0 && (
                 <div className="flex justify-between text-emerald-700">
                   <span>Coupon discount</span>
@@ -766,11 +800,11 @@ const PaymentSummaryStep = ({
           )}
           {cashbackConfig?.enabled &&
             estimatedCashback <= 0 &&
-            finalTotal > 0 &&
-            Number(cashbackConfig.minOrder || 0) > finalTotal && (
+            cashbackBase > 0 &&
+            Number(cashbackConfig.minOrder || 0) > cashbackBase && (
               <div className="rounded-xl bg-[#EDF5FD] border border-[#BFDDFC] text-[#081B33] px-4 py-2.5 flex items-center justify-between text-xs font-semibold">
                 <span>
-                  Add ₹{Math.ceil(Number(cashbackConfig.minOrder) - finalTotal)} more to get{' '}
+                  Add ₹{Math.ceil(Number(cashbackConfig.minOrder) - cashbackBase)} more to get{' '}
                   {cashbackConfig.percent}% wallet cashback
                 </span>
                 <span className="text-[#0A6FD8]">{cashbackConfig.percent}% back</span>

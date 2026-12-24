@@ -7,6 +7,7 @@ const OrderContext = createContext();
 
 const CART_STORAGE_KEY = 'andes_web_cart_v2';
 const CART_MODE_STORAGE_KEY = 'andes_web_cart_mode_v2';
+const CART_BILLING_MODE_STORAGE_KEY = 'andes_web_cart_billing_mode_v2';
 
 export const useOrder = () => useContext(OrderContext);
 
@@ -30,12 +31,25 @@ const readStoredMode = () => {
   }
 };
 
+const readStoredBillingMode = (initialCart) => {
+  if (!Array.isArray(initialCart) || initialCart.length === 0) return '';
+  try {
+    const mode = localStorage.getItem(CART_BILLING_MODE_STORAGE_KEY);
+    return mode === 'plan' ? 'plan' : 'paid';
+  } catch {
+    return 'paid';
+  }
+};
+
 export const OrderProvider = ({ children }) => {
   const { currentUser } = useAuth();
   const [cart, setCart] = useState(readStoredCart);
   const [preferences, setPreferences] = useState({});
   const [schedule, setSchedule] = useState({ pickup: null, delivery: null });
   const [cartMode, setCartMode] = useState(readStoredMode);
+  const [cartBillingMode, setCartBillingMode] = useState(() =>
+    readStoredBillingMode(readStoredCart())
+  );
 
   useEffect(() => {
     try {
@@ -46,8 +60,16 @@ export const OrderProvider = ({ children }) => {
   }, [cart]);
 
   useEffect(() => {
-    if (cart.length === 0 && cartMode !== null) {
-      setCartMode(null);
+    if (cart.length === 0) {
+      if (cartMode !== null) setCartMode(null);
+      if (cartBillingMode !== '') setCartBillingMode('');
+      try {
+        localStorage.removeItem(CART_MODE_STORAGE_KEY);
+        localStorage.removeItem(CART_BILLING_MODE_STORAGE_KEY);
+      } catch {
+        // ignore storage errors
+      }
+      return;
     }
     try {
       if (cartMode) {
@@ -55,28 +77,69 @@ export const OrderProvider = ({ children }) => {
       } else {
         localStorage.removeItem(CART_MODE_STORAGE_KEY);
       }
+      if (cartBillingMode) {
+        localStorage.setItem(CART_BILLING_MODE_STORAGE_KEY, cartBillingMode);
+      }
     } catch {
       // ignore storage errors
     }
-  }, [cart.length, cartMode]);
+  }, [cart.length, cartMode, cartBillingMode]);
 
   const addToCart = useCallback(
-    (item, quantity = 1, serviceMode = 'regular') => {
-      if (cart.length > 0 && cartMode && cartMode !== serviceMode) {
-        return { conflict: true, currentMode: cartMode };
-      }
-      if (cart.length === 0 || !cartMode) {
-        setCartMode(serviceMode);
-      }
-      setCart((prev) => {
-        const existing = prev.find((i) => i.id === item.id);
-        if (existing) {
-          return prev.map((i) =>
-            i.id === item.id ? { ...i, quantity: i.quantity + quantity } : i
-          );
+    (item, quantity = 1, serviceMode = 'regular', options = {}) => {
+      const { asPlan, forceReplace = false, unlimited = false } = options || {};
+      const plan =
+        typeof asPlan === 'boolean'
+          ? asPlan
+          : cartBillingMode === 'plan' && cart.some((i) => i.id === item.id);
+      const wantBillingMode = unlimited ? 'plan' : plan ? 'plan' : 'paid';
+
+      if (!forceReplace) {
+        if (cart.length > 0 && cartMode && cartMode !== serviceMode) {
+          return {
+            conflict: true,
+            conflictType: 'service_mode',
+            currentMode: cartMode,
+            wantMode: serviceMode,
+          };
         }
-        return [...prev, { ...item, quantity, serviceMode }];
-      });
+        if (
+          !unlimited &&
+          cart.length > 0 &&
+          cartBillingMode &&
+          cartBillingMode !== wantBillingMode
+        ) {
+          return {
+            conflict: true,
+            conflictType: 'billing_mode',
+            currentBillingMode: cartBillingMode,
+            wantBillingMode,
+          };
+        }
+      }
+
+      if (forceReplace) {
+        setCartMode(serviceMode);
+        setCartBillingMode(wantBillingMode);
+        setCart([{ ...item, quantity, serviceMode }]);
+      } else {
+        if (cart.length === 0 || !cartMode) {
+          setCartMode(serviceMode);
+        }
+        if (cart.length === 0 || !cartBillingMode) {
+          setCartBillingMode(wantBillingMode);
+        }
+        setCart((prev) => {
+          const existing = prev.find((i) => i.id === item.id);
+          if (existing) {
+            return prev.map((i) =>
+              i.id === item.id ? { ...i, quantity: i.quantity + quantity } : i
+            );
+          }
+          return [...prev, { ...item, quantity, serviceMode }];
+        });
+      }
+
       trackEvent('Service Added to Cart', {
         service_id: item.serviceId || item.id,
         service_name: item.displayName || item.name,
@@ -84,10 +147,11 @@ export const OrderProvider = ({ children }) => {
         price: Number(item.price || 0),
         quantity: Number(quantity || 1),
         mode: serviceMode,
+        billing_mode: wantBillingMode,
       });
       return { conflict: false };
     },
-    [cart.length, cartMode]
+    [cart, cartMode, cartBillingMode]
   );
 
   const removeFromCart = useCallback((itemId) => {
@@ -108,6 +172,7 @@ export const OrderProvider = ({ children }) => {
   const clearCart = useCallback(() => {
     setCart([]);
     setCartMode(null);
+    setCartBillingMode('');
     trackEvent('Cart Cleared');
   }, []);
 
@@ -170,6 +235,7 @@ export const OrderProvider = ({ children }) => {
     if (items.length === 0) return false;
     setCart(items);
     setCartMode(mode);
+    setCartBillingMode('paid');
     trackEvent('Reorder Clicked', { item_count: items.length, mode });
     return true;
   }, []);
@@ -272,9 +338,13 @@ export const OrderProvider = ({ children }) => {
     0
   );
 
+  const isPlanCart = cartBillingMode === 'plan' && cart.length > 0;
+
   const value = {
     cart,
     cartMode,
+    cartBillingMode,
+    isPlanCart,
     preferences,
     schedule,
     addToCart,

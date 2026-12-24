@@ -388,19 +388,36 @@ export async function fetchAppConfig(force = false) {
 
 /**
  * Resolves effective wallet cashback config: active pass tier (5% Starter/Plus,
- * 20% Premium on ₹149+) overrides global 2% cashback (mirrors Round 8 R7).
+ * 20% Premium on ₹149+) overrides global cashback (mirrors Round 8 R7 / plan_perks.ts).
+ * Employee Benefit (unlimited) hides cashback.
  */
 export function getEffectiveCashbackConfig(
   cashbackConfig = DEFAULT_APP_CONFIG.cashback,
   activeSubscription = null
 ) {
+  if (activeSubscription?.unlimited || activeSubscription?.employeeBenefit) {
+    return {
+      enabled: false,
+      percent: 0,
+      minOrder: 0,
+      cap: 0,
+      fromPlan: false,
+      planLabel: '',
+    };
+  }
   const base = cashbackConfig || DEFAULT_APP_CONFIG.cashback;
   if (activeSubscription?.active && Number(activeSubscription.walletCashbackPercent || 0) > 0) {
     return {
-      enabled: true,
+      enabled: base.enabled !== false,
       percent: Math.min(100, Math.max(0, Number(activeSubscription.walletCashbackPercent))),
-      minOrder: Math.max(0, Number(activeSubscription.walletCashbackMinOrder ?? 149)),
-      cap: Math.max(0, Number(base.cap || 100)),
+      minOrder:
+        Number(activeSubscription.walletCashbackMinOrder || 0) > 0
+          ? Number(activeSubscription.walletCashbackMinOrder)
+          : Math.max(0, Number(base.minOrder ?? 149)),
+      cap:
+        Number(activeSubscription.walletCashbackCap || 0) > 0
+          ? Number(activeSubscription.walletCashbackCap)
+          : Math.max(0, Number(base.cap ?? 100)),
       fromPlan: true,
       planLabel: activeSubscription.label || 'Active Pass',
     };
