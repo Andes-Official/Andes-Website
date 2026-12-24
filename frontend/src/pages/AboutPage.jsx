@@ -1,21 +1,49 @@
 import React from "react";
+import { useParams, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import WhoWeAre from "../components/WhoWeAre";
 import TeamSection from "../components/TeamSection";
 import WorkWithUs from "../components/WorkWithUs";
 import TrustedBy from "../components/TrustedBy";
 import washFoldPhoto from "../assets/editorial/wash_fold.webp";
+import { findTeamMember } from "../data/teamMembers";
 
 const AboutPage = () => {
+  const { personSlug } = useParams();
+  const [searchParams] = useSearchParams();
+  const rawSlug =
+    personSlug || searchParams.get("person") || searchParams.get("name") || "";
+  const highlightedMember = findTeamMember(rawSlug);
+
+  const pageTitle = highlightedMember
+    ? `${highlightedMember.name} — ${highlightedMember.title} | Andes Laundry`
+    : "About Us | Andes Laundry";
+  const pageDescription = highlightedMember
+    ? `${highlightedMember.name}, ${highlightedMember.title} at Andes Laundry in Pune. ${highlightedMember.bio}`
+    : "Meet the Pune leadership team behind Andes Laundry: Aryan Gupta, Gaurav Bind, Prathamesh Birajdar, Pranay Singh, and Tanishq Desale.";
+  const canonicalUrl = highlightedMember
+    ? `https://andes.co.in/about/${highlightedMember.slug}`
+    : "https://andes.co.in/about";
+  const ogImageUrl = highlightedMember
+    ? `https://andes.co.in${highlightedMember.ogImage}`
+    : "https://andes.co.in/og/about-team.jpg";
+
   return (
     <div className="bg-white min-h-screen font-sans text-[#081B33]">
       <Helmet>
-        <title>About Us | Andes Laundry</title>
-        <meta
-          name="description"
-          content="Learn about Andes Laundry, our Pune team, and how we handle doorstep laundry and dry cleaning."
-        />
-        <link rel="canonical" href="https://andes.co.in/about" />
+        <title>{pageTitle}</title>
+        <meta name="description" content={pageDescription} />
+        <link rel="canonical" href={canonicalUrl} />
+        <meta property="og:type" content={highlightedMember ? "profile" : "website"} />
+        <meta property="og:url" content={canonicalUrl} />
+        <meta property="og:title" content={pageTitle} />
+        <meta property="og:description" content={pageDescription} />
+        <meta property="og:image" content={ogImageUrl} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:url" content={canonicalUrl} />
+        <meta name="twitter:title" content={pageTitle} />
+        <meta name="twitter:description" content={pageDescription} />
+        <meta name="twitter:image" content={ogImageUrl} />
       </Helmet>
 
       {/* Full-Bleed Dark Ink Editorial Hero */}
@@ -88,7 +116,7 @@ const AboutPage = () => {
           <TrustedBy />
         </div>
       </div>
-      <TeamSection />
+      <TeamSection highlightedSlug={highlightedMember?.slug || null} />
       <WorkWithUs />
     </div>
   );

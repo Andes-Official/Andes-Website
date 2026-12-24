@@ -174,6 +174,7 @@ function App() {
               <Routes>
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/about" element={<AboutPage />} />
+                <Route path="/about/:personSlug" element={<AboutPage />} />
                 <Route path="/how-it-works" element={<Working />} />
                 <Route path="/working" element={<Navigate to="/how-it-works" replace />} />
                 <Route path="/andes-assured" element={<AndesAssured />} />
