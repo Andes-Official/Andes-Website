@@ -22,6 +22,7 @@ import {
 
 const CartSidebar = ({
   freeDeliveryThreshold = 149,
+  standardTurnaroundHours = 48,
   activeSubscription = null,
   planCover = null,
   planPercent = null,
@@ -107,7 +108,9 @@ const CartSidebar = ({
               <FaBolt size={9} /> 4h Instant
             </span>
           ) : (
-            <span className="text-[11px] font-semibold text-slate-500">48h Standard</span>
+            <span className="text-[11px] font-semibold text-slate-500">
+              {Number(activeSubscription?.turnaroundHours || standardTurnaroundHours || 48)}h Standard
+            </span>
           )}
         </div>
       </div>

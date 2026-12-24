@@ -674,6 +674,7 @@ const OrderPlacement = () => {
             totalPrice={totalPrice}
             cartMode={cartMode}
             cartBillingMode={cartBillingMode}
+            standardTurnaroundHours={appConfig.standardTurnaroundHours}
             riderTip={riderTip}
             setRiderTip={setRiderTip}
             riderTipPresets={riderTipPresets}

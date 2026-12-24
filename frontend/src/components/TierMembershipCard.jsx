@@ -177,6 +177,7 @@ function buildCompactSummary(activeSub) {
 const TierMembershipCard = ({
   variant = 'hero',
   activeSub,
+  standardTurnaroundHours = 48,
   memberName = '',
   memberPhone = '',
   className = '',
@@ -426,7 +427,7 @@ const TierMembershipCard = ({
                       <span className="opacity-40">·</span>
                       <span>Any-day pickups</span>
                       <span className="opacity-40">·</span>
-                      <span>48h turnaround</span>
+                      <span>{Number(activeSub?.turnaroundHours || standardTurnaroundHours || 48)}h turnaround</span>
                     </>
                   )}
                 </div>

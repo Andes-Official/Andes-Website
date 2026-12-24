@@ -442,6 +442,7 @@ const NewServicePage = () => {
               cartMode={cartMode}
               instantEnabled={appConfig.instantEnabled !== false}
               instantPausedMessage={appConfig.instantPausedMessage}
+              standardTurnaroundHours={appConfig.standardTurnaroundHours}
               onSwitch={(mode) => {
                 if (mode === 'instant' && appConfig.instantEnabled === false) {
                   toast.info(appConfig.instantPausedMessage || 'Andes Instant is currently paused.');
@@ -791,6 +792,7 @@ const NewServicePage = () => {
                   ? Math.min(Number(appConfig.freeDeliveryThreshold ?? 149), Number(activeSubscription.freeDeliveryAbove))
                   : appConfig.freeDeliveryThreshold
               }
+              standardTurnaroundHours={appConfig.standardTurnaroundHours}
               activeSubscription={activeSubscription}
               planCover={planCover}
               planPercent={planPercent}
@@ -920,6 +922,7 @@ const ServiceModeToggle = ({
   cartMode,
   instantEnabled = true,
   instantPausedMessage = '',
+  standardTurnaroundHours = 48,
   onSwitch,
 }) => {
   const isLocked = Boolean(cartMode);
@@ -940,7 +943,7 @@ const ServiceModeToggle = ({
           } ${isLocked && cartMode !== 'regular' ? 'opacity-45 cursor-not-allowed' : ''}`}
         >
           <FaClock className={activeMode === 'regular' ? 'text-[#7CC4FF]' : 'text-slate-400'} size={11} />
-          <span>Standard · 48h</span>
+          <span>Standard · {Number(standardTurnaroundHours || 48)}h</span>
         </button>
 
         <button

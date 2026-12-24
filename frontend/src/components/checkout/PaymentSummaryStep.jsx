@@ -26,6 +26,7 @@ const PaymentSummaryStep = ({
   totalPrice,
   cartMode,
   cartBillingMode = '',
+  standardTurnaroundHours = 48,
   riderTip = 0,
   setRiderTip,
   riderTipPresets = [10, 20, 30],
@@ -231,7 +232,7 @@ const PaymentSummaryStep = ({
               <p className="text-xs text-[#475569]">
                 {cartMode === 'instant'
                   ? 'Express 4-hour turnaround on the same day'
-                  : 'Standard 48-hour doorstep return'}
+                  : `Standard ${Number(activeSubscription?.turnaroundHours || standardTurnaroundHours || 48)}-hour doorstep return`}
               </p>
             </div>
           </div>

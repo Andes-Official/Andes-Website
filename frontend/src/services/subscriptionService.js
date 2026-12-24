@@ -564,6 +564,7 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
         pickupsLeft,
         pickupsTotal: Number(plan.pickups?.total ?? plan.pickups?.count ?? 0) || null,
         pickupsPer: plan.pickups?.per || null,
+        turnaroundHours: Number(plan.turnaroundHours || user?.subscriptionPlan?.turnaroundHours || 0) || null,
         amount: Number(liveStatus.amount || user?.subscriptionAmount || plan.price || 0),
         startDate: liveStatus.startMs
           ? new Date(Number(liveStatus.startMs))
@@ -635,6 +636,7 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
       pickupsLeft: null,
       pickupsTotal: null,
       pickupsPer: null,
+      turnaroundHours: null,
     };
   }
 
@@ -774,6 +776,7 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
     pickupsLeft,
     pickupsTotal: Number(rawPlan?.pickups?.total ?? rawPlan?.pickups?.count ?? 0) || null,
     pickupsPer: rawPlan?.pickups?.per || null,
+    turnaroundHours: Number(rawPlan?.turnaroundHours || 0) || null,
     amount: Number(user.subscriptionAmount || 0),
     startDate: toDateObj(user.subscriptionStartDate),
     expiryDate,
@@ -831,6 +834,7 @@ function normalizePlanDoc(docSnap, isStudent = false) {
     pieces,
     totalPieces,
     price,
+    societyPrice: Number(d.societyPrice) >= 49 ? Number(d.societyPrice) : null,
     originalPrice,
     savings: Math.max(0, originalPrice - price),
     validityDays,
