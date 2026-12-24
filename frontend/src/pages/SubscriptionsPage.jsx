@@ -593,7 +593,7 @@ const SubscriptionsPage = () => {
                 }}
                 className={`relative overflow-hidden text-left rounded-2xl border pl-6 pr-5 sm:pr-6 py-6 transition-all flex flex-col justify-between gap-5 ${theme.surface} ${
                   isCurrentActivePlan
-                    ? 'ring-2 ring-emerald-500/50'
+                    ? theme.activeRing
                     : isSelected
                     ? theme.isDark
                       ? 'ring-2 ring-[#C5B089]/60'
@@ -782,13 +782,6 @@ const SubscriptionsPage = () => {
               Coupon {couponState.applied.code} applied! Final price: ₹{couponState.applied.price}
             </p>
           )}
-
-          <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569]">
-            <FaInfoCircle className="text-brand mt-0.5 shrink-0" />
-            <span>
-              Pay securely via Zoho Payments (UPI, cards, net banking, and wallets). Active plans sync automatically across web and the Andes mobile app.
-            </span>
-          </div>
 
           <div className="flex justify-end">
             <button

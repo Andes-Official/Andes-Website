@@ -18,7 +18,6 @@ import {
   FaArrowDown,
   FaArrowUp,
   FaPlus,
-  FaInfoCircle,
   FaShoppingBag,
 } from 'react-icons/fa';
 
@@ -170,7 +169,7 @@ const WalletPage = () => {
           Andes Wallet
         </h1>
         <p className="text-sm text-[#526071] mt-0.5">
-          Your live balance synced with the Andes mobile app, spendable directly at checkout.
+          Use your balance directly at checkout.
         </p>
       </div>
 
@@ -218,10 +217,7 @@ const WalletPage = () => {
             )}
           </div>
 
-          <div className={`space-y-3 pt-4 border-t ${tierTheme ? tierTheme.softRule : 'border-[#E5E1D8]'}`}>
-            <p className={`text-xs leading-relaxed ${tierTheme ? tierTheme.softMuted : 'text-[#526071]'}`}>
-              Wallet credits come from refunds, referral rewards, cashback, and top-ups. All balance updates are server-verified.
-            </p>
+          <div className={`pt-4 border-t ${tierTheme ? tierTheme.softRule : 'border-[#E5E1D8]'}`}>
             <Link
               to="/services"
               className={`inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl border text-xs font-semibold transition-colors ${
@@ -287,13 +283,6 @@ const WalletPage = () => {
                 <FaPlus size={11} />
                 <span>{toppingUp ? 'Starting...' : `Add ₹${topUpAmount || 0}`}</span>
               </button>
-            </div>
-
-            <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#F7F5F0] border border-[#E5E1D8] text-xs text-[#526071]">
-              <FaInfoCircle className="text-[#081B33] mt-0.5 shrink-0" />
-              <span>
-                Secured via Zoho Payments (UPI, cards, net banking, and wallets). Wallet balance syncs instantly with the Andes mobile app.
-              </span>
             </div>
           </form>
         </section>
