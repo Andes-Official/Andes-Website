@@ -33,6 +33,9 @@ const PaymentSummaryStep = ({
   riderTipMax = 200,
   convenienceFee,
   deliveryFee,
+  deliveryFreeLabel = '',
+  freeDeliveryThreshold = 300,
+  strikeDeliveryFee = null,
   planPickupsExhausted = false,
   // Slot state
   dateOptions,
@@ -674,19 +677,35 @@ const PaymentSummaryStep = ({
                   {convenienceFee === 0 ? 'Free' : `₹${convenienceFee}`}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-[#475569]">
-                  {planPickupsExhausted && deliveryFee > 0
-                    ? 'Pickup & delivery (free pickups used)'
-                    : 'Pickup & delivery'}
-                </span>
-                <span
-                  className={`font-semibold ${
-                    deliveryFee === 0 ? 'text-emerald-600' : 'text-[#0F172A]'
-                  }`}
-                >
-                  {deliveryFee === 0 ? 'Free' : `₹${deliveryFee}`}
-                </span>
+              <div className="space-y-1">
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#475569]">
+                    {planPickupsExhausted && deliveryFee > 0
+                      ? 'Pickup & delivery (free pickups used)'
+                      : 'Pickup & delivery'}
+                    {deliveryFee === 0 && deliveryFreeLabel ? (
+                      <span className="block text-[11px] text-emerald-700 font-medium">{deliveryFreeLabel}</span>
+                    ) : null}
+                  </span>
+                  <span className="inline-flex items-baseline gap-1.5 shrink-0">
+                    {deliveryFee === 0 && Number(strikeDeliveryFee || 0) > 0 && (
+                      <span className="text-xs text-slate-400 line-through">₹{Number(strikeDeliveryFee).toFixed(0)}</span>
+                    )}
+                    <span
+                      className={`font-semibold ${
+                        deliveryFee === 0 ? 'text-emerald-600' : 'text-[#0F172A]'
+                      }`}
+                    >
+                      {deliveryFee === 0 ? 'Free' : `₹${deliveryFee}`}
+                    </span>
+                  </span>
+                </div>
+                {deliveryFee > 0 && freeDeliveryThreshold > totalPrice && freeDeliveryThreshold < 100000 && (
+                  <p className="text-[11px] text-slate-500">
+                    Add ₹{Math.ceil(freeDeliveryThreshold - totalPrice)} more for free delivery
+                    {!activeSubscription?.active ? ' (or ₹149+ with an Andes Pass)' : ''}
+                  </p>
+                )}
               </div>
               {riderTip > 0 && (
                 <div className="flex justify-between items-center">

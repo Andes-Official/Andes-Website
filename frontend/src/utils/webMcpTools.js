@@ -40,7 +40,8 @@ export function registerAndesWebMcpTools() {
           serviceable: matchedAreas.length > 0 || pincodeMatch,
           matchedAreas,
           allServiceableAreas: Object.keys(PUNE_AREA_COORDS),
-          minimumOrderForFreeDeliveryInr: 149,
+          minimumOrderValueInr: 149,
+          minimumOrderForFreeDeliveryInr: 300,
         };
       },
     },
@@ -53,7 +54,8 @@ export function registerAndesWebMcpTools() {
       },
       execute: async () => ({
         currency: 'INR',
-        minimumOrderForFreeDelivery: 149,
+        minimumOrderValue: 149,
+        minimumOrderForFreeDelivery: 300,
         services: {
           washAndFoldPerKg: 59,
           washAndIronPerKg: 89,
