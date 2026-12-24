@@ -1,5 +1,5 @@
 // Pune serviceability, locality extraction (mirrors andes_now_user area_extraction_service.dart),
-// and pickup/drop slot helpers (mirrors orderScheduleDates in firebase_order_service.dart).
+// address quality validation (mirrors address_validator.dart), and 48h pickup/drop slot helpers.
 
 export const PUNE_PINCODE_REGEX = /^411\d{3}$/;
 
@@ -16,11 +16,18 @@ export const DEFAULT_PUNE_COORDS = {
   longitude: 73.8567,
 };
 
+// All 19 dark-store active Pune operational areas + coordinates & pincodes
 export const PUNE_AREA_COORDS = {
   Kothrud: { latitude: 18.5074, longitude: 73.8077, pincode: '411038' },
   'Karve Nagar': { latitude: 18.4896, longitude: 73.8165, pincode: '411052' },
   Warje: { latitude: 18.4865, longitude: 73.7968, pincode: '411058' },
+  'Burhani Colony': { latitude: 18.4912, longitude: 73.8224, pincode: '411052' },
+  'Sinhagad Road': { latitude: 18.4745, longitude: 73.8256, pincode: '411051' },
+  Bavdhan: { latitude: 18.5135, longitude: 73.7795, pincode: '411021' },
   'Chandani Chowk': { latitude: 18.5082, longitude: 73.7798, pincode: '411021' },
+  'NDA Road': { latitude: 18.4955, longitude: 73.7845, pincode: '411023' },
+  Shivane: { latitude: 18.4665, longitude: 73.7842, pincode: '411023' },
+  Nanded: { latitude: 18.4585, longitude: 73.7915, pincode: '411041' },
   Erandwane: { latitude: 18.5089, longitude: 73.8313, pincode: '411004' },
   Deccan: { latitude: 18.5158, longitude: 73.8414, pincode: '411004' },
   Shivajinagar: { latitude: 18.5308, longitude: 73.8475, pincode: '411005' },
@@ -29,7 +36,7 @@ export const PUNE_AREA_COORDS = {
   'SB Road': { latitude: 18.5314, longitude: 73.8286, pincode: '411016' },
   'FC Road': { latitude: 18.5229, longitude: 73.8412, pincode: '411004' },
   'JM Road': { latitude: 18.5214, longitude: 73.8458, pincode: '411004' },
-  Bavdhan: { latitude: 18.5135, longitude: 73.7795, pincode: '411021' },
+  'Sadashiv Peth': { latitude: 18.5094, longitude: 73.8475, pincode: '411030' },
 };
 
 export const SERVICEABLE_PINCODES = new Set(
@@ -39,8 +46,14 @@ export const SERVICEABLE_PINCODES = new Set(
 const AREA_ALIASES = {
   Kothrud: ['kothrud', 'dahanukar', 'mayur colony', 'paud road', 'vanaz', 'karve road', 'mit college', 'bhusari', 'hingne'],
   'Karve Nagar': ['karve nagar', 'karvenagar', 'cummins college'],
-  Warje: ['warje', 'warje malwadi'],
+  Warje: ['warje', 'warje malwadi', 'atul nagar'],
+  'Burhani Colony': ['burhani colony', 'burhani'],
+  'Sinhagad Road': ['sinhagad road', 'sinhgad road', 'hingne khurd', 'manik baug', 'sun city', 'anand nagar'],
+  Bavdhan: ['bavdhan'],
   'Chandani Chowk': ['chandani chowk', 'chandni chowk'],
+  'NDA Road': ['nda road', 'uttam nagar'],
+  Shivane: ['shivane', 'shivne'],
+  Nanded: ['nanded', 'nanded city'],
   Erandwane: ['erandwane', 'erandwana', 'law college', 'nal stop', 'prabhat road'],
   Deccan: ['deccan', 'deccan gymkhana', 'garware', 'goodluck'],
   Shivajinagar: ['shivajinagar', 'shivaji nagar', 'bmcc'],
@@ -49,12 +62,73 @@ const AREA_ALIASES = {
   'SB Road': ['sb road', 'senapati bapat', 'jw marriott', 'pavillion'],
   'FC Road': ['fc road', 'fergusson college', 'fergusson'],
   'JM Road': ['jm road', 'jangli maharaj'],
-  Bavdhan: ['bavdhan'],
+  'Sadashiv Peth': ['sadashiv peth', 'tilak road', 'perugate'],
 };
 
-export function isServiceablePunePincode(pincode) {
+/**
+ * Returns active Pune areas filtered by live `dark_store_config/layout.deliveryAreas`
+ * and excluding any areas currently flagged in `store_settings/config.high_demand_areas`.
+ */
+export function getActivePuneAreas(appConfig = null) {
+  const baseNames =
+    Array.isArray(appConfig?.activeDeliveryAreas) && appConfig.activeDeliveryAreas.length > 0
+      ? appConfig.activeDeliveryAreas
+      : Object.keys(PUNE_AREA_COORDS);
+  const hdLocs = new Set(
+    (appConfig?.highDemandAreas?.localities || []).map((l) => String(l).toLowerCase().replace(/\s+/g, ''))
+  );
+  const hdPins = new Set(appConfig?.highDemandAreas?.pincodes || []);
+
+  return baseNames.filter((name) => {
+    const key = String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (hdLocs.has(key)) return false;
+    const preset = PUNE_AREA_COORDS[name];
+    if (preset?.pincode && hdPins.has(preset.pincode)) return false;
+    return true;
+  });
+}
+
+export function isServiceablePunePincode(pincode, appConfig = null) {
   const clean = String(pincode || '').trim();
-  return PUNE_PINCODE_REGEX.test(clean) && SERVICEABLE_PINCODES.has(clean);
+  if (!PUNE_PINCODE_REGEX.test(clean)) return false;
+  if (appConfig?.highDemandAreas?.pincodes?.includes(clean)) return false;
+  return SERVICEABLE_PINCODES.has(clean);
+}
+
+/**
+ * Mirrors `andes_now_user/lib/utils/address_validator.dart` (Round 8 R11):
+ * rejects gibberish ("asdf", "aaaa", "test", keyboard mashing) while allowing
+ * genuine short apartment/building tokens like "B-12" or "Flat 4".
+ */
+const JUNK_WORDS = new Set([
+  'test', 'testing', 'asdf', 'asdfg', 'asdfgh', 'qwerty', 'qwert', 'zxcv', 'zxcvb',
+  'abcd', 'abcde', 'abcdef', 'aaaa', 'bbbb', 'xxxx', 'yyyy', 'zzzz', 'none', 'null',
+  'na', 'n/a', 'sample', 'dummy', 'fake', 'demo', 'hello', 'hi', 'xyz', 'abc',
+]);
+
+export function validateMeaningfulAddress(rawAddress) {
+  const trimmed = String(rawAddress || '').trim();
+  if (trimmed.length < 6) {
+    return 'Please enter your complete house/flat number, building, and street.';
+  }
+  const lettersOnly = trimmed.toLowerCase().replace(/[^a-z]/g, '');
+  if (lettersOnly.length < 3) {
+    return 'Please include your building, society, or street name.';
+  }
+  if (/(.)\1{4,}/.test(lettersOnly)) {
+    return 'Please enter a valid pickup address.';
+  }
+  const tokens = trimmed
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  if (tokens.length > 0 && tokens.every((t) => JUNK_WORDS.has(t))) {
+    return 'Please enter a real pickup address so our rider can find you.';
+  }
+  if (tokens.length === 1 && JUNK_WORDS.has(tokens[0])) {
+    return 'Please enter a real pickup address so our rider can find you.';
+  }
+  return null;
 }
 
 export function isCoordsInPune(lat, lng) {
@@ -171,6 +245,11 @@ export function buildPickupDateOptions(isInstant = false, configTimeSlots = null
   }).filter((d) => d.hasOpenSlot);
 }
 
+/**
+ * Computes delivery date/label (mirrors `delivery_timeline.dart` Round 9 N2):
+ * - Regular (Wash, Iron, Dry Clean, Shoes): 48 hours (+2 days, 6:00 PM - 10:00 PM)
+ * - Instant: Express 4h same-day delivery
+ */
 export function buildDropSlotInfo(pickupDateIso, pickupWindowLabel, isInstant = false) {
   const [y, m, day] = pickupDateIso.split('-').map(Number);
   const pickupDate = new Date(y, (m || 1) - 1, day || 1);
@@ -180,7 +259,7 @@ export function buildDropSlotInfo(pickupDateIso, pickupWindowLabel, isInstant = 
       dropTime: `${formatSlotDateLabel(pickupDate, pickupDateIso === formatIsoDate(new Date()) ? 0 : 1)} · Express 4h Delivery`,
     };
   }
-  const dropDate = new Date(pickupDate.getFullYear(), pickupDate.getMonth(), pickupDate.getDate() + 1);
+  const dropDate = new Date(pickupDate.getFullYear(), pickupDate.getMonth(), pickupDate.getDate() + 2);
   const today = new Date();
   const diffDays = Math.round(
     (dropDate.setHours(0, 0, 0, 0) - new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) /

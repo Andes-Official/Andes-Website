@@ -31,15 +31,16 @@ const HOLIDAY_BUBBLES = [
  *
  * Props:
  * - withWhiteBg: renders the crisp white rounded tile behind the transparent blue SVG (default true).
- * - interactive: enables click-squish + 10-click spin-cycle animation with bubbles only.
+ * - interactive: enables click-squish + 10-click "Spin Cycle" Easter egg animation.
  * - variant: "default" | "loader" | "celebrate" | "sad"
- * - showHolidayHat: renders the Santa hat & roof snow frost when winter mode is active (default true).
+ * - showPartyBadge: show floating pill text when party/celebrate mode is active (default true).
  */
 export default function AndesLogo({
   className = "h-8 w-8 rounded-lg p-1",
   withWhiteBg = true,
   interactive = false,
   variant = "default",
+  showPartyBadge = true,
   showHolidayHat = true,
   alt = "Andes Laundry",
 }) {

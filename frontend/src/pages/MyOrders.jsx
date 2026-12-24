@@ -14,9 +14,11 @@ import {
   RATING_LABELS,
 } from '../services/orderService';
 import { checkPhonePePaymentStatus } from '../services/paymentService';
+import { fetchAppConfig } from '../services/appConfigService';
 import { getActiveSubscriptionSummary } from '../services/subscriptionService';
 import { getTierTheme } from '../utils/tierTheme';
 import ConfirmModal from '../components/common/ConfirmModal';
+import OrderHelpModal from '../components/OrderHelpModal';
 import {
   FaBoxOpen,
   FaCheck,
@@ -195,6 +197,7 @@ const OrderOtpCard = ({ order }) => {
   const pickupPending = order.pickupOtpVerified !== true;
 
   useEffect(() => {
+    setPrivateOtp(null);
     if (!order?.id || (!deliveryPending && !pickupPending)) return;
     return subscribeToOrderOtp(order.id, setPrivateOtp);
   }, [order?.id, deliveryPending, pickupPending]);
@@ -275,6 +278,16 @@ const MyOrders = () => {
   const [reviewText, setReviewText] = useState('');
   const [submittingRating, setSubmittingRating] = useState(false);
   const [ratingSubmitted, setRatingSubmitted] = useState(false);
+
+  // Order help (Shreya AI) modal state
+  const [helpOrder, setHelpOrder] = useState(null);
+  const [aiChatEnabled, setAiChatEnabled] = useState(false);
+
+  useEffect(() => {
+    fetchAppConfig()
+      .then((cfg) => setAiChatEnabled(Boolean(cfg?.aiChatEnabled)))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!currentUser?.uid) {
@@ -364,8 +377,17 @@ const MyOrders = () => {
     if (!cancelOrder) return;
     setCancelling(true);
     try {
-      await cancelOrderViaServer(cancelOrder.id, cancelReason, cancelNote);
-      toast.success('Order cancelled. Any wallet balance used has been refunded.');
+      const res = await cancelOrderViaServer(cancelOrder.id, cancelReason, cancelNote);
+      const parts = [];
+      if (Number(res?.walletRefund || 0) > 0) parts.push(`₹${res.walletRefund} refunded to wallet`);
+      if (Number(res?.phonepeRefund || 0) > 0) parts.push(`₹${res.phonepeRefund} online refund initiated`);
+      if (res?.phonepeRefundNeedsReview || res?.walletRefundNeedsReview) {
+        toast.info('Order cancelled. Your refund has been flagged for our team to process promptly.');
+      } else if (parts.length > 0) {
+        toast.success(`Order cancelled. ${parts.join(' · ')}.`);
+      } else {
+        toast.success('Order cancelled.');
+      }
       setCancelOrder(null);
       setCancelNote('');
     } catch (err) {
@@ -517,7 +539,7 @@ const MyOrders = () => {
                             key={k}
                             className="text-xs font-medium text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-1 rounded-lg"
                           >
-                            {k.replace(/_(regular|instant|premium)$/i, '')} × {safeServiceQty(qty)}
+                            {k.replace(/_(regular|instant|premium|deal)$/i, '')} × {safeServiceQty(qty)}
                           </span>
                         ))
                       ) : (
@@ -640,14 +662,14 @@ const MyOrders = () => {
                       </a>
                     )}
 
-                    <Link
-                      to="/dashboard/complaints"
-                      state={{ orderId: order.id }}
+                    <button
+                      type="button"
+                      onClick={() => setHelpOrder(order)}
                       className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-[#475569] hover:text-[#0F172A] hover:bg-slate-100 transition-colors"
                     >
                       <FaLifeRing size={11} />
-                      <span>Need help?</span>
-                    </Link>
+                      <span>Get help</span>
+                    </button>
                   </div>
 
                   {cancellable && (
@@ -704,8 +726,16 @@ const MyOrders = () => {
 
               {/* Timeline */}
               {String(selectedOrder.status || '').toLowerCase().includes('cancel') ? (
-                <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-800">
-                  This order was cancelled.
+                <div className="flex items-start gap-3.5 p-4 rounded-xl bg-red-50 border border-red-200">
+                  <div className="w-8 h-8 rounded-full bg-red-600 text-white flex items-center justify-center shrink-0">
+                    <FaTimes size={12} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-red-900">Order Cancelled</p>
+                    <p className="text-xs text-red-700 mt-0.5">
+                      {selectedOrder.cancellationReason || 'This order was cancelled.'}
+                    </p>
+                  </div>
                 </div>
               ) : (() => {
                 const currentIdx = getStepIndex(selectedOrder.status);
@@ -718,10 +748,10 @@ const MyOrders = () => {
                       const done = !unconfirmed && idx <= currentIdx;
                       const active = unconfirmed ? isConfirmStep : idx === currentIdx;
                       const Icon = unconfirmed && isConfirmStep ? FaClock : step.icon;
-                      const label = unconfirmed && isConfirmStep ? 'Confirming order' : step.label;
+                      const label = isConfirmStep ? 'Order Confirmed' : step.label;
                       let subtext = '';
                       if (unconfirmed && isConfirmStep) {
-                        subtext = 'Waiting for Pune ops team to confirm your pickup slot';
+                        subtext = 'Order placed · Waiting for confirmation';
                       } else if (isConfirmStep && active) {
                         subtext = sched.isFutureDay
                           ? `Confirmed · Pickup scheduled for ${sched.displayPickup}`
@@ -815,7 +845,18 @@ const MyOrders = () => {
                           </span>
                         </div>
                       );
-                    })() : null}
+                    })() : (
+                      activeSub.active &&
+                      !activeSub.unlimited &&
+                      activeSub.kind !== 'perks' && (
+                        <div className="rounded-lg bg-slate-100 border border-slate-200 px-3 py-2 text-xs text-[#475569]">
+                          <span className="font-semibold text-[#0F172A]">
+                            Your plan doesn&apos;t cover this order.
+                          </span>{' '}
+                          Regular rates apply for non-plan items, Express orders, or exhausted allowance.
+                        </div>
+                      )
+                    )}
                     <div className="flex justify-between text-xs gap-4">
                       <span className="text-[#475569]">Pickup slot</span>
                       <span className="font-medium text-[#0F172A] text-right">{sched.displayPickup}</span>
@@ -873,16 +914,36 @@ const MyOrders = () => {
                   </a>
                 </div>
               )}
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = selectedOrder;
+                    setSelectedOrderId(null);
+                    setHelpOrder(target);
+                  }}
+                  className="w-full py-2.5 px-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#EDF5FD] hover:border-[#0A6FD8]/40 text-xs font-semibold text-[#081B33] hover:text-[#0A6FD8] inline-flex items-center justify-center gap-2 transition-colors"
+                >
+                  <FaLifeRing size={12} />
+                  <span>Get help with this order</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
       )}
 
+      <OrderHelpModal
+        order={helpOrder}
+        aiChatEnabled={aiChatEnabled}
+        onClose={() => setHelpOrder(null)}
+      />
+
       {/* Cancel Order Modal (calls cancelMyOrder Cloud Function) */}
       <ConfirmModal
         open={Boolean(cancelOrder)}
         title="Cancel this order?"
-        description="Please tell us why you're cancelling. Any Andes Wallet balance spent on this order will be refunded automatically."
+        description="Please tell us why you're cancelling. Any online payment or Andes Wallet balance used on this order will be refunded automatically."
         confirmLabel="Cancel order"
         loading={cancelling}
         onConfirm={handleConfirmCancel}

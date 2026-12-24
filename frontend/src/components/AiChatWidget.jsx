@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { httpsCallable } from 'firebase/functions';
-import { FaTimes, FaRedo, FaArrowUp } from 'react-icons/fa';
+import { FaTimes, FaRedo, FaArrowUp, FaThumbsUp, FaThumbsDown } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { functions } from '../firebase';
 import { useAuth } from '../context/AuthContext';
@@ -62,7 +62,7 @@ const buildGuestReply = (rawText) => {
 
   if (/\b(pickup|pick up|how|work|works|otp|slot|time|turnaround|instant|4\s*h|24\s*h|deliver|delivery)\b/.test(q)) {
     return {
-      text: 'How Andes works:\n1. Book a 3-hour slot (Standard 24h or 4h Andes Instant).\n2. Hand over your bag at the door with your private 6-digit pickup OTP.\n3. Every order is washed separately in RO water and returned folded or steam-pressed with a delivery OTP.',
+      text: 'How Andes works:\n1. Book the 6–10 PM slot (Standard 48h or 4h Andes Instant).\n2. Hand over your bag at the door with your private 6-digit pickup OTP.\n3. Every order is washed separately in RO water and returned folded or steam-pressed with a delivery OTP.',
       action: { label: 'Schedule a pickup →', to: '/services' },
     };
   }
@@ -89,7 +89,7 @@ const buildGuestReply = (rawText) => {
   }
 
   return {
-    text: 'I can help with Pune prices, serviceable areas, 24h Standard vs 4h Instant pickup, dry cleaning, and Andes Assured care. For personalized live AI chat or order help, sign in with your mobile number.',
+    text: 'I can help with Pune prices, serviceable areas, 48h Standard vs 4h Instant pickup, dry cleaning, and Andes Assured care. For personalized live AI chat or order help, sign in with your mobile number.',
     action: { label: 'Sign in for live AI chat →', to: '/login' },
   };
 };
@@ -112,6 +112,12 @@ const AiChatWidget = () => {
   const [sending, setSending] = useState(false);
   const [handoff, setHandoff] = useState(false);
   const [blockedMsg, setBlockedMsg] = useState('');
+  const [activeTopic, setActiveTopic] = useState('');
+  const [pendingStartMsg, setPendingStartMsg] = useState('');
+  const [rating, setRating] = useState(null);
+  const [ratingNoteOpen, setRatingNoteOpen] = useState(false);
+  const [ratingNote, setRatingNote] = useState('');
+  const [ratingSending, setRatingSending] = useState(false);
   const historyLoadedRef = useRef(false);
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
@@ -123,6 +129,21 @@ const AiChatWidget = () => {
     fetchAppConfig()
       .then((cfg) => setEnabled(Boolean(cfg?.aiChatEnabled)))
       .catch(() => setEnabled(false));
+  }, []);
+
+  // Allow MyOrders / ContactUs to open Shreya with a pre-filled order topic & message
+  useEffect(() => {
+    const onOpenShreya = (e) => {
+      const detail = e?.detail || {};
+      if (detail.topic) setActiveTopic(String(detail.topic));
+      if (detail.startMessage) setPendingStartMsg(String(detail.startMessage));
+      setRating(null);
+      setRatingNoteOpen(false);
+      setRatingNote('');
+      setOpen(true);
+    };
+    window.addEventListener('andes:open-shreya', onOpenShreya);
+    return () => window.removeEventListener('andes:open-shreya', onOpenShreya);
   }, []);
 
   useEffect(() => {
@@ -166,9 +187,7 @@ const AiChatWidget = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open]);
 
-  if (!enabled) return null;
-
-  const sendMessage = async (presetText = null) => {
+  const sendMessage = useCallback(async (presetText = null) => {
     const text = String(presetText ?? input).trim();
     if (!text || sending) return;
 
@@ -223,7 +242,36 @@ const AiChatWidget = () => {
     } finally {
       setSending(false);
     }
+  }, [input, sending, isSignedIn]);
+
+  // Send queued startMessage once widget is open and history finished loading
+  useEffect(() => {
+    if (!open || !pendingStartMsg || loadingHistory || sending) return;
+    const msg = pendingStartMsg;
+    setPendingStartMsg('');
+    sendMessage(msg);
+  }, [open, pendingStartMsg, loadingHistory, sending, sendMessage]);
+
+  const handleSendRating = async (value) => {
+    if (ratingSending) return;
+    setRatingSending(true);
+    try {
+      const fn = httpsCallable(functions, 'aiChatFeedback');
+      await fn({
+        rating: value,
+        ...(value === 'bad' && ratingNote.trim() ? { note: ratingNote.trim() } : {}),
+        ...(activeTopic.trim() ? { topic: activeTopic.trim() } : {}),
+      });
+    } catch {
+      // Feedback is optional; do not block the user with an error
+    } finally {
+      setRating(value);
+      setRatingNoteOpen(false);
+      setRatingSending(false);
+    }
   };
+
+  if (!enabled) return null;
 
   const handleRetry = (idx) => {
     const failed = messages[idx];
@@ -283,7 +331,7 @@ const AiChatWidget = () => {
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-300 truncate mt-0.5">
-                  {handoff ? 'Pune ops team (8 AM – 10 PM)' : '24/7 AI · Pune ops 8 AM – 10 PM'}
+                  {activeTopic || (handoff ? 'Pune ops team (8 AM – 10 PM)' : '24/7 AI · Pune ops 8 AM – 10 PM')}
                 </p>
               </div>
             </div>
@@ -413,15 +461,75 @@ const AiChatWidget = () => {
 
             {sending && (
               <div className="flex items-start">
-                <div className="bg-white border border-[#E5E1D8] rounded-2xl rounded-bl-md px-4 py-3 inline-flex items-center gap-1.5 shadow-[0_2px_8px_rgba(8,27,51,0.03)]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#0A6FD8]/70 animate-bounce [animation-delay:-0.25s]" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#0A6FD8]/70 animate-bounce [animation-delay:-0.12s]" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#0A6FD8]/70 animate-bounce" />
+                <div className="bg-white border border-[#E5E1D8] rounded-2xl rounded-bl-md px-3.5 py-2.5 inline-flex items-center gap-2 shadow-[0_2px_8px_rgba(8,27,51,0.03)]">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#0A6FD8]/70 animate-bounce [animation-delay:-0.25s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#0A6FD8]/70 animate-bounce [animation-delay:-0.12s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#0A6FD8]/70 animate-bounce" />
+                  </span>
+                  <span className="text-xs font-medium text-[#64748B]">Typing…</span>
                 </div>
               </div>
             )}
             <div ref={bottomRef} />
           </div>
+
+          {/* Chat Feedback Bar (Good / Bad -> aiChatFeedback) */}
+          {isSignedIn && !blockedMsg && messages.some((m) => !m.fromUser) && (
+            <div className="px-4 py-2 bg-white border-t border-[#E5E1D8] shrink-0">
+              {rating ? (
+                <p className="text-center text-[11px] font-bold text-emerald-700 py-0.5">
+                  Thanks for your feedback!
+                </p>
+              ) : ratingNoteOpen ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleSendRating('bad');
+                  }}
+                  className="flex items-center gap-1.5"
+                >
+                  <input
+                    type="text"
+                    maxLength={200}
+                    value={ratingNote}
+                    onChange={(e) => setRatingNote(e.target.value)}
+                    placeholder="What went wrong? (optional)"
+                    className="flex-1 text-xs px-3 py-1.5 rounded-full bg-[#F6F4EF] border border-[#E5E1D8] outline-none focus:border-[#0A6FD8]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={ratingSending}
+                    className="px-3 py-1.5 rounded-full bg-[#081B33] text-white text-[11px] font-semibold disabled:opacity-50"
+                  >
+                    Send
+                  </button>
+                </form>
+              ) : (
+                <div className="flex items-center justify-between gap-2 text-[11px] text-[#526071]">
+                  <span className="font-medium">How was your chat?</span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={ratingSending}
+                      onClick={() => handleSendRating('good')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F6F4EF] hover:bg-emerald-50 hover:text-emerald-700 border border-[#E5E1D8] font-semibold transition-colors"
+                    >
+                      <FaThumbsUp size={9} /> Good
+                    </button>
+                    <button
+                      type="button"
+                      disabled={ratingSending}
+                      onClick={() => setRatingNoteOpen(true)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F6F4EF] hover:bg-red-50 hover:text-red-700 border border-[#E5E1D8] font-semibold transition-colors"
+                    >
+                      <FaThumbsDown size={9} /> Bad
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Native Pill Composer */}
           {!blockedMsg && (

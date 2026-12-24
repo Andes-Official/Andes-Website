@@ -59,6 +59,7 @@ export function buildCartDetailsPayload({
   couponDiscount = 0,
   walletAmountUsed = 0,
   paymentMethod = 'cod',
+  paymentStatus = 'pending',
   proceedWithIroningAnyway = false,
   specialInstructions = '',
   highDemandAreaHit = false,
@@ -104,11 +105,15 @@ export function buildCartDetailsPayload({
 
   const area = addressObj?.area || extractAreaFromText(fullAddressText) || 'Pune';
   const fallbackCoords = getCoordsForArea(area);
-  const latitude = Number.isFinite(Number(addressObj?.location?.latitude))
-    ? Number(addressObj.location.latitude)
+  const rawLat = addressObj?.location?.latitude;
+  const rawLng = addressObj?.location?.longitude;
+  const parsedLat = rawLat !== null && rawLat !== undefined && rawLat !== '' ? Number(rawLat) : NaN;
+  const parsedLng = rawLng !== null && rawLng !== undefined && rawLng !== '' ? Number(rawLng) : NaN;
+  const latitude = Number.isFinite(parsedLat) && parsedLat !== 0
+    ? parsedLat
     : fallbackCoords.latitude ?? DEFAULT_PUNE_COORDS.latitude;
-  const longitude = Number.isFinite(Number(addressObj?.location?.longitude))
-    ? Number(addressObj.location.longitude)
+  const longitude = Number.isFinite(parsedLng) && parsedLng !== 0
+    ? parsedLng
     : fallbackCoords.longitude ?? DEFAULT_PUNE_COORDS.longitude;
 
   const effectiveConvenienceFee = Number(convenienceFee || 0);
@@ -187,7 +192,7 @@ export function buildCartDetailsPayload({
       originalAmount: itemSubtotal,
       totalWithFee: originalTotalCost,
     },
-    paymentStatus: 'pending',
+    paymentStatus: paymentStatus || 'pending',
     ...(proceedWithIroningAnyway ? { proceedWithIroningAnyway: true } : {}),
     ...(specialInstructions ? { specialInstructions } : {}),
     ...(highDemandAreaHit ? { highDemandArea: true } : {}),

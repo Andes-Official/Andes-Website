@@ -168,7 +168,13 @@ const CartReviewStep = ({
         </div>
 
         <div className="divide-y divide-slate-100">
-          {cart.map((item) => (
+          {cart.map((item) => {
+            const breakdown = planCover?.lineBreakdown?.[item.id] || null;
+            const coveredQty = breakdown?.coveredQty || 0;
+            const extraQty = breakdown ? breakdown.extraQty : item.quantity;
+            const fullLineTotal = item.price * item.quantity;
+            const payableLineTotal = breakdown ? breakdown.extraAmount : fullLineTotal;
+            return (
             <div key={item.id} className="p-4 sm:px-5 flex items-center gap-4">
               <div className="w-14 h-14 rounded-xl overflow-hidden bg-slate-50 border border-[#E2E8F0] shrink-0 flex items-center justify-center">
                 {item.image ? (
@@ -189,6 +195,13 @@ const CartReviewStep = ({
                 <p className="text-xs text-[#475569] mt-0.5">
                   ₹{item.price}/{item.unit}
                 </p>
+                {coveredQty > 0 && (
+                  <p className="text-[11px] font-semibold text-emerald-700 mt-0.5">
+                    {extraQty > 0
+                      ? `${coveredQty} free with plan + ${extraQty} × ₹${item.price}`
+                      : `${coveredQty} free with plan`}
+                  </p>
+                )}
               </div>
 
               <div className="inline-flex items-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] h-9">
@@ -218,9 +231,20 @@ const CartReviewStep = ({
               </div>
 
               <div className="text-right min-w-[64px]">
-                <p className="font-bold text-sm text-[#0F172A]">
-                  ₹{(item.price * item.quantity).toFixed(0)}
-                </p>
+                {coveredQty > 0 ? (
+                  <div>
+                    <p className="font-bold text-sm text-emerald-700 tabular-nums">
+                      ₹{payableLineTotal.toFixed(0)}
+                    </p>
+                    <p className="text-[11px] text-slate-400 line-through tabular-nums">
+                      ₹{fullLineTotal.toFixed(0)}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="font-bold text-sm text-[#0F172A] tabular-nums">
+                    ₹{fullLineTotal.toFixed(0)}
+                  </p>
+                )}
                 <button
                   type="button"
                   onClick={() => removeFromCart(item.id)}
@@ -230,7 +254,8 @@ const CartReviewStep = ({
                 </button>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
 
         <div className="px-5 py-3.5 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-between gap-3">

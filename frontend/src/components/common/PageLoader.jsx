@@ -2,16 +2,16 @@ import React from 'react';
 import AndesLogo from '../AndesLogo';
 
 const PageLoader = () => (
-  <div className="flex flex-col items-center justify-center min-h-screen bg-[#F7F5F0] gap-4">
+  <div className="flex flex-col justify-center items-center min-h-screen bg-[#F6F4EF] gap-3">
     <AndesLogo
       variant="loader"
       withWhiteBg
-      className="h-20 w-20 rounded-2xl p-2.5 shadow-lg border border-slate-200/80"
-      alt="Loading Andes"
+      className="h-16 w-16 rounded-2xl p-2.5 shadow-lg border border-slate-200/80"
+      alt="Loading Andes Laundry"
     />
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#526071] animate-pulse">
-      Freshly spinning up…
-    </p>
+    <span className="text-xs font-semibold tracking-wide text-slate-500">
+      Loading Andes…
+    </span>
   </div>
 );
 

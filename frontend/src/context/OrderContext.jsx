@@ -190,7 +190,7 @@ export const OrderProvider = ({ children }) => {
     Object.entries(servicesMap).forEach(([rawKey, rawQty]) => {
       const qty = Number(rawQty || 0);
       if (qty <= 0) return;
-      const cleanName = rawKey.replace(/_(regular|instant|premium)$/i, '').trim();
+      const cleanName = rawKey.replace(/_(regular|instant|premium|deal)$/i, '').trim();
       const match = catalogServices.find(
         (s) =>
           Boolean(s.instantOnly) === isInstant &&
@@ -214,13 +214,14 @@ export const OrderProvider = ({ children }) => {
         });
       } else {
         const rate = Number(ratesMap[rawKey] || 0);
+        if (rate <= 0) return;
         const unit = unitsMap[rawKey] || 'piece';
         items.push({
           id: `reorder_${rawKey}`,
           serviceId: rawKey,
           name: cleanName,
           displayName: cleanName,
-          price: rate > 0 ? rate : 0,
+          price: rate,
           unit: unit === 'regular' || unit === 'instant' ? 'piece' : unit,
           mainCategory: 'general',
           isSpecialKgService: unit === 'kg',
@@ -281,6 +282,9 @@ export const OrderProvider = ({ children }) => {
         couponDiscount: Number(orderDetails.couponDiscount || 0),
         walletAmountUsed: Number(orderDetails.walletAmountUsed || 0),
         paymentMethod: orderDetails.paymentMethod || 'cod',
+        paymentId: orderDetails.paymentId || null,
+        paymentStatus: orderDetails.paymentStatus || 'pending',
+        paymentGateway: orderDetails.paymentGateway || null,
         proceedWithIroningAnyway: Boolean(orderDetails.proceedWithIroningAnyway),
         specialInstructions: String(orderDetails.specialInstructions || '').trim(),
         highDemandAreaHit: Boolean(orderDetails.highDemandAreaHit),

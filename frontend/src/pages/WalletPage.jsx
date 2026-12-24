@@ -103,8 +103,9 @@ const WalletPage = () => {
       })
       .finally(() => {
         if (active) {
-          searchParams.delete('merchantTransactionId');
-          setSearchParams(searchParams, { replace: true });
+          const next = new URLSearchParams(searchParams);
+          next.delete('merchantTransactionId');
+          setSearchParams(next, { replace: true });
         }
       });
 
@@ -282,10 +283,10 @@ const WalletPage = () => {
       </div>
 
       {/* Transaction Ledger */}
-      <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
-          <h2 className="font-display text-base font-bold text-[#0F172A]">Transaction history</h2>
-          <span className="text-xs text-[#475569]">{transactions.length} recent entries</span>
+      <section className="bg-[#FDFCFA] rounded-2xl border border-[#E5E1D8] overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#E5E1D8] flex items-center justify-between">
+          <h2 className="font-display text-base font-bold text-[#081B33]">Transaction history</h2>
+          <span className="font-mono text-[11px] text-[#64748B]">{transactions.length} entries</span>
         </div>
 
         {txLoading ? (

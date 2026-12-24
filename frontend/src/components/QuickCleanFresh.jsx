@@ -39,7 +39,7 @@ const QuickCleanFresh = () => {
         <div className="max-w-2xl space-y-6">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-medium text-white/90">
             <span className="w-1.5 h-1.5 rounded-full bg-[#7CC4FF]" />
-            <span>How Andes works · 24h Standard &amp; 4h Instant</span>
+            <span>How Andes works · 48h Standard &amp; 4h Instant</span>
           </div>
 
           <h1 className="font-display text-[2.35rem] sm:text-5xl lg:text-[3.75rem] font-extrabold text-white tracking-[-0.04em] leading-[1.03]">

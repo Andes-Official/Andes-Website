@@ -77,6 +77,7 @@ const OrderConfirmation = () => {
             variant="celebrate"
             interactive
             withWhiteBg
+            showPartyBadge={false}
             className="h-20 w-20 rounded-3xl p-3 shadow-lg border border-sky-100"
             alt="Order confirmed"
           />

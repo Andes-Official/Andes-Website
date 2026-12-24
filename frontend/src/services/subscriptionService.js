@@ -324,6 +324,43 @@ export function planPieceKeyFor(item, cartMode = 'regular') {
   return null;
 }
 
+function formatCarriedOver(carried, kgService = 'wash_iron') {
+  if (!carried || typeof carried !== 'object') return '';
+  const parts = [];
+  const kg = Number(carried.kg || 0);
+  if (Number.isFinite(kg) && kg > 0) {
+    const label = kgService === 'wash_fold' ? 'Wash & Fold' : 'Wash & Iron';
+    parts.push(`${Number.isInteger(kg) ? kg : kg.toFixed(1)} kg ${label}`);
+  }
+  const pieces = carried.pieces && typeof carried.pieces === 'object' ? carried.pieces : {};
+  for (const k of PIECE_KEYS) {
+    const n = Math.floor(Number(pieces[k] || 0));
+    if (n > 0) parts.push(`${n} ${PIECE_LABELS[k] || k}`);
+  }
+  return parts.join(', ');
+}
+
+/**
+ * Returns true when any active bucket (kg or pieces) has reached 80%+ usage,
+ * matching `PlanStatus.renewSuggested()` on the mobile app.
+ */
+export function isRenewalSuggested(activeSub) {
+  if (!activeSub?.active) return false;
+  if (activeSub.unlimited || activeSub.employeeBenefit) return false;
+  if (activeSub.kind !== 'piece' && activeSub.planKg > 0) {
+    if (activeSub.usedKg / activeSub.planKg >= 0.8) return true;
+  }
+  if (activeSub.kind !== 'kg' && activeSub.pieces) {
+    for (const k of PIECE_KEYS) {
+      const total = Number(activeSub.pieces[k] || 0);
+      if (total <= 0) continue;
+      const used = Number(activeSub.usedPieces?.[k] || 0);
+      if (used / total >= 0.8) return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Derive active subscription summary from the user's hydrated Firestore doc
  * (zero Cloud Function calls on page load), optionally enriched with live
@@ -542,6 +579,10 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
           : toDateObj(user?.subscriptionStartDate),
         expiryDate,
         couponCode: user?.subscriptionCouponCode || '',
+        carriedOver: formatCarriedOver(
+          plan.carriedOver || user?.subscriptionPlan?.carriedOver,
+          plan.kgService
+        ),
       };
     }
   }
@@ -748,6 +789,7 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
     startDate: toDateObj(user.subscriptionStartDate),
     expiryDate,
     couponCode: user.subscriptionCouponCode || '',
+    carriedOver: formatCarriedOver(rawPlan?.carriedOver, rawPlan?.kgService),
   };
 }
 

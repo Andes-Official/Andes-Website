@@ -6,7 +6,7 @@ const PRINCIPLES = [
     num: "01",
     title: "Complete end-to-end handling",
     description:
-      "Pickup, fabric sorting, stain treatment, pressing, and 24-hour doorstep return, plus 4-hour Andes Instant when you need clothes back the same day.",
+      "Pickup, fabric sorting, stain treatment, pressing, and 48-hour doorstep return, plus 4-hour Andes Instant when you need clothes back the same day.",
   },
   {
     num: "02",

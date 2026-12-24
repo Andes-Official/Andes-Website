@@ -136,6 +136,7 @@ const NotFound = () => {
                 </div>
               ) : (
                 <div className="relative w-48 h-48 sm:w-52 sm:h-52 flex items-center justify-center">
+                  {/* Crooked Roof + Upside-Down Smile 404 Andes Logo (click 10 times to cheer it up!) */}
                   <AndesLogo
                     variant="sad"
                     interactive

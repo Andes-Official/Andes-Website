@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useLocation, Link, useNavigate } from "react-router-dom";
 import AndesLogo from "./AndesLogo";
+import UserAvatar from "./UserAvatar";
 import { useAuth } from "../context/AuthContext";
 import { useOrder } from "../context/OrderContext";
 import { subscribeToWallet } from "../services/walletService";
@@ -218,13 +219,25 @@ const Navbar = () => {
                 </Link>
                 <Link
                   to="/dashboard"
-                  className={`inline-flex items-center gap-2 h-10 px-5 rounded-full text-sm font-semibold transition-colors ${
+                  className={`inline-flex items-center gap-2 h-10 ${
+                    currentUser?.profilePhotoUrl || currentUser?.photoURL ? "pl-2.5 pr-4" : "px-5"
+                  } rounded-full text-sm font-semibold transition-colors ${
                     isHeroOverlay
                       ? "bg-white text-[#081B33] hover:bg-[#EAF4FF]"
                       : "bg-[#081B33] text-white hover:bg-[#0A6FD8]"
                   }`}
                 >
-                  <FaUserCircle className="text-base" />
+                  {currentUser?.profilePhotoUrl || currentUser?.photoURL ? (
+                    <UserAvatar
+                      user={currentUser}
+                      sizeClass="w-6 h-6"
+                      roundedClass="rounded-full"
+                      textClass="text-[11px]"
+                      className="ring-1 ring-white/30"
+                    />
+                  ) : (
+                    <FaUserCircle className="text-base" />
+                  )}
                   <span>My account</span>
                 </Link>
                 <button
@@ -333,6 +346,23 @@ const Navbar = () => {
         <div className="p-5 border-t border-[#E5E1D8] space-y-2.5 bg-[#F7F5F0]">
           {currentUser ? (
             <>
+              <div className="flex items-center gap-3 pb-1">
+                <UserAvatar
+                  user={currentUser}
+                  sizeClass="w-9 h-9"
+                  roundedClass="rounded-full"
+                  textClass="text-sm"
+                  className="ring-1 ring-[#E5E1D8]"
+                />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-[#081B33] truncate">
+                    {currentUser.name || currentUser.fullName || currentUser.displayName || "Andes Customer"}
+                  </p>
+                  <p className="text-[11.5px] text-[#526071] truncate">
+                    {currentUser.mobile || currentUser.email || ""}
+                  </p>
+                </div>
+              </div>
               <Link
                 to="/dashboard"
                 onClick={closeMenu}

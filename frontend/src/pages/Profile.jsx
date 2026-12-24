@@ -6,13 +6,25 @@ import { useAuth } from '../context/AuthContext';
 import { db } from '../firebase';
 import AddressList from '../components/AddressList';
 import StudentVerificationModal from '../components/StudentVerificationModal';
+import UserAvatar from '../components/UserAvatar';
+import ProfileAvatarEditorModal from '../components/ProfileAvatarEditorModal';
+import { validateProfilePhotoFile } from '../services/profilePhotoService';
 import {
   fetchLiveSubscriptionStatus,
   fetchSubscriptionOffer,
   getActiveSubscriptionSummary,
 } from '../services/subscriptionService';
 import { FcGoogle } from 'react-icons/fc';
-import { FaCheckCircle, FaEdit, FaSave, FaTimes, FaGraduationCap, FaApple } from 'react-icons/fa';
+import {
+  FaCheckCircle,
+  FaEdit,
+  FaSave,
+  FaTimes,
+  FaGraduationCap,
+  FaApple,
+  FaCamera,
+  FaUpload,
+} from 'react-icons/fa';
 import { TierBadge } from '../components/TierMembershipCard';
 
 const Profile = () => {
@@ -58,6 +70,42 @@ const Profile = () => {
   const [studentVerification, setStudentVerification] = useState(null);
   const [studentModalOpen, setStudentModalOpen] = useState(false);
 
+  const [avatarModalOpen, setAvatarModalOpen] = useState(false);
+  const [droppedAvatarFile, setDroppedAvatarFile] = useState(null);
+  const [avatarDragOver, setAvatarDragOver] = useState(false);
+  const hasProfilePhoto = Boolean(currentUser?.profilePhotoUrl || currentUser?.photoURL);
+
+  const openAvatarEditor = (file = null) => {
+    setDroppedAvatarFile(file);
+    setAvatarModalOpen(true);
+  };
+
+  const handleAvatarDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!avatarDragOver) setAvatarDragOver(true);
+  };
+
+  const handleAvatarDragLeave = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setAvatarDragOver(false);
+  };
+
+  const handleAvatarDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setAvatarDragOver(false);
+    const file = e.dataTransfer?.files?.[0];
+    if (!file) return;
+    try {
+      validateProfilePhotoFile(file);
+      openAvatarEditor(file);
+    } catch (err) {
+      toast.error(err?.message || 'Unsupported image file.');
+    }
+  };
+
   useEffect(() => {
     setNameInput(displayName);
   }, [displayName]);
@@ -70,7 +118,6 @@ const Profile = () => {
         if (alive) setStudentVerification(res?.studentVerification || null);
       })
       .catch(() => {});
-
     return () => {
       alive = false;
     };
@@ -197,11 +244,33 @@ const Profile = () => {
 
       {/* Account Card */}
       <section className="bg-[#FDFCFA] rounded-2xl border border-[#E5E1D8] overflow-hidden">
-        <div className="p-6 border-b border-[#E5E1D8] bg-[#F7F5F0]/70 flex flex-wrap items-center justify-between gap-4">
+        <div
+          onDragOver={handleAvatarDragOver}
+          onDragLeave={handleAvatarDragLeave}
+          onDrop={handleAvatarDrop}
+          className={`p-6 border-b border-[#E5E1D8] flex flex-wrap items-center justify-between gap-4 transition-colors ${
+            avatarDragOver ? 'bg-[#EAF4FF] ring-2 ring-inset ring-[#0A6FD8]' : 'bg-[#F7F5F0]/70'
+          }`}
+        >
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-[#081B33] text-[#FDFCFA] font-display font-bold text-xl flex items-center justify-center shrink-0">
-              {(displayName || 'U').charAt(0).toUpperCase()}
-            </div>
+            <button
+              type="button"
+              onClick={() => openAvatarEditor(null)}
+              title="Click or drop an image / GIF to update profile picture"
+              className="relative group w-16 h-16 rounded-2xl shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6FD8]"
+            >
+              <UserAvatar
+                user={currentUser}
+                sizeClass="w-16 h-16"
+                roundedClass="rounded-2xl"
+                textClass="text-2xl"
+                showGifBadge
+                className="ring-1 ring-[#E5E1D8]"
+              />
+              <span className="absolute inset-0 rounded-2xl bg-[#081B33]/55 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                <FaCamera size={16} />
+              </span>
+            </button>
             <div>
               <h2 className="font-display text-xl font-bold text-[#081B33]">
                 {displayName || 'Andes Customer'}
@@ -209,6 +278,20 @@ const Profile = () => {
               <p className="text-sm text-[#526071]">
                 {currentUser?.mobile || currentUser?.email || 'Account active'}
               </p>
+              <button
+                type="button"
+                onClick={() => openAvatarEditor(null)}
+                className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0A6FD8] hover:underline"
+              >
+                <FaUpload size={10} />
+                <span>
+                  {avatarDragOver
+                    ? 'Drop image or GIF here'
+                    : hasProfilePhoto
+                    ? 'Edit or change photo'
+                    : 'Upload photo or GIF'}
+                </span>
+              </button>
             </div>
           </div>
 
@@ -496,6 +579,19 @@ const Profile = () => {
         onVerified={(verification) => {
           setStudentVerification(verification);
           toast.success('Student email verified! You can now access Student Plans.');
+        }}
+      />
+
+      <ProfileAvatarEditorModal
+        open={avatarModalOpen}
+        user={currentUser}
+        initialFile={droppedAvatarFile}
+        onClose={() => {
+          setAvatarModalOpen(false);
+          setDroppedAvatarFile(null);
+        }}
+        onSaved={async () => {
+          await refreshCurrentUser?.();
         }}
       />
     </div>

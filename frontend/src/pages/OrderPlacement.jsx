@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useOrder } from '../context/OrderContext';
 import { useAuth } from '../context/AuthContext';
@@ -105,6 +105,7 @@ const OrderPlacement = () => {
   // Payment method
   const [paymentMethod, setPaymentMethod] = useState('cod');
   const phonePeWebEnabled = isPhonePeWebEnabled();
+  const prefilledUidRef = useRef(null);
 
   // Keep selected date/window valid if dateOptions changes (e.g. regular <-> instant or config loaded)
   useEffect(() => {
@@ -126,20 +127,17 @@ const OrderPlacement = () => {
   }, []);
 
   useEffect(() => {
-    if (!currentUser) return;
-    if (!contactPhone) {
-      setContactPhone(currentUser.mobile || currentUser.phoneNumber || '');
+    if (!currentUser?.uid || prefilledUidRef.current === currentUser.uid) return;
+    prefilledUidRef.current = currentUser.uid;
+    setContactPhone(currentUser.mobile || currentUser.phoneNumber || '');
+    const existingName = String(
+      currentUser.name || currentUser.fullName || currentUser.displayName || ''
+    ).trim();
+    const lower = existingName.toLowerCase();
+    if (existingName && lower !== 'unknown' && lower !== 'andes customer') {
+      setCustomerName(existingName);
     }
-    if (!customerName) {
-      const existingName = String(
-        currentUser.name || currentUser.fullName || currentUser.displayName || ''
-      ).trim();
-      const lower = existingName.toLowerCase();
-      if (existingName && lower !== 'unknown' && lower !== 'andes customer') {
-        setCustomerName(existingName);
-      }
-    }
-  }, [currentUser, contactPhone, customerName]);
+  }, [currentUser]);
 
   // Auto-select user's default address from top-level `addresses`
   useEffect(() => {
@@ -170,9 +168,13 @@ const OrderPlacement = () => {
   useEffect(() => {
     if (location.state?.selectedSlot) {
       setStep(2);
+      navigate(location.pathname, { replace: true, state: {} });
     }
+  }, [location.state, location.pathname, navigate]);
+
+  useEffect(() => {
     window.scrollTo(0, 0);
-  }, [location.state, step]);
+  }, [step]);
 
   const [liveSubStatus, setLiveSubStatus] = useState(null);
   const [regularPlans, setRegularPlans] = useState([]);
@@ -400,6 +402,19 @@ const OrderPlacement = () => {
   };
 
   const handlePlaceOrder = async () => {
+    if (loading) return;
+    if (!Array.isArray(cart) || cart.length === 0) {
+      toast.error('Your cart is empty.');
+      return;
+    }
+    if (isBelowMOV) {
+      toast.error(`Minimum order value is ₹${minOrderValue}`);
+      return;
+    }
+    if (isInstant && appConfig.instantEnabled === false) {
+      toast.error(appConfig.instantPausedMessage || 'Andes Instant is currently paused.');
+      return;
+    }
     if (!selectedAddress) {
       toast.error('Please select or add a Pune pickup address.');
       return;
@@ -543,6 +558,10 @@ const OrderPlacement = () => {
         couponDiscount: effectiveCouponDiscount,
         walletAmountUsed: walletApplied,
         paymentMethod: finalTotal === 0 && walletApplied > 0 ? 'wallet' : 'cod',
+        paymentStatus:
+          finalTotal === 0 && (walletApplied > 0 || planCover.fullyCovered)
+            ? 'completed'
+            : 'pending',
         customerName: cleanName,
         userPhone: contactPhone,
         proceedWithIroningAnyway: hasIroningItems ? proceedWithIroningAnyway : false,

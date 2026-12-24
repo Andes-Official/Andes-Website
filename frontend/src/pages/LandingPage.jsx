@@ -100,9 +100,9 @@ const HOW_IT_WORKS = [
     tabLabel: "Book slot",
     title: "Schedule a doorstep window",
     description:
-      "Pick your Pune address, choose 24-hour Standard or 4-hour Instant, and lock a 3-hour slot. No weighing or pre-counting needed.",
+      "Pick your Pune address, choose 48-hour Standard or 4-hour Instant, and lock your 6–10 PM slot. No weighing or pre-counting needed.",
     points: [
-      "Regular 24h or 4-hour Andes Instant",
+      "Regular 48h or 4-hour Andes Instant",
       "Free pickup & drop on ₹300+ (₹149+ with Pass)",
     ],
     caption: "Tagged at your doorstep, zero sorting required",
@@ -135,7 +135,7 @@ const HOW_IT_WORKS = [
       "Up to 10× Andes Assured garment cover",
       "Free 24-hour re-wash if anything is missed",
     ],
-    caption: "OTP-verified doorstep return in 24 hours",
+    caption: "OTP-verified doorstep return in 48 hours",
     image: ironPhoto,
     video: "/media/delivery.mp4",
     alt: "Freshly pressed garments ready for doorstep delivery",
@@ -411,7 +411,7 @@ const LandingPage = () => {
         catalogItem: wf,
         category: "everyday",
         title: "Wash & Fold",
-        turnaround: "24h · 4h Instant",
+        turnaround: "48h · 4h Instant",
         price: wf ? Math.round(Number(wf.price)) : 59,
         unit: "kg",
         pricePrefix: "",
@@ -424,7 +424,7 @@ const LandingPage = () => {
         catalogItem: wi,
         category: "everyday",
         title: "Wash & Iron",
-        turnaround: "24h · 4h Instant",
+        turnaround: "48h · 4h Instant",
         price: wi ? Math.round(Number(wi.price)) : 89,
         unit: "kg",
         pricePrefix: "",
@@ -463,7 +463,7 @@ const LandingPage = () => {
         catalogItem: steamIron,
         category: "everyday",
         title: "Steam Iron",
-        turnaround: "24h · 4h Instant",
+        turnaround: "48h · 4h Instant",
         price: steamIron ? Math.round(Number(steamIron.price)) : 10,
         unit: "pc",
         pricePrefix: "",
@@ -631,7 +631,7 @@ const LandingPage = () => {
         <title>Andes Laundry — Pune&apos;s Doorstep Laundry &amp; Dry Cleaning</title>
         <meta
           name="description"
-          content="Schedule doorstep laundry, wash & iron, steam press, and dry cleaning in Pune. Automatic location check, free pickup & delivery, 24-hour standard or 4-hour Andes Instant."
+          content="Schedule doorstep laundry, wash & iron, steam press, and dry cleaning in Pune. Automatic location check, free pickup & delivery, 48-hour standard or 4-hour Andes Instant."
         />
         <link rel="canonical" href="https://andes.co.in/" />
       </Helmet>
@@ -710,7 +710,7 @@ const LandingPage = () => {
 
               <p className="text-[14px] sm:text-[18px] text-slate-200/90 leading-[1.55] max-w-xl font-normal">
                 Collected at your door, washed in your own RO drum, and returned folded or steam-pressed{" "}
-                {isInstant ? "within 4 hours." : "within 24 hours."}
+                {isInstant ? "within 4 hours." : "within 48 hours."}
               </p>
             </div>
 
@@ -728,7 +728,7 @@ const LandingPage = () => {
                     }`}
                   >
                     <FaClock size={10} className={!isInstant ? "text-[#0A6FD8]" : ""} />
-                    <span>Standard · 24h</span>
+                    <span>Standard · 48h</span>
                   </button>
                   <button
                     type="button"
@@ -1686,7 +1686,7 @@ const LandingPage = () => {
 
                 <div className="rounded-2xl bg-[#F4F8FD] p-3.5 space-y-1">
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="font-mono text-[#0A6FD8] font-semibold">24H STANDARD</span>
+                    <span className="font-mono text-[#0A6FD8] font-semibold">48H STANDARD</span>
                     <span className="text-[#526071]">Free pickup</span>
                   </div>
                   <p className="font-display text-xs font-bold text-[#081B33]">

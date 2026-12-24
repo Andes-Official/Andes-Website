@@ -9,6 +9,7 @@ import {
   fetchLiveSubscriptionStatus,
   fetchSubscriptionOffer,
   getActiveSubscriptionSummary,
+  isRenewalSuggested,
   validateSubscriptionCoupon,
   redeemEmployeeBenefitCoupon,
   invalidateLiveSubscriptionCache,
@@ -33,6 +34,7 @@ import {
   FaGraduationCap,
   FaGift,
   FaCalendarAlt,
+  FaExclamationTriangle,
 } from 'react-icons/fa';
 import TierMembershipCard from '../components/TierMembershipCard';
 import AndesPassCard from '../components/AndesPassCard';
@@ -61,6 +63,7 @@ const SubscriptionsPage = () => {
     () => getActiveSubscriptionSummary(currentUser, liveStatus),
     [currentUser, liveStatus]
   );
+  const renewalSuggested = useMemo(() => isRenewalSuggested(activeSub), [activeSub]);
   const studentVerification = offerData?.studentVerification || null;
   const studentReferralOffer = offerData?.studentReferral || null;
 
@@ -154,8 +157,9 @@ const SubscriptionsPage = () => {
       })
       .finally(() => {
         if (alive) {
-          searchParams.delete('merchantTransactionId');
-          setSearchParams(searchParams, { replace: true });
+          const next = new URLSearchParams(searchParams);
+          next.delete('merchantTransactionId');
+          setSearchParams(next, { replace: true });
         }
       });
 
@@ -290,6 +294,10 @@ const SubscriptionsPage = () => {
     }
     if (selectedPlan.isStudent && !studentVerification) {
       setStudentModalOpen(true);
+      return;
+    }
+    if (effectivePrice <= 0) {
+      toast.info('₹0 pass activations cannot be processed online. Please contact support to apply this coupon.');
       return;
     }
     setPurchasing(true);
@@ -465,6 +473,29 @@ const SubscriptionsPage = () => {
         </div>
       )}
 
+      {/* Used-Up or 80% Usage Renewal Reminder Banner */}
+      {activeSub.active && !activeSub.unlimited && (activeSub.usedUp || renewalSuggested) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 rounded-2xl bg-amber-50 border border-amber-300/90 text-xs text-amber-950">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+              <FaExclamationTriangle size={14} />
+            </div>
+            <div>
+              <p className="font-bold text-sm text-amber-950">
+                {activeSub.usedUp
+                  ? 'Your plan benefits are used up'
+                  : 'Your plan is almost used up'}
+              </p>
+              <p className="text-amber-900/90 mt-0.5 leading-relaxed">
+                {activeSub.usedUp
+                  ? 'Renew or upgrade any pass below to keep getting ₹0 covered items and cashback. Any remaining days or unused benefits carry over on renewal.'
+                  : "You've used over 80% of your current plan allowance. Renew early and your leftover balance carries over automatically."}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Helpful prompt for email/Google-only accounts missing their mobile-linked pass */}
       {!activeSub.active && currentUser?.uid && !currentUser?.hasPhoneProvider && (
         <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-blue-50/70 border border-blue-200 text-xs text-[#0F172A]">
@@ -575,6 +606,7 @@ const SubscriptionsPage = () => {
                   isCurrentActive={isCurrentActivePass}
                   isSelected={!activeSub.active && selectedPlan?.id === passPlan.id}
                   disabled={activeSub.active && !isCurrentActivePass}
+                  promoVideoSrc="/media/andes-pass-launch.mp4"
                   onSelect={(p) => {
                     if (activeSub.active) return;
                     setSelectedPlanId(p.id);
