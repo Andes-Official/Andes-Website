@@ -237,10 +237,28 @@ export const AuthProvider = ({ children }) => {
 
         const hasEmailProvider = Boolean(googleLinked || appleLinked || authEmail);
 
+        const explicitlyRemovedPhoto =
+            directData.profilePhotoRemoved === true ||
+            (Object.prototype.hasOwnProperty.call(directData, 'profilePhotoUrl') && !directData.profilePhotoUrl);
+        const photoURL = explicitlyRemovedPhoto
+            ? ''
+            : directData.profilePhotoUrl ||
+              directData.photoURL ||
+              legacyData.profilePhotoUrl ||
+              legacyData.photoURL ||
+              googleProvider?.photoURL ||
+              user.photoURL ||
+              '';
+
         const hydrated = {
             ...docData,
             uid: user.uid,
             email: cleanEmail,
+            photoURL,
+            profilePhotoUrl: photoURL,
+            profilePhotoPath: explicitlyRemovedPhoto ? '' : directData.profilePhotoPath || '',
+            profilePhotoIsGif: explicitlyRemovedPhoto ? false : Boolean(directData.profilePhotoIsGif),
+            profilePhotoFocus: explicitlyRemovedPhoto ? null : directData.profilePhotoFocus || null,
             googleLinked,
             googleEmail,
             appleLinked,

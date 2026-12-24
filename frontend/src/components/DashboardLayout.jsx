@@ -8,6 +8,7 @@ import { getTierTheme } from '../utils/tierTheme';
 import { toast } from 'react-toastify';
 import { FcGoogle } from 'react-icons/fc';
 import AndesLogo from './AndesLogo';
+import UserAvatar from './UserAvatar';
 import ConfirmModal from './common/ConfirmModal';
 import { HolidayNavButton } from './holiday/HolidayToggle';
 import {
@@ -159,9 +160,20 @@ const DashboardLayout = () => {
         <div className="p-4 space-y-3 border-b border-[#E5E1D8]">
           <div className="p-3 rounded-xl bg-[#F7F5F0] border border-[#E5E1D8] space-y-2.5">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-full bg-[#081B33] text-[#FDFCFA] font-display font-bold text-sm flex items-center justify-center shrink-0">
-                {displayName.charAt(0).toUpperCase()}
-              </div>
+              <Link
+                to="/dashboard/profile"
+                onClick={() => setDrawerOpen(false)}
+                aria-label="Open profile picture settings"
+                className="shrink-0"
+              >
+                <UserAvatar
+                  user={currentUser}
+                  sizeClass="w-9 h-9"
+                  roundedClass="rounded-full"
+                  textClass="text-sm"
+                  className="ring-1 ring-[#E5E1D8] hover:ring-[#0A6FD8] transition-all"
+                />
+              </Link>
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-[#081B33] truncate">{displayName}</p>
                 <p className="text-[11.5px] text-[#526071] truncate">{contactLine}</p>
