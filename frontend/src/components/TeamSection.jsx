@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FaLinkedinIn } from "react-icons/fa";
 import Aryan from "../assets/AryanGupta.png";
 import Gaurav from "../assets/Gaurav_Bind.jpeg";
@@ -216,100 +216,135 @@ function playSubtleIceFoley(audioCtxRef, kind) {
 }
 
 // High-craft alpine mountaineering ice axe SVG; pick tip anchored at (6, 12)
-const AlpineIceAxeSvg = ({ className = "" }) => (
-  <svg
-    viewBox="0 0 64 64"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    className={className}
-    aria-hidden="true"
-  >
-    {/* Ergonomic tapered deep-navy shaft */}
-    <path
-      d="M25.2 17.8 C30.5 23.8, 39.2 33.4, 50.8 48.8 L54.2 53.2 C54.7 53.8, 54.4 54.5, 53.7 54.8 L52.2 55.3 C51.5 55.5, 50.8 55.1, 50.4 54.5 L46.6 49.8 C35.8 35.8, 28.0 26.8, 22.4 20.6 Z"
-      fill="url(#andes-axe-shaft)"
-      stroke="#061224"
-      strokeWidth="0.9"
-      strokeLinejoin="round"
-    />
-    {/* Subtle brushed specular highlight along shaft spine */}
-    <path
-      d="M25.6 19.6 C31.0 25.4, 38.6 34.4, 49.5 48.8"
-      stroke="rgba(226,232,240,0.34)"
-      strokeWidth="1.05"
-      strokeLinecap="round"
-    />
-    {/* Tactile metallic lower grip wrap */}
-    <path
-      d="M41.3 39.8 L44.3 37.5 L51.6 47.2 L48.6 49.5 Z"
-      fill="url(#andes-axe-grip)"
-      stroke="#0F172A"
-      strokeWidth="0.65"
-    />
-    <path
-      d="M43.0 42.1 L46.0 39.8 M44.9 44.6 L47.9 42.3 M46.8 47.1 L49.8 44.8"
-      stroke="rgba(8,27,51,0.45)"
-      strokeWidth="0.85"
-      strokeLinecap="round"
-    />
-    {/* Champagne rivet & collar accents */}
-    <path
-      d="M22.2 20.3 L25.8 17.5 L27.3 19.3 L23.7 22.1 Z"
-      fill="url(#andes-axe-champagne)"
-      stroke="#475569"
-      strokeWidth="0.55"
-    />
-    {/* Forged steel bottom spike */}
-    <path
-      d="M50.9 54.4 L53.9 52.8 L57.4 57.6 C57.6 57.9, 57.3 58.2, 57.0 58.0 Z"
-      fill="url(#andes-axe-steel)"
-      stroke="#1E293B"
-      strokeWidth="0.7"
-      strokeLinejoin="round"
-    />
-    {/* Forged curved serrated pick + collar + adze with carabiner cutout */}
-    <path
-      fillRule="evenodd"
-      clipRule="evenodd"
-      d="M6 12
-         C10.5 10.6, 17.0 10.2, 23.6 11.4
-         L28.6 11.0
-         L35.4 9.6
-         C36.4 9.4, 37.0 10.2, 36.6 11.1
-         L34.7 14.8
-         C34.3 15.5, 33.5 15.8, 32.7 15.6
-         L28.4 14.6
-         L27.2 18.8
-         L21.9 20.4
-         L21.1 16.9
-         L19.0 17.8
-         L17.9 15.9
-         L16.1 17.2
-         L15.0 15.3
-         L13.2 16.5
-         L12.1 14.7
-         L10.3 15.5
-         L9.2 13.8
-         Z
-         M23.8 14.9
-         A1.45 1.45 0 1 0 26.7 14.9
-         A1.45 1.45 0 1 0 23.8 14.9 Z"
-      fill="url(#andes-axe-steel)"
-      stroke="#1E293B"
-      strokeWidth="0.85"
-      strokeLinejoin="round"
-    />
-    {/* Crisp bright specular bevel along top edge of pick & adze */}
-    <path
-      d="M7.1 12.1 C11.4 10.9, 17.2 10.7, 23.5 11.8 L28.5 11.4 L35.2 10.1"
-      stroke="url(#andes-axe-steel-edge)"
-      strokeWidth="1.2"
-      strokeLinecap="round"
-    />
-    {/* Collar rivet dot */}
-    <circle cx="24.2" cy="18.3" r="0.95" fill="#E7D5B0" stroke="#334155" strokeWidth="0.4" />
-  </svg>
-);
+const AlpineIceAxeSvg = ({ className = "" }) => {
+  const uid = useId().replace(/:/g, "");
+  const steelId = `${uid}-steel`;
+  const edgeId = `${uid}-edge`;
+  const shaftId = `${uid}-shaft`;
+  const gripId = `${uid}-grip`;
+  const champagneId = `${uid}-champagne`;
+
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={steelId} x1="6" y1="10" x2="36" y2="20" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#E2E8F0" />
+          <stop offset="52%" stopColor="#94A3B8" />
+          <stop offset="100%" stopColor="#334155" />
+        </linearGradient>
+        <linearGradient id={edgeId} x1="6" y1="11" x2="35" y2="10" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="60%" stopColor="#CBD5E1" />
+          <stop offset="100%" stopColor="#64748B" />
+        </linearGradient>
+        <linearGradient id={shaftId} x1="23" y1="18" x2="53" y2="55" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#1E3A5F" />
+          <stop offset="50%" stopColor="#081B33" />
+          <stop offset="100%" stopColor="#0F2544" />
+        </linearGradient>
+        <linearGradient id={gripId} x1="41" y1="38" x2="52" y2="50" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#64748B" />
+          <stop offset="50%" stopColor="#CBD5E1" />
+          <stop offset="100%" stopColor="#475569" />
+        </linearGradient>
+        <linearGradient id={champagneId} x1="22" y1="17" x2="28" y2="22" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#E7D5B0" />
+          <stop offset="100%" stopColor="#BFA16E" />
+        </linearGradient>
+      </defs>
+      {/* Ergonomic tapered deep-navy shaft */}
+      <path
+        d="M25.2 17.8 C30.5 23.8, 39.2 33.4, 50.8 48.8 L54.2 53.2 C54.7 53.8, 54.4 54.5, 53.7 54.8 L52.2 55.3 C51.5 55.5, 50.8 55.1, 50.4 54.5 L46.6 49.8 C35.8 35.8, 28.0 26.8, 22.4 20.6 Z"
+        fill={`url(#${shaftId})`}
+        stroke="#061224"
+        strokeWidth="0.9"
+        strokeLinejoin="round"
+      />
+      {/* Subtle brushed specular highlight along shaft spine */}
+      <path
+        d="M25.6 19.6 C31.0 25.4, 38.6 34.4, 49.5 48.8"
+        stroke="rgba(226,232,240,0.34)"
+        strokeWidth="1.05"
+        strokeLinecap="round"
+      />
+      {/* Tactile metallic lower grip wrap */}
+      <path
+        d="M41.3 39.8 L44.3 37.5 L51.6 47.2 L48.6 49.5 Z"
+        fill={`url(#${gripId})`}
+        stroke="#0F172A"
+        strokeWidth="0.65"
+      />
+      <path
+        d="M43.0 42.1 L46.0 39.8 M44.9 44.6 L47.9 42.3 M46.8 47.1 L49.8 44.8"
+        stroke="rgba(8,27,51,0.45)"
+        strokeWidth="0.85"
+        strokeLinecap="round"
+      />
+      {/* Champagne rivet & collar accents */}
+      <path
+        d="M22.2 20.3 L25.8 17.5 L27.3 19.3 L23.7 22.1 Z"
+        fill={`url(#${champagneId})`}
+        stroke="#475569"
+        strokeWidth="0.55"
+      />
+      {/* Forged steel bottom spike */}
+      <path
+        d="M50.9 54.4 L53.9 52.8 L57.4 57.6 C57.6 57.9, 57.3 58.2, 57.0 58.0 Z"
+        fill={`url(#${steelId})`}
+        stroke="#1E293B"
+        strokeWidth="0.7"
+        strokeLinejoin="round"
+      />
+      {/* Forged curved serrated pick + collar + adze with carabiner cutout */}
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M6 12
+           C10.5 10.6, 17.0 10.2, 23.6 11.4
+           L28.6 11.0
+           L35.4 9.6
+           C36.4 9.4, 37.0 10.2, 36.6 11.1
+           L34.7 14.8
+           C34.3 15.5, 33.5 15.8, 32.7 15.6
+           L28.4 14.6
+           L27.2 18.8
+           L21.9 20.4
+           L21.1 16.9
+           L19.0 17.8
+           L17.9 15.9
+           L16.1 17.2
+           L15.0 15.3
+           L13.2 16.5
+           L12.1 14.7
+           L10.3 15.5
+           L9.2 13.8
+           Z
+           M23.8 14.9
+           A1.45 1.45 0 1 0 26.7 14.9
+           A1.45 1.45 0 1 0 23.8 14.9 Z"
+        fill={`url(#${steelId})`}
+        stroke="#1E293B"
+        strokeWidth="0.85"
+        strokeLinejoin="round"
+      />
+      {/* Crisp bright specular bevel along top edge of pick & adze */}
+      <path
+        d="M7.1 12.1 C11.4 10.9, 17.2 10.7, 23.5 11.8 L28.5 11.4 L35.2 10.1"
+        stroke={`url(#${edgeId})`}
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+      {/* Collar rivet dot */}
+      <circle cx="24.2" cy="18.3" r="0.95" fill="#E7D5B0" stroke="#334155" strokeWidth="0.4" />
+    </svg>
+  );
+};
 
 // Rigid-body dropping alpine ice axe resting on TeamSection's bottom border line
 const DroppedIceAxe = ({ dropX, shouldDrop, nudgeTick, audioCtxRef, onEquip }) => {
@@ -318,13 +353,13 @@ const DroppedIceAxe = ({ dropX, shouldDrop, nudgeTick, audioCtxRef, onEquip }) =
   const sparksRef = useRef(null);
   const rafRef = useRef(null);
   const nudgeTimerRef = useRef(null);
-  const pointerTypeRef = useRef("mouse");
+  const pointerTypeRef = useRef("");
   const [settled, setSettled] = useState(!shouldDrop);
   const [nudging, setNudging] = useState(false);
 
   const REST_ROT = -42;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const mover = axeMoverRef.current;
     const shadow = shadowRef.current;
     const sparkGroup = sparksRef.current;
@@ -351,7 +386,13 @@ const DroppedIceAxe = ({ dropX, shouldDrop, nudgeTick, audioCtxRef, onEquip }) =
     const gravity = 1950;
     const restitution = 0.34;
     let sparks = [];
-    let lastTime = performance.now();
+    let lastTime = null;
+
+    mover.style.transform = `translate3d(0px, ${y}px, 0) rotate(${rot}deg)`;
+    if (shadow) {
+      shadow.style.transform = "translate3d(-50%, 0px, 0) scaleX(0.4)";
+      shadow.style.opacity = "0.08";
+    }
 
     const spawnSparks = (impactX) => {
       for (let i = 0; i < 6; i += 1) {
@@ -396,7 +437,8 @@ const DroppedIceAxe = ({ dropX, shouldDrop, nudgeTick, audioCtxRef, onEquip }) =
     };
 
     const step = (now) => {
-      const dt = Math.min(0.032, (now - lastTime) / 1000);
+      if (lastTime === null) lastTime = now;
+      const dt = Math.max(0, Math.min(0.032, (now - lastTime) / 1000));
       lastTime = now;
 
       vy += gravity * dt;
@@ -500,16 +542,15 @@ const DroppedIceAxe = ({ dropX, shouldDrop, nudgeTick, audioCtxRef, onEquip }) =
         left: `${dropX}px`,
         bottom: "-10px",
         transform: "translateX(-50%)",
-        width: "72px",
-        height: "64px",
+        width: "80px",
+        height: "72px",
       }}
     >
       {/* Dynamic soft contact shadow grounded on the border line */}
       <div
         ref={shadowRef}
         aria-hidden="true"
-        className="absolute left-1/2 bottom-[8px] w-14 h-[6px] rounded-full bg-[#081B33] blur-[2.5px] pointer-events-none"
-        style={{ opacity: shouldDrop ? 0.08 : 0.34, transform: "translate3d(-50%, 0px, 0) scaleX(0.4)" }}
+        className="absolute left-1/2 bottom-[8px] w-16 h-[6px] rounded-full bg-[#081B33] blur-[2.5px] pointer-events-none"
       />
 
       {/* Tiny frost sparks burst along border line on bounce */}
@@ -528,12 +569,9 @@ const DroppedIceAxe = ({ dropX, shouldDrop, nudgeTick, audioCtxRef, onEquip }) =
       {/* Physics mover + interactive pickup hit target */}
       <div
         ref={axeMoverRef}
-        className="absolute left-1/2 bottom-[6px] -ml-8 w-16 h-16 pointer-events-auto"
+        className="absolute left-1/2 bottom-[4px] -ml-9 w-[72px] h-[72px] pointer-events-auto"
         style={{
-          transformOrigin: "32px 32px",
-          transform: shouldDrop
-            ? "translate3d(0px, -210px, 0) rotate(-12deg)"
-            : `translate3d(0px, 0px, 0) rotate(${REST_ROT}deg)`,
+          transformOrigin: "36px 36px",
         }}
       >
         <button
@@ -546,15 +584,17 @@ const DroppedIceAxe = ({ dropX, shouldDrop, nudgeTick, audioCtxRef, onEquip }) =
             e.stopPropagation();
             const isTouch =
               pointerTypeRef.current === "touch" ||
-              (typeof window !== "undefined" &&
-                window.matchMedia?.("(pointer: coarse)").matches);
+              (!pointerTypeRef.current &&
+                typeof window !== "undefined" &&
+                window.matchMedia?.("(pointer: coarse) and (not (any-pointer: fine))").matches);
+            pointerTypeRef.current = "";
             onEquip(e, isTouch);
           }}
-          className={`w-full h-full flex items-center justify-center bg-transparent border-0 p-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 rounded-full ${
+          className={`w-[72px] h-[72px] flex items-center justify-center bg-transparent border-0 p-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 rounded-full ${
             settled ? "cursor-grab active:cursor-grabbing hover:scale-105 transition-transform" : "cursor-default"
           } ${nudging ? "andes-axe-nudge" : ""}`}
         >
-          <AlpineIceAxeSvg className="w-16 h-16 drop-shadow-[0_3px_6px_rgba(8,27,51,0.22)]" />
+          <AlpineIceAxeSvg className="w-[72px] h-[72px] drop-shadow-[0_3px_6px_rgba(8,27,51,0.22)]" />
         </button>
       </div>
     </div>
@@ -706,15 +746,17 @@ function drawSurfaceIce(canvas, { frostLevel, freezeWave, cracks, geo, glare }) 
   const h = rect.height;
   ctx.clearRect(0, 0, w, h);
 
-  if (frostLevel <= 0 && (!freezeWave || freezeWave.progress <= 0)) return;
+  const clampedProgress = freezeWave ? Math.max(0, Math.min(1, freezeWave.progress)) : 0;
+
+  if (frostLevel <= 0 && clampedProgress <= 0) return;
 
   ctx.save();
   // During the radial freeze sweep, clip smoothly to expanding crystalline wave
-  if (freezeWave && freezeWave.progress < 1) {
+  if (freezeWave && clampedProgress < 1) {
     const ox = freezeWave.x * w;
     const oy = freezeWave.y * h;
     const maxR = Math.hypot(Math.max(ox, w - ox), Math.max(oy, h - oy));
-    const r = maxR * freezeWave.progress;
+    const r = Math.max(0.5, maxR * clampedProgress);
     ctx.beginPath();
     ctx.arc(ox, oy, r, 0, Math.PI * 2);
     ctx.clip();
@@ -831,15 +873,15 @@ function drawSurfaceIce(canvas, { frostLevel, freezeWave, cracks, geo, glare }) 
   ctx.restore();
 
   // Leading crystalline ring glint while freezing
-  if (freezeWave && freezeWave.progress > 0 && freezeWave.progress < 1) {
+  if (freezeWave && clampedProgress > 0 && clampedProgress < 1) {
     const ox = freezeWave.x * w;
     const oy = freezeWave.y * h;
     const maxR = Math.hypot(Math.max(ox, w - ox), Math.max(oy, h - oy));
-    const r = maxR * freezeWave.progress;
+    const r = Math.max(0.5, maxR * clampedProgress);
     ctx.save();
     ctx.beginPath();
     ctx.arc(ox, oy, r, 0, Math.PI * 2);
-    ctx.strokeStyle = `rgba(255, 255, 255, ${(1 - freezeWave.progress) * 0.9})`;
+    ctx.strokeStyle = `rgba(255, 255, 255, ${(1 - clampedProgress) * 0.9})`;
     ctx.lineWidth = 2.5;
     ctx.stroke();
     ctx.restore();
@@ -960,7 +1002,7 @@ const TeamIceCard = ({
   // 60fps HiDPI physics loop for shards, crack chips & diamond dust
   const ensureFxLoop = useCallback(() => {
     if (fxRafRef.current) return;
-    lastFxTimeRef.current = performance.now();
+    lastFxTimeRef.current = null;
 
     const step = (now) => {
       const canvas = fxCanvasRef.current;
@@ -984,7 +1026,8 @@ const TeamIceCard = ({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, rect.width, rect.height);
 
-      const dt = Math.min(0.032, (now - lastFxTimeRef.current) / 1000);
+      if (lastFxTimeRef.current === null) lastFxTimeRef.current = now;
+      const dt = Math.max(0, Math.min(0.032, (now - lastFxTimeRef.current) / 1000));
       lastFxTimeRef.current = now;
 
       const alive = [];
@@ -1177,30 +1220,39 @@ const TeamIceCard = ({
   const triggerFreezeWave = (nx, ny) => {
     setPhase("freezing");
     if (freezeRafRef.current) cancelAnimationFrame(freezeRafRef.current);
-    const start = performance.now();
+    let start = null;
     const duration = 420;
 
     const frame = (now) => {
-      const rawT = Math.min(1, (now - start) / duration);
+      if (start === null) start = now;
+      const rawT = Math.max(0, Math.min(1, (now - start) / duration));
       const eased = 1 - Math.pow(1 - rawT, 3);
-      drawSurfaceIce(surfaceCanvasRef.current, {
-        frostLevel: 1,
-        freezeWave: { x: nx, y: ny, progress: eased },
-        cracks: [],
-        geo,
-        glare: glareRef.current,
-      });
-      if (rawT < 1) {
-        freezeRafRef.current = requestAnimationFrame(frame);
-      } else {
-        freezeRafRef.current = null;
+      try {
         drawSurfaceIce(surfaceCanvasRef.current, {
           frostLevel: 1,
-          freezeWave: null,
+          freezeWave: { x: nx, y: ny, progress: eased },
           cracks: [],
           geo,
           glare: glareRef.current,
         });
+      } catch {
+        // never let a canvas glitch freeze the state machine
+      }
+      if (rawT < 1) {
+        freezeRafRef.current = requestAnimationFrame(frame);
+      } else {
+        freezeRafRef.current = null;
+        try {
+          drawSurfaceIce(surfaceCanvasRef.current, {
+            frostLevel: 1,
+            freezeWave: null,
+            cracks: [],
+            geo,
+            glare: glareRef.current,
+          });
+        } catch {
+          // ignore canvas errors
+        }
         setPhase("frozen");
         onFrozenChange(member.name, true, cardRef.current);
       }
@@ -1438,6 +1490,11 @@ const TeamSection = () => {
 
   axeStateRef.current = axeState;
 
+  const setAxeStateSync = useCallback((next) => {
+    axeStateRef.current = next;
+    setAxeState(next);
+  }, []);
+
   const frozenCount = useMemo(
     () => Object.values(frozenMap).filter(Boolean).length,
     [frozenMap]
@@ -1459,41 +1516,44 @@ const TeamSection = () => {
     });
   }, []);
 
-  const handleFrozenChange = useCallback((name, isFrozen, cardEl) => {
-    const next = { ...frozenMapRef.current, [name]: isFrozen };
-    frozenMapRef.current = next;
-    const nextCount = Object.values(next).filter(Boolean).length;
-    setFrozenMap(next);
+  const handleFrozenChange = useCallback(
+    (name, isFrozen, cardEl) => {
+      const next = { ...frozenMapRef.current, [name]: isFrozen };
+      frozenMapRef.current = next;
+      const nextCount = Object.values(next).filter(Boolean).length;
+      setFrozenMap(next);
 
-    if (isFrozen && nextCount === 1 && axeStateRef.current === "hidden") {
-      const secEl = sectionRef.current;
-      if (secEl && cardEl) {
-        const secRect = secEl.getBoundingClientRect();
-        const cardRect = cardEl.getBoundingClientRect();
-        const rawX = cardRect.left - secRect.left + cardRect.width / 2;
-        const maxX = Math.max(56, secRect.width - 56);
-        setAxeDropX(Math.min(maxX, Math.max(56, rawX)));
-      } else if (secEl) {
-        setAxeDropX(Math.max(56, secEl.getBoundingClientRect().width / 2));
-      }
-      if (dismissTimerRef.current) {
+      if (isFrozen && nextCount === 1 && axeStateRef.current === "hidden") {
+        const secEl = sectionRef.current;
+        if (secEl && cardEl) {
+          const secRect = secEl.getBoundingClientRect();
+          const cardRect = cardEl.getBoundingClientRect();
+          const rawX = cardRect.left - secRect.left + cardRect.width / 2;
+          const maxX = Math.max(56, secRect.width - 56);
+          setAxeDropX(Math.min(maxX, Math.max(56, rawX)));
+        } else if (secEl) {
+          setAxeDropX(Math.max(56, secEl.getBoundingClientRect().width / 2));
+        }
+        if (dismissTimerRef.current) {
+          window.clearTimeout(dismissTimerRef.current);
+          dismissTimerRef.current = null;
+        }
+        setAxeShouldDrop(true);
+        setAxeStateSync("resting");
+      } else if (isFrozen && dismissTimerRef.current) {
         window.clearTimeout(dismissTimerRef.current);
         dismissTimerRef.current = null;
       }
-      setAxeShouldDrop(true);
-      setAxeState("resting");
-    } else if (isFrozen && dismissTimerRef.current) {
-      window.clearTimeout(dismissTimerRef.current);
-      dismissTimerRef.current = null;
-    }
-  }, []);
+    },
+    [setAxeStateSync]
+  );
 
   // Auto-dismiss axe cleanly once the last frozen portrait shatters
   useEffect(() => {
     if (frozenCount === 0 && axeState !== "hidden") {
       if (dismissTimerRef.current) window.clearTimeout(dismissTimerRef.current);
       dismissTimerRef.current = window.setTimeout(() => {
-        setAxeState("hidden");
+        setAxeStateSync("hidden");
         setIsTouchEquip(false);
         setPointerInSection(false);
         dismissTimerRef.current = null;
@@ -1504,22 +1564,25 @@ const TeamSection = () => {
       window.clearTimeout(dismissTimerRef.current);
       dismissTimerRef.current = null;
     }
-  }, [frozenCount, axeState]);
+  }, [frozenCount, axeState, setAxeStateSync]);
 
-  const handleEquipAxe = useCallback((e, isTouch) => {
-    playSubtleIceFoley(audioCtxRef, "axe_equip");
-    setIsTouchEquip(isTouch);
-    setAxeState("equipped");
-    if (!isTouch) {
-      pointerPosRef.current = { x: e.clientX, y: e.clientY };
-      setPointerInSection(true);
-      requestAnimationFrame(() => {
-        if (cursorRef.current) {
-          cursorRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
-        }
-      });
-    }
-  }, []);
+  const handleEquipAxe = useCallback(
+    (e, isTouch) => {
+      playSubtleIceFoley(audioCtxRef, "axe_equip");
+      setIsTouchEquip(isTouch);
+      setAxeStateSync("equipped");
+      if (!isTouch) {
+        pointerPosRef.current = { x: e.clientX, y: e.clientY };
+        setPointerInSection(true);
+        requestAnimationFrame(() => {
+          if (cursorRef.current) {
+            cursorRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+          }
+        });
+      }
+    },
+    [setAxeStateSync]
+  );
 
   const handleBareFrozenTap = useCallback(() => {
     if (axeState === "resting") {
@@ -1531,7 +1594,7 @@ const TeamSection = () => {
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.key === "Escape" && axeState === "equipped") {
-        setAxeState(anyFrozen ? "resting" : "hidden");
+        setAxeStateSync(anyFrozen ? "resting" : "hidden");
         setAxeShouldDrop(false);
         setIsTouchEquip(false);
         setPointerInSection(false);
@@ -1539,7 +1602,29 @@ const TeamSection = () => {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [axeState, anyFrozen]);
+  }, [axeState, anyFrozen, setAxeStateSync]);
+
+  // Window pointer tracking with generous margin around TeamSection so bottom-line pickup never flickers
+  useEffect(() => {
+    if (!axeEquipped || isTouchEquip) return;
+    const onMove = (e) => {
+      pointerPosRef.current = { x: e.clientX, y: e.clientY };
+      if (cursorRef.current) {
+        cursorRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+      }
+      const sec = sectionRef.current;
+      if (!sec) return;
+      const r = sec.getBoundingClientRect();
+      const inside =
+        e.clientX >= r.left - 16 &&
+        e.clientX <= r.right + 16 &&
+        e.clientY >= r.top - 28 &&
+        e.clientY <= r.bottom + 28;
+      setPointerInSection((prev) => (prev === inside ? prev : inside));
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onMove);
+  }, [axeEquipped, isTouchEquip]);
 
   // Visibility / window blur safety so axe cursor never lingers off-window
   useEffect(() => {
@@ -1571,7 +1656,7 @@ const TeamSection = () => {
           }
           frozenMapRef.current = {};
           setFrozenMap({});
-          setAxeState("hidden");
+          setAxeStateSync("hidden");
           setIsTouchEquip(false);
           setPointerInSection(false);
           setResetEpoch((n) => n + 1);
@@ -1581,7 +1666,7 @@ const TeamSection = () => {
     );
     obs.observe(sec);
     return () => obs.disconnect();
-  }, [anyFrozen, axeState]);
+  }, [anyFrozen, axeState, setAxeStateSync]);
 
   // Unmount cleanup
   useEffect(() => {
@@ -1595,16 +1680,6 @@ const TeamSection = () => {
     };
   }, []);
 
-  // Zero-re-render GPU cursor tracking inside TeamSection
-  const handleSectionPointerMove = (e) => {
-    if (!axeEquipped || isTouchEquip) return;
-    pointerPosRef.current = { x: e.clientX, y: e.clientY };
-    if (cursorRef.current) {
-      cursorRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
-    }
-    if (!pointerInSection) setPointerInSection(true);
-  };
-
   const handleSectionClick = () => {
     if (axeEquipped && !isTouchEquip) {
       triggerAxeSwing();
@@ -1614,20 +1689,18 @@ const TeamSection = () => {
   return (
     <section
       ref={sectionRef}
-      onPointerEnter={() => {
-        if (axeEquipped && !isTouchEquip) setPointerInSection(true);
-      }}
-      onPointerLeave={() => {
-        if (axeEquipped && !isTouchEquip) setPointerInSection(false);
-      }}
-      onPointerMove={handleSectionPointerMove}
       onClick={handleSectionClick}
       className={`relative py-16 sm:py-24 bg-[#F6F4EF] border-b border-[#E5E1D8] font-sans ${
         axeEquipped && !isTouchEquip ? "andes-axe-cursor-active" : ""
       }`}
     >
-      {/* Shared fractal hoarfrost grain filter & forged alpine ice axe gradients */}
-      <svg className="sr-only" width="0" height="0" aria-hidden="true">
+      {/* Shared fractal hoarfrost grain filter (non-clipped for reliable cross-browser url(#...) lookup) */}
+      <svg
+        width="0"
+        height="0"
+        aria-hidden="true"
+        style={{ position: "absolute", width: 0, height: 0, pointerEvents: "none" }}
+      >
         <defs>
           <filter id="andes-frost-grain" x="0%" y="0%" width="100%" height="100%">
             <feTurbulence
@@ -1642,30 +1715,6 @@ const TeamSection = () => {
               values="0 0 0 0 0.84  0 0 0 0 0.95  0 0 0 0 1  0 0 0 0.62 -0.18"
             />
           </filter>
-          <linearGradient id="andes-axe-steel" x1="6" y1="10" x2="36" y2="20" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#E2E8F0" />
-            <stop offset="52%" stopColor="#94A3B8" />
-            <stop offset="100%" stopColor="#334155" />
-          </linearGradient>
-          <linearGradient id="andes-axe-steel-edge" x1="6" y1="11" x2="35" y2="10" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#FFFFFF" />
-            <stop offset="60%" stopColor="#CBD5E1" />
-            <stop offset="100%" stopColor="#64748B" />
-          </linearGradient>
-          <linearGradient id="andes-axe-shaft" x1="23" y1="18" x2="53" y2="55" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#1E3A5F" />
-            <stop offset="50%" stopColor="#081B33" />
-            <stop offset="100%" stopColor="#0F2544" />
-          </linearGradient>
-          <linearGradient id="andes-axe-grip" x1="41" y1="38" x2="52" y2="50" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#64748B" />
-            <stop offset="50%" stopColor="#CBD5E1" />
-            <stop offset="100%" stopColor="#475569" />
-          </linearGradient>
-          <linearGradient id="andes-axe-champagne" x1="22" y1="17" x2="28" y2="22" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#E7D5B0" />
-            <stop offset="100%" stopColor="#BFA16E" />
-          </linearGradient>
         </defs>
       </svg>
 
