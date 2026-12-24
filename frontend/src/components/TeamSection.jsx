@@ -48,7 +48,7 @@ function mulberry32(seed) {
   };
 }
 
-// Whisper-quiet (~1% volume) crystalline ice foley via Web Audio API
+// Whisper-quiet (~1% volume) ice & forged steel foley via Web Audio API
 function playSubtleIceFoley(audioCtxRef, kind) {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -62,6 +62,102 @@ function playSubtleIceFoley(audioCtxRef, kind) {
     const now = ctx.currentTime;
     const master = ctx.createGain();
     master.connect(ctx.destination);
+
+    if (kind === "ice_knock") {
+      const dur = 0.06;
+      const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i += 1) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.8);
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "highpass";
+      filter.frequency.setValueAtTime(3600, now);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.0005, now);
+      nGain.gain.linearRampToValueAtTime(0.009, now + 0.005);
+      nGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      noise.connect(filter);
+      filter.connect(nGain);
+      nGain.connect(master);
+      noise.start(now);
+      noise.stop(now + dur);
+
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(3951, now);
+      osc.frequency.exponentialRampToValueAtTime(3720, now + dur);
+      const tGain = ctx.createGain();
+      tGain.gain.setValueAtTime(0.0001, now);
+      tGain.gain.linearRampToValueAtTime(0.0045, now + 0.004);
+      tGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(tGain);
+      tGain.connect(master);
+      osc.start(now);
+      osc.stop(now + dur + 0.01);
+      return;
+    }
+
+    if (kind === "axe_drop") {
+      const dur = 0.09;
+      const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i += 1) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(2400, now);
+      filter.Q.setValueAtTime(2.6, now);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.0004, now);
+      nGain.gain.linearRampToValueAtTime(0.009, now + 0.005);
+      nGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      noise.connect(filter);
+      filter.connect(nGain);
+      nGain.connect(master);
+      noise.start(now);
+      noise.stop(now + dur);
+
+      [1860, 2940].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.006);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.96, now + dur);
+        const tGain = ctx.createGain();
+        tGain.gain.setValueAtTime(0.0001, now + idx * 0.006);
+        tGain.gain.linearRampToValueAtTime(0.0045, now + idx * 0.006 + 0.004);
+        tGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(tGain);
+        tGain.connect(master);
+        osc.start(now + idx * 0.006);
+        osc.stop(now + dur + 0.015);
+      });
+      return;
+    }
+
+    if (kind === "axe_equip") {
+      const dur = 0.08;
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(2400, now);
+      osc.frequency.exponentialRampToValueAtTime(3100, now + dur);
+      const tGain = ctx.createGain();
+      tGain.gain.setValueAtTime(0.0001, now);
+      tGain.gain.linearRampToValueAtTime(0.0045, now + 0.008);
+      tGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(tGain);
+      tGain.connect(master);
+      osc.start(now);
+      osc.stop(now + dur + 0.01);
+      return;
+    }
 
     // Subtle filtered high-frequency crystal noise burst
     const dur = kind === "shatter" ? 0.28 : kind === "freeze" ? 0.34 : 0.11;
@@ -118,6 +214,352 @@ function playSubtleIceFoley(audioCtxRef, kind) {
     // audio strictly optional
   }
 }
+
+// High-craft alpine mountaineering ice axe SVG; pick tip anchored at (6, 12)
+const AlpineIceAxeSvg = ({ className = "" }) => (
+  <svg
+    viewBox="0 0 64 64"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={className}
+    aria-hidden="true"
+  >
+    {/* Ergonomic tapered deep-navy shaft */}
+    <path
+      d="M25.2 17.8 C30.5 23.8, 39.2 33.4, 50.8 48.8 L54.2 53.2 C54.7 53.8, 54.4 54.5, 53.7 54.8 L52.2 55.3 C51.5 55.5, 50.8 55.1, 50.4 54.5 L46.6 49.8 C35.8 35.8, 28.0 26.8, 22.4 20.6 Z"
+      fill="url(#andes-axe-shaft)"
+      stroke="#061224"
+      strokeWidth="0.9"
+      strokeLinejoin="round"
+    />
+    {/* Subtle brushed specular highlight along shaft spine */}
+    <path
+      d="M25.6 19.6 C31.0 25.4, 38.6 34.4, 49.5 48.8"
+      stroke="rgba(226,232,240,0.34)"
+      strokeWidth="1.05"
+      strokeLinecap="round"
+    />
+    {/* Tactile metallic lower grip wrap */}
+    <path
+      d="M41.3 39.8 L44.3 37.5 L51.6 47.2 L48.6 49.5 Z"
+      fill="url(#andes-axe-grip)"
+      stroke="#0F172A"
+      strokeWidth="0.65"
+    />
+    <path
+      d="M43.0 42.1 L46.0 39.8 M44.9 44.6 L47.9 42.3 M46.8 47.1 L49.8 44.8"
+      stroke="rgba(8,27,51,0.45)"
+      strokeWidth="0.85"
+      strokeLinecap="round"
+    />
+    {/* Champagne rivet & collar accents */}
+    <path
+      d="M22.2 20.3 L25.8 17.5 L27.3 19.3 L23.7 22.1 Z"
+      fill="url(#andes-axe-champagne)"
+      stroke="#475569"
+      strokeWidth="0.55"
+    />
+    {/* Forged steel bottom spike */}
+    <path
+      d="M50.9 54.4 L53.9 52.8 L57.4 57.6 C57.6 57.9, 57.3 58.2, 57.0 58.0 Z"
+      fill="url(#andes-axe-steel)"
+      stroke="#1E293B"
+      strokeWidth="0.7"
+      strokeLinejoin="round"
+    />
+    {/* Forged curved serrated pick + collar + adze with carabiner cutout */}
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M6 12
+         C10.5 10.6, 17.0 10.2, 23.6 11.4
+         L28.6 11.0
+         L35.4 9.6
+         C36.4 9.4, 37.0 10.2, 36.6 11.1
+         L34.7 14.8
+         C34.3 15.5, 33.5 15.8, 32.7 15.6
+         L28.4 14.6
+         L27.2 18.8
+         L21.9 20.4
+         L21.1 16.9
+         L19.0 17.8
+         L17.9 15.9
+         L16.1 17.2
+         L15.0 15.3
+         L13.2 16.5
+         L12.1 14.7
+         L10.3 15.5
+         L9.2 13.8
+         Z
+         M23.8 14.9
+         A1.45 1.45 0 1 0 26.7 14.9
+         A1.45 1.45 0 1 0 23.8 14.9 Z"
+      fill="url(#andes-axe-steel)"
+      stroke="#1E293B"
+      strokeWidth="0.85"
+      strokeLinejoin="round"
+    />
+    {/* Crisp bright specular bevel along top edge of pick & adze */}
+    <path
+      d="M7.1 12.1 C11.4 10.9, 17.2 10.7, 23.5 11.8 L28.5 11.4 L35.2 10.1"
+      stroke="url(#andes-axe-steel-edge)"
+      strokeWidth="1.2"
+      strokeLinecap="round"
+    />
+    {/* Collar rivet dot */}
+    <circle cx="24.2" cy="18.3" r="0.95" fill="#E7D5B0" stroke="#334155" strokeWidth="0.4" />
+  </svg>
+);
+
+// Rigid-body dropping alpine ice axe resting on TeamSection's bottom border line
+const DroppedIceAxe = ({ dropX, shouldDrop, nudgeTick, audioCtxRef, onEquip }) => {
+  const axeMoverRef = useRef(null);
+  const shadowRef = useRef(null);
+  const sparksRef = useRef(null);
+  const rafRef = useRef(null);
+  const nudgeTimerRef = useRef(null);
+  const pointerTypeRef = useRef("mouse");
+  const [settled, setSettled] = useState(!shouldDrop);
+  const [nudging, setNudging] = useState(false);
+
+  const REST_ROT = -42;
+
+  useEffect(() => {
+    const mover = axeMoverRef.current;
+    const shadow = shadowRef.current;
+    const sparkGroup = sparksRef.current;
+    if (!mover) return;
+
+    if (!shouldDrop) {
+      mover.style.transform = `translate3d(0px, 0px, 0) rotate(${REST_ROT}deg)`;
+      if (shadow) {
+        shadow.style.transform = "translate3d(-50%, 0px, 0) scaleX(1)";
+        shadow.style.opacity = "0.34";
+      }
+      setSettled(true);
+      return;
+    }
+
+    setSettled(false);
+    let x = 0;
+    let y = -210;
+    let vx = (Math.round(dropX) % 2 === 0 ? 1 : -1) * 26;
+    let vy = 40;
+    let rot = -12;
+    let vrot = 190;
+    let bounces = 0;
+    const gravity = 1950;
+    const restitution = 0.34;
+    let sparks = [];
+    let lastTime = performance.now();
+
+    const spawnSparks = (impactX) => {
+      for (let i = 0; i < 6; i += 1) {
+        const dir = i % 2 === 0 ? -1 : 1;
+        sparks.push({
+          x: impactX + (Math.random() - 0.5) * 14,
+          y: 0,
+          vx: dir * (28 + Math.random() * 58),
+          vy: -(32 + Math.random() * 64),
+          life: 0,
+          maxLife: 0.28 + Math.random() * 0.16,
+        });
+      }
+    };
+
+    const renderSparks = (dt) => {
+      if (!sparkGroup) return;
+      const nodes = sparkGroup.children;
+      sparks = sparks
+        .map((s) => ({
+          ...s,
+          life: s.life + dt,
+          vy: s.vy + 460 * dt,
+          x: s.x + s.vx * dt,
+          y: Math.min(2, s.y + s.vy * dt),
+        }))
+        .filter((s) => s.life < s.maxLife);
+
+      for (let i = 0; i < nodes.length; i += 1) {
+        const el = nodes[i];
+        const s = sparks[i];
+        if (!s) {
+          el.setAttribute("opacity", "0");
+          continue;
+        }
+        const t = s.life / s.maxLife;
+        el.setAttribute("cx", String(32 + s.x));
+        el.setAttribute("cy", String(54 + s.y));
+        el.setAttribute("opacity", String(((1 - t) * 0.85).toFixed(2)));
+        el.setAttribute("r", String((1.8 * (1 - t * 0.45)).toFixed(2)));
+      }
+    };
+
+    const step = (now) => {
+      const dt = Math.min(0.032, (now - lastTime) / 1000);
+      lastTime = now;
+
+      vy += gravity * dt;
+      x += vx * dt;
+      y += vy * dt;
+
+      if (bounces === 0) {
+        rot += vrot * dt;
+      } else {
+        // Spring settle smoothly toward resting angle
+        const diff = REST_ROT - rot;
+        vrot += diff * 88 * dt;
+        vrot *= Math.pow(0.08, dt);
+        rot += vrot * dt;
+      }
+
+      if (y >= 0) {
+        y = 0;
+        if (Math.abs(vy) > 65) {
+          vy = -vy * restitution;
+          vx *= 0.55;
+          bounces += 1;
+          if (bounces <= 2) {
+            playSubtleIceFoley(audioCtxRef, "axe_drop");
+            spawnSparks(x);
+          }
+          if (bounces === 1) {
+            // Pull spin back smoothly on first bounce
+            const norm = ((rot - REST_ROT + 540) % 360) - 180;
+            rot = REST_ROT + norm * 0.55;
+            vrot = (Math.random() > 0.5 ? 1 : -1) * 140;
+          }
+        } else {
+          vy = 0;
+          vx *= 0.8;
+        }
+      }
+
+      mover.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg)`;
+      if (shadow) {
+        const sc = Math.max(0.35, 1 + y / 300);
+        const op = Math.max(0.08, 0.34 + y / 520);
+        shadow.style.transform = `translate3d(calc(-50% + ${x.toFixed(1)}px), 0px, 0) scaleX(${sc.toFixed(2)})`;
+        shadow.style.opacity = op.toFixed(2);
+      }
+
+      renderSparks(dt);
+
+      const doneBody =
+        y === 0 &&
+        Math.abs(vy) < 28 &&
+        Math.abs(vx) < 6 &&
+        Math.abs(rot - REST_ROT) < 1.2 &&
+        Math.abs(vrot) < 12;
+
+      if (!doneBody || sparks.length > 0) {
+        rafRef.current = requestAnimationFrame(step);
+      } else {
+        mover.style.transform = `translate3d(${x.toFixed(1)}px, 0px, 0) rotate(${REST_ROT}deg)`;
+        if (shadow) {
+          shadow.style.transform = `translate3d(calc(-50% + ${x.toFixed(1)}px), 0px, 0) scaleX(1)`;
+          shadow.style.opacity = "0.34";
+        }
+        rafRef.current = null;
+        setSettled(true);
+      }
+    };
+
+    rafRef.current = requestAnimationFrame(step);
+
+    return () => {
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
+  }, [shouldDrop, dropX, audioCtxRef]);
+
+  useEffect(() => {
+    if (nudgeTick <= 0 || !settled) return;
+    if (nudgeTimerRef.current) window.clearTimeout(nudgeTimerRef.current);
+    setNudging(false);
+    const id = requestAnimationFrame(() => {
+      setNudging(true);
+      nudgeTimerRef.current = window.setTimeout(() => setNudging(false), 380);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [nudgeTick, settled]);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      if (nudgeTimerRef.current) window.clearTimeout(nudgeTimerRef.current);
+    };
+  }, []);
+
+  return (
+    <div
+      className="andes-ice-axe absolute z-40 pointer-events-none select-none"
+      style={{
+        left: `${dropX}px`,
+        bottom: "-10px",
+        transform: "translateX(-50%)",
+        width: "72px",
+        height: "64px",
+      }}
+    >
+      {/* Dynamic soft contact shadow grounded on the border line */}
+      <div
+        ref={shadowRef}
+        aria-hidden="true"
+        className="absolute left-1/2 bottom-[8px] w-14 h-[6px] rounded-full bg-[#081B33] blur-[2.5px] pointer-events-none"
+        style={{ opacity: shouldDrop ? 0.08 : 0.34, transform: "translate3d(-50%, 0px, 0) scaleX(0.4)" }}
+      />
+
+      {/* Tiny frost sparks burst along border line on bounce */}
+      <svg
+        viewBox="0 0 64 64"
+        className="absolute inset-0 w-full h-full pointer-events-none overflow-visible"
+        aria-hidden="true"
+      >
+        <g ref={sparksRef}>
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <circle key={i} cx="32" cy="54" r="1.6" fill="#E0F2FE" opacity="0" />
+          ))}
+        </g>
+      </svg>
+
+      {/* Physics mover + interactive pickup hit target */}
+      <div
+        ref={axeMoverRef}
+        className="absolute left-1/2 bottom-[6px] -ml-8 w-16 h-16 pointer-events-auto"
+        style={{
+          transformOrigin: "32px 32px",
+          transform: shouldDrop
+            ? "translate3d(0px, -210px, 0) rotate(-12deg)"
+            : `translate3d(0px, 0px, 0) rotate(${REST_ROT}deg)`,
+        }}
+      >
+        <button
+          type="button"
+          aria-label="Alpine ice axe"
+          onPointerDown={(e) => {
+            pointerTypeRef.current = e.pointerType || "mouse";
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            const isTouch =
+              pointerTypeRef.current === "touch" ||
+              (typeof window !== "undefined" &&
+                window.matchMedia?.("(pointer: coarse)").matches);
+            onEquip(e, isTouch);
+          }}
+          className={`w-full h-full flex items-center justify-center bg-transparent border-0 p-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 rounded-full ${
+            settled ? "cursor-grab active:cursor-grabbing hover:scale-105 transition-transform" : "cursor-default"
+          } ${nudging ? "andes-axe-nudge" : ""}`}
+        >
+          <AlpineIceAxeSvg className="w-16 h-16 drop-shadow-[0_3px_6px_rgba(8,27,51,0.22)]" />
+        </button>
+      </div>
+    </div>
+  );
+};
 
 function buildFrostGeometry(seed) {
   const rng = mulberry32(seed);
@@ -313,7 +755,12 @@ function drawSurfaceIce(canvas, { frostLevel, freezeWave, cracks, geo, glare }) 
     // Pointer-reactive specular glare sweep across the polished ice face
     const gx = (glare?.x ?? 0.32) * w;
     const gy = (glare?.y ?? 0.24) * h;
-    const specGrad = ctx.createLinearGradient(gx - w * 0.55, gy - h * 0.45, gx + w * 0.55, gy + h * 0.45);
+    const specGrad = ctx.createLinearGradient(
+      gx - w * 0.55,
+      gy - h * 0.45,
+      gx + w * 0.55,
+      gy + h * 0.45
+    );
     specGrad.addColorStop(0, "rgba(255, 255, 255, 0)");
     specGrad.addColorStop(0.42, "rgba(255, 255, 255, 0.28)");
     specGrad.addColorStop(0.5, "rgba(255, 255, 255, 0.06)");
@@ -336,7 +783,6 @@ function drawSurfaceIce(canvas, { frostLevel, freezeWave, cracks, geo, glare }) 
 
   // Precision dual-depth refractive ice cracks radiating from exact click points
   cracks.forEach((net) => {
-    // Crushed white impact core
     const ix = net.cx * w;
     const iy = net.cy * h;
     const coreGrad = ctx.createRadialGradient(ix, iy, 0, ix, iy, 16);
@@ -402,7 +848,16 @@ function drawSurfaceIce(canvas, { frostLevel, freezeWave, cracks, geo, glare }) 
 
 const PAD = 64; // Overflow margin around portrait for shard physics canvas
 
-const TeamIceCard = ({ member, audioCtxRef }) => {
+const TeamIceCard = ({
+  member,
+  audioCtxRef,
+  axeEquipped,
+  isTouchEquip,
+  resetEpoch,
+  onFrozenChange,
+  onBareFrozenTap,
+  onAxeSwing,
+}) => {
   const cardRef = useRef(null);
   const surfaceCanvasRef = useRef(null);
   const fxCanvasRef = useRef(null);
@@ -411,17 +866,22 @@ const TeamIceCard = ({ member, audioCtxRef }) => {
   const particlesRef = useRef([]);
   const lastFxTimeRef = useRef(0);
   const thawTimerRef = useRef(null);
+  const shiverTimerRef = useRef(null);
+  const shiverRafRef = useRef(null);
+  const touchStrikeTimerRef = useRef(null);
   const glareRef = useRef({ x: 0.32, y: 0.24 });
 
   const [taps, setTaps] = useState(0);
   const [phase, setPhase] = useState("normal"); // 'normal' | 'freezing' | 'frozen'
   const [cracks, setCracks] = useState([]);
-  const [shiverKey, setShiverKey] = useState(0);
+  const [shivering, setShivering] = useState(false);
   const [thawMistKey, setThawMistKey] = useState(0);
+  const [touchStrike, setTouchStrike] = useState(null); // { x, y, tick }
 
   const geo = useMemo(() => buildFrostGeometry(member.seed), [member.seed]);
 
-  const frostLevel = phase === "frozen" || phase === "freezing" ? 1 : taps === 3 ? 0.32 : taps === 4 ? 0.62 : 0;
+  const frostLevel =
+    phase === "frozen" || phase === "freezing" ? 1 : taps === 3 ? 0.32 : taps === 4 ? 0.62 : 0;
 
   const paintSurface = useCallback(
     (wave = null) => {
@@ -436,22 +896,66 @@ const TeamIceCard = ({ member, audioCtxRef }) => {
     [frostLevel, cracks, geo]
   );
 
+  // Trigger brief shiver class WITHOUT changing DOM key (keeps canvas intact!)
+  const triggerShiver = useCallback(() => {
+    if (shiverTimerRef.current) window.clearTimeout(shiverTimerRef.current);
+    if (shiverRafRef.current) cancelAnimationFrame(shiverRafRef.current);
+    setShivering(false);
+    shiverRafRef.current = requestAnimationFrame(() => {
+      shiverRafRef.current = null;
+      setShivering(true);
+      shiverTimerRef.current = window.setTimeout(() => {
+        setShivering(false);
+        shiverTimerRef.current = null;
+      }, 230);
+    });
+  }, []);
+
   useEffect(() => {
     if (phase !== "freezing") {
       paintSurface(null);
     }
   }, [phase, paintSurface]);
 
+  // Resize listener ONLY — never cancels active freeze/fx animation frames!
   useEffect(() => {
     const onResize = () => paintSurface(null);
     window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [paintSurface]);
+
+  // Dedicated unmount-only cleanup
+  useEffect(() => {
     return () => {
-      window.removeEventListener("resize", onResize);
       if (freezeRafRef.current) cancelAnimationFrame(freezeRafRef.current);
       if (fxRafRef.current) cancelAnimationFrame(fxRafRef.current);
+      if (shiverRafRef.current) cancelAnimationFrame(shiverRafRef.current);
       if (thawTimerRef.current) window.clearTimeout(thawTimerRef.current);
+      if (shiverTimerRef.current) window.clearTimeout(shiverTimerRef.current);
+      if (touchStrikeTimerRef.current) window.clearTimeout(touchStrikeTimerRef.current);
     };
-  }, [paintSurface]);
+  }, []);
+
+  // Reset card cleanly when user scrolls away from the Team section
+  useEffect(() => {
+    if (resetEpoch <= 0) return;
+    if (freezeRafRef.current) {
+      cancelAnimationFrame(freezeRafRef.current);
+      freezeRafRef.current = null;
+    }
+    setPhase("normal");
+    setTaps(0);
+    setCracks([]);
+    setShivering(false);
+    setTouchStrike(null);
+    drawSurfaceIce(surfaceCanvasRef.current, {
+      frostLevel: 0,
+      freezeWave: null,
+      cracks: [],
+      geo,
+      glare: glareRef.current,
+    });
+  }, [resetEpoch, geo]);
 
   // 60fps HiDPI physics loop for shards, crack chips & diamond dust
   const ensureFxLoop = useCallback(() => {
@@ -522,7 +1026,6 @@ const TeamIceCard = ({ member, audioCtxRef }) => {
           ctx.lineWidth = 1.1;
           ctx.stroke();
 
-          // Subtle internal bevel facet glint
           const glint = Math.pow(tumbleX, 6);
           if (glint > 0.4) {
             ctx.fillStyle = `rgba(255, 255, 255, ${alpha * glint * 0.65})`;
@@ -530,7 +1033,6 @@ const TeamIceCard = ({ member, audioCtxRef }) => {
           }
           ctx.restore();
         } else {
-          // Diamond-dust glitter speck
           ctx.save();
           ctx.globalAlpha = alpha;
           ctx.fillStyle = "#E8F7FF";
@@ -692,7 +1194,15 @@ const TeamIceCard = ({ member, audioCtxRef }) => {
         freezeRafRef.current = requestAnimationFrame(frame);
       } else {
         freezeRafRef.current = null;
+        drawSurfaceIce(surfaceCanvasRef.current, {
+          frostLevel: 1,
+          freezeWave: null,
+          cracks: [],
+          geo,
+          glare: glareRef.current,
+        });
         setPhase("frozen");
+        onFrozenChange(member.name, true, cardRef.current);
       }
     };
     freezeRafRef.current = requestAnimationFrame(frame);
@@ -703,42 +1213,63 @@ const TeamIceCard = ({ member, audioCtxRef }) => {
     const nx = rect ? Math.min(0.95, Math.max(0.05, (e.clientX - rect.left) / rect.width)) : 0.5;
     const ny = rect ? Math.min(0.95, Math.max(0.05, (e.clientY - rect.top) / rect.height)) : 0.5;
 
+    if (phase === "freezing") return;
+
     if (phase === "normal") {
+      if (axeEquipped) return;
       const next = taps + 1;
       if (next >= 5) {
         setTaps(0);
         setCracks([]);
-        setShiverKey((k) => k + 1);
+        triggerShiver();
         playSubtleIceFoley(audioCtxRef, "freeze");
         triggerFreezeWave(nx, ny);
       } else {
         setTaps(next);
-        if (next >= 3) setShiverKey((k) => k + 1);
+        if (next >= 3) triggerShiver();
       }
       return;
     }
 
-    if (phase === "freezing") return;
+    // Frozen portrait tapped bare-handed: solid crystal knock, does NOT crack
+    if (!axeEquipped) {
+      playSubtleIceFoley(audioCtxRef, "ice_knock");
+      triggerShiver();
+      onBareFrozenTap();
+      return;
+    }
 
-    // Frozen state: crack 1, crack 2, then full 60fps shatter on 3rd tap
+    // Frozen portrait struck with the equipped alpine ice axe
+    e.stopPropagation?.();
+    onAxeSwing();
+    if (isTouchEquip) {
+      if (touchStrikeTimerRef.current) window.clearTimeout(touchStrikeTimerRef.current);
+      setTouchStrike({ x: nx * 100, y: ny * 100, tick: Date.now() });
+      touchStrikeTimerRef.current = window.setTimeout(() => {
+        setTouchStrike(null);
+        touchStrikeTimerRef.current = null;
+      }, 290);
+    }
+
     if (cracks.length < 2) {
       playSubtleIceFoley(audioCtxRef, "crack");
-      setShiverKey((k) => k + 1);
+      triggerShiver();
       setCracks((prev) => [...prev, generateCrackNetwork(nx, ny, prev.length + member.seed)]);
       spawnCrackChips(nx, ny);
       return;
     }
 
-    // SHATTER!
+    // 3rd axe strike: full 60fps 42-shard physics shatter & cold mist thaw
     playSubtleIceFoley(audioCtxRef, "shatter");
     spawnShatterPhysics(nx, ny);
     setPhase("normal");
     setCracks([]);
     setTaps(0);
-    setShiverKey((k) => k + 1);
+    triggerShiver();
     setThawMistKey((k) => k + 1);
     if (thawTimerRef.current) window.clearTimeout(thawTimerRef.current);
     thawTimerRef.current = window.setTimeout(() => setThawMistKey(0), 820);
+    onFrozenChange(member.name, false, null);
   };
 
   const handlePointerMove = (e) => {
@@ -765,7 +1296,6 @@ const TeamIceCard = ({ member, audioCtxRef }) => {
       <div className="relative mb-4">
         <div
           ref={cardRef}
-          key={shiverKey > 0 ? `s-${shiverKey}` : "idle"}
           onClick={handleClick}
           onPointerMove={handlePointerMove}
           role="button"
@@ -773,13 +1303,17 @@ const TeamIceCard = ({ member, audioCtxRef }) => {
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
-              handleClick({ clientX: 0, clientY: 0 });
+              const rect = cardRef.current?.getBoundingClientRect();
+              handleClick({
+                clientX: rect ? rect.left + rect.width / 2 : 0,
+                clientY: rect ? rect.top + rect.height / 2 : 0,
+              });
             }
           }}
           aria-label={member.name}
-          className={`aspect-[4/4.5] rounded-3xl overflow-hidden bg-[#EAE5DB] relative border select-none cursor-pointer transition-all duration-500 ${
-            shiverKey > 0 ? "andes-ice-shiver" : ""
-          } ${
+          className={`aspect-[4/4.5] rounded-3xl overflow-hidden bg-[#EAE5DB] relative border select-none transition-all duration-500 ${
+            axeEquipped && !isTouchEquip ? "cursor-none" : "cursor-pointer"
+          } ${shivering ? "andes-ice-shiver" : ""} ${
             isFrozenVisual
               ? "border-white/75 ring-1 ring-sky-200/70 shadow-[0_18px_40px_-14px_rgba(14,116,144,0.38)]"
               : "border-[#E5E1D8]"
@@ -827,6 +1361,24 @@ const TeamIceCard = ({ member, audioCtxRef }) => {
               className="pointer-events-none andes-thaw-mist absolute inset-0 bg-gradient-to-t from-sky-100/55 via-white/35 to-transparent"
             />
           )}
+
+          {/* Mobile/touch inline axe chop visual at exact tap coordinates */}
+          {touchStrike && (
+            <div
+              key={touchStrike.tick}
+              aria-hidden="true"
+              className="pointer-events-none absolute z-30 andes-touch-strike"
+              style={{
+                left: `${touchStrike.x}%`,
+                top: `${touchStrike.y}%`,
+                width: "52px",
+                height: "52px",
+                transformOrigin: "38px 38px",
+              }}
+            >
+              <AlpineIceAxeSvg className="w-[52px] h-[52px] drop-shadow-[0_4px_8px_rgba(8,27,51,0.3)]" />
+            </div>
+          )}
         </div>
 
         {/* Full-bleed overflow HiDPI physics canvas for glass shards & diamond dust */}
@@ -863,19 +1415,218 @@ const TeamIceCard = ({ member, audioCtxRef }) => {
 };
 
 const TeamSection = () => {
+  const sectionRef = useRef(null);
   const audioCtxRef = useRef(null);
+  const cursorRef = useRef(null);
+  const swingTimerRef = useRef(null);
+  const swingRafRef = useRef(null);
+  const dismissTimerRef = useRef(null);
+  const hasIntersectedRef = useRef(false);
+  const pointerPosRef = useRef({ x: -200, y: -200 });
+  const frozenMapRef = useRef({});
+  const axeStateRef = useRef("hidden");
 
+  const [frozenMap, setFrozenMap] = useState({});
+  const [axeState, setAxeState] = useState("hidden"); // 'hidden' | 'resting' | 'equipped'
+  const [axeShouldDrop, setAxeShouldDrop] = useState(true);
+  const [axeDropX, setAxeDropX] = useState(200);
+  const [axeNudgeTick, setAxeNudgeTick] = useState(0);
+  const [isTouchEquip, setIsTouchEquip] = useState(false);
+  const [pointerInSection, setPointerInSection] = useState(false);
+  const [axeSwinging, setAxeSwinging] = useState(false);
+  const [resetEpoch, setResetEpoch] = useState(0);
+
+  axeStateRef.current = axeState;
+
+  const frozenCount = useMemo(
+    () => Object.values(frozenMap).filter(Boolean).length,
+    [frozenMap]
+  );
+  const anyFrozen = frozenCount > 0;
+  const axeEquipped = axeState === "equipped";
+
+  const triggerAxeSwing = useCallback(() => {
+    if (swingTimerRef.current) window.clearTimeout(swingTimerRef.current);
+    if (swingRafRef.current) cancelAnimationFrame(swingRafRef.current);
+    setAxeSwinging(false);
+    swingRafRef.current = requestAnimationFrame(() => {
+      swingRafRef.current = null;
+      setAxeSwinging(true);
+      swingTimerRef.current = window.setTimeout(() => {
+        setAxeSwinging(false);
+        swingTimerRef.current = null;
+      }, 205);
+    });
+  }, []);
+
+  const handleFrozenChange = useCallback((name, isFrozen, cardEl) => {
+    const next = { ...frozenMapRef.current, [name]: isFrozen };
+    frozenMapRef.current = next;
+    const nextCount = Object.values(next).filter(Boolean).length;
+    setFrozenMap(next);
+
+    if (isFrozen && nextCount === 1 && axeStateRef.current === "hidden") {
+      const secEl = sectionRef.current;
+      if (secEl && cardEl) {
+        const secRect = secEl.getBoundingClientRect();
+        const cardRect = cardEl.getBoundingClientRect();
+        const rawX = cardRect.left - secRect.left + cardRect.width / 2;
+        const maxX = Math.max(56, secRect.width - 56);
+        setAxeDropX(Math.min(maxX, Math.max(56, rawX)));
+      } else if (secEl) {
+        setAxeDropX(Math.max(56, secEl.getBoundingClientRect().width / 2));
+      }
+      if (dismissTimerRef.current) {
+        window.clearTimeout(dismissTimerRef.current);
+        dismissTimerRef.current = null;
+      }
+      setAxeShouldDrop(true);
+      setAxeState("resting");
+    } else if (isFrozen && dismissTimerRef.current) {
+      window.clearTimeout(dismissTimerRef.current);
+      dismissTimerRef.current = null;
+    }
+  }, []);
+
+  // Auto-dismiss axe cleanly once the last frozen portrait shatters
+  useEffect(() => {
+    if (frozenCount === 0 && axeState !== "hidden") {
+      if (dismissTimerRef.current) window.clearTimeout(dismissTimerRef.current);
+      dismissTimerRef.current = window.setTimeout(() => {
+        setAxeState("hidden");
+        setIsTouchEquip(false);
+        setPointerInSection(false);
+        dismissTimerRef.current = null;
+      }, 220);
+      return;
+    }
+    if (frozenCount > 0 && dismissTimerRef.current) {
+      window.clearTimeout(dismissTimerRef.current);
+      dismissTimerRef.current = null;
+    }
+  }, [frozenCount, axeState]);
+
+  const handleEquipAxe = useCallback((e, isTouch) => {
+    playSubtleIceFoley(audioCtxRef, "axe_equip");
+    setIsTouchEquip(isTouch);
+    setAxeState("equipped");
+    if (!isTouch) {
+      pointerPosRef.current = { x: e.clientX, y: e.clientY };
+      setPointerInSection(true);
+      requestAnimationFrame(() => {
+        if (cursorRef.current) {
+          cursorRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+        }
+      });
+    }
+  }, []);
+
+  const handleBareFrozenTap = useCallback(() => {
+    if (axeState === "resting") {
+      setAxeNudgeTick((t) => t + 1);
+    }
+  }, [axeState]);
+
+  // Escape key returns equipped axe to the bottom border line
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === "Escape" && axeState === "equipped") {
+        setAxeState(anyFrozen ? "resting" : "hidden");
+        setAxeShouldDrop(false);
+        setIsTouchEquip(false);
+        setPointerInSection(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [axeState, anyFrozen]);
+
+  // Visibility / window blur safety so axe cursor never lingers off-window
+  useEffect(() => {
+    const onHide = () => {
+      setPointerInSection(false);
+    };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("blur", onHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("blur", onHide);
+    };
+  }, []);
+
+  // Reset cleanly when the user scrolls completely away from the Team section
+  useEffect(() => {
+    const sec = sectionRef.current;
+    if (!sec || typeof IntersectionObserver === "undefined") return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        if (entry.isIntersecting) {
+          hasIntersectedRef.current = true;
+        } else if (hasIntersectedRef.current && (anyFrozen || axeState !== "hidden")) {
+          if (dismissTimerRef.current) {
+            window.clearTimeout(dismissTimerRef.current);
+            dismissTimerRef.current = null;
+          }
+          frozenMapRef.current = {};
+          setFrozenMap({});
+          setAxeState("hidden");
+          setIsTouchEquip(false);
+          setPointerInSection(false);
+          setResetEpoch((n) => n + 1);
+        }
+      },
+      { threshold: 0, rootMargin: "120px 0px 120px 0px" }
+    );
+    obs.observe(sec);
+    return () => obs.disconnect();
+  }, [anyFrozen, axeState]);
+
+  // Unmount cleanup
   useEffect(() => {
     return () => {
+      if (swingTimerRef.current) window.clearTimeout(swingTimerRef.current);
+      if (swingRafRef.current) cancelAnimationFrame(swingRafRef.current);
+      if (dismissTimerRef.current) window.clearTimeout(dismissTimerRef.current);
       if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
         audioCtxRef.current.close().catch(() => {});
       }
     };
   }, []);
 
+  // Zero-re-render GPU cursor tracking inside TeamSection
+  const handleSectionPointerMove = (e) => {
+    if (!axeEquipped || isTouchEquip) return;
+    pointerPosRef.current = { x: e.clientX, y: e.clientY };
+    if (cursorRef.current) {
+      cursorRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+    }
+    if (!pointerInSection) setPointerInSection(true);
+  };
+
+  const handleSectionClick = () => {
+    if (axeEquipped && !isTouchEquip) {
+      triggerAxeSwing();
+    }
+  };
+
   return (
-    <section className="py-16 sm:py-24 bg-[#F6F4EF] border-b border-[#E5E1D8] font-sans">
-      {/* Shared fractal hoarfrost grain filter (renders once, zero layout cost) */}
+    <section
+      ref={sectionRef}
+      onPointerEnter={() => {
+        if (axeEquipped && !isTouchEquip) setPointerInSection(true);
+      }}
+      onPointerLeave={() => {
+        if (axeEquipped && !isTouchEquip) setPointerInSection(false);
+      }}
+      onPointerMove={handleSectionPointerMove}
+      onClick={handleSectionClick}
+      className={`relative py-16 sm:py-24 bg-[#F6F4EF] border-b border-[#E5E1D8] font-sans ${
+        axeEquipped && !isTouchEquip ? "andes-axe-cursor-active" : ""
+      }`}
+    >
+      {/* Shared fractal hoarfrost grain filter & forged alpine ice axe gradients */}
       <svg className="sr-only" width="0" height="0" aria-hidden="true">
         <defs>
           <filter id="andes-frost-grain" x="0%" y="0%" width="100%" height="100%">
@@ -891,6 +1642,30 @@ const TeamSection = () => {
               values="0 0 0 0 0.84  0 0 0 0 0.95  0 0 0 0 1  0 0 0 0.62 -0.18"
             />
           </filter>
+          <linearGradient id="andes-axe-steel" x1="6" y1="10" x2="36" y2="20" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#E2E8F0" />
+            <stop offset="52%" stopColor="#94A3B8" />
+            <stop offset="100%" stopColor="#334155" />
+          </linearGradient>
+          <linearGradient id="andes-axe-steel-edge" x1="6" y1="11" x2="35" y2="10" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FFFFFF" />
+            <stop offset="60%" stopColor="#CBD5E1" />
+            <stop offset="100%" stopColor="#64748B" />
+          </linearGradient>
+          <linearGradient id="andes-axe-shaft" x1="23" y1="18" x2="53" y2="55" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#1E3A5F" />
+            <stop offset="50%" stopColor="#081B33" />
+            <stop offset="100%" stopColor="#0F2544" />
+          </linearGradient>
+          <linearGradient id="andes-axe-grip" x1="41" y1="38" x2="52" y2="50" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#64748B" />
+            <stop offset="50%" stopColor="#CBD5E1" />
+            <stop offset="100%" stopColor="#475569" />
+          </linearGradient>
+          <linearGradient id="andes-axe-champagne" x1="22" y1="17" x2="28" y2="22" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#E7D5B0" />
+            <stop offset="100%" stopColor="#BFA16E" />
+          </linearGradient>
         </defs>
       </svg>
 
@@ -906,10 +1681,59 @@ const TeamSection = () => {
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-7">
           {LEADERSHIP.map((member) => (
-            <TeamIceCard key={member.name} member={member} audioCtxRef={audioCtxRef} />
+            <TeamIceCard
+              key={member.name}
+              member={member}
+              audioCtxRef={audioCtxRef}
+              axeEquipped={axeEquipped}
+              isTouchEquip={isTouchEquip}
+              resetEpoch={resetEpoch}
+              onFrozenChange={handleFrozenChange}
+              onBareFrozenTap={handleBareFrozenTap}
+              onAxeSwing={triggerAxeSwing}
+            />
           ))}
         </div>
       </div>
+
+      {/* Dropping physics alpine ice axe resting on the bottom divider line */}
+      {axeState === "resting" && (
+        <DroppedIceAxe
+          dropX={axeDropX}
+          shouldDrop={axeShouldDrop}
+          nudgeTick={axeNudgeTick}
+          audioCtxRef={audioCtxRef}
+          onEquip={handleEquipAxe}
+        />
+      )}
+
+      {/* Equipped desktop ice-axe cursor (pick tip anchored pixel-exact on pointer hotspot) */}
+      {axeEquipped && !isTouchEquip && (
+        <div
+          ref={cursorRef}
+          aria-hidden="true"
+          className={`fixed top-0 left-0 pointer-events-none z-[140] will-change-transform transition-opacity duration-100 ${
+            pointerInSection ? "opacity-100" : "opacity-0"
+          }`}
+          style={{
+            transform: `translate3d(${pointerPosRef.current.x}px, ${pointerPosRef.current.y}px, 0)`,
+          }}
+        >
+          <div
+            className={axeSwinging ? "andes-axe-swing" : ""}
+            style={{
+              position: "relative",
+              left: "-5px",
+              top: "-10px",
+              width: "56px",
+              height: "56px",
+              transformOrigin: "42px 42px",
+            }}
+          >
+            <AlpineIceAxeSvg className="w-14 h-14 drop-shadow-[0_4px_10px_rgba(8,27,51,0.28)]" />
+          </div>
+        </div>
+      )}
     </section>
   );
 };
