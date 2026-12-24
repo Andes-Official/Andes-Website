@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { FaCheck, FaChevronLeft, FaChevronRight, FaLink, FaLinkedinIn } from "react-icons/fa";
+import { FaChevronLeft, FaChevronRight, FaLinkedinIn } from "react-icons/fa";
 import { toast } from "react-toastify";
 import { TEAM_MEMBERS } from "../data/teamMembers";
 
@@ -881,7 +881,6 @@ const TeamIceCard = ({
   const shiverTimerRef = useRef(null);
   const shiverRafRef = useRef(null);
   const touchStrikeTimerRef = useRef(null);
-  const copiedTimerRef = useRef(null);
   const glareRef = useRef({ x: 0.32, y: 0.24 });
 
   const [taps, setTaps] = useState(0);
@@ -890,7 +889,6 @@ const TeamIceCard = ({
   const [shivering, setShivering] = useState(false);
   const [thawMistKey, setThawMistKey] = useState(0);
   const [touchStrike, setTouchStrike] = useState(null); // { x, y, tick }
-  const [copied, setCopied] = useState(false);
 
   const geo = useMemo(() => buildFrostGeometry(member.seed), [member.seed]);
 
@@ -947,7 +945,6 @@ const TeamIceCard = ({
       if (thawTimerRef.current) window.clearTimeout(thawTimerRef.current);
       if (shiverTimerRef.current) window.clearTimeout(shiverTimerRef.current);
       if (touchStrikeTimerRef.current) window.clearTimeout(touchStrikeTimerRef.current);
-      if (copiedTimerRef.current) window.clearTimeout(copiedTimerRef.current);
     };
   }, []);
 
@@ -1328,13 +1325,7 @@ const TeamIceCard = ({
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(shareUrl).catch(() => {});
     }
-    setCopied(true);
     toast.success(`Copied link for ${member.name}`, { autoClose: 1800 });
-    if (copiedTimerRef.current) window.clearTimeout(copiedTimerRef.current);
-    copiedTimerRef.current = window.setTimeout(() => {
-      setCopied(false);
-      copiedTimerRef.current = null;
-    }, 1800);
   };
 
   return (
@@ -1446,39 +1437,27 @@ const TeamIceCard = ({
 
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="font-display text-base sm:text-lg font-bold text-[#081B33] leading-snug truncate">
+          <h3
+            onDoubleClick={handleCopyShareLink}
+            className="font-display text-base sm:text-lg font-bold text-[#081B33] leading-snug truncate select-none"
+          >
             {member.name}
           </h3>
           <p className="text-xs sm:text-sm text-[#526071] mt-0.5 truncate">{member.title}</p>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={handleCopyShareLink}
-            aria-label={`Copy share link for ${member.name}`}
-            title={`Copy link for ${member.name}`}
-            className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${
-              copied
-                ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                : "bg-white border-[#E5E1D8] text-[#526071] hover:text-[#0A6FD8] hover:border-[#0A6FD8]/40"
-            }`}
+        {member.linkedin && (
+          <a
+            href={member.linkedin}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            aria-label={`${member.name} on LinkedIn`}
+            title={`${member.name} on LinkedIn`}
+            className="w-8 h-8 rounded-full bg-white border border-[#E5E1D8] text-[#526071] hover:text-[#0A66C2] hover:border-[#0A66C2]/40 flex items-center justify-center shrink-0 transition-colors"
           >
-            {copied ? <FaCheck size={11} /> : <FaLink size={11} />}
-          </button>
-          {member.linkedin && (
-            <a
-              href={member.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              aria-label={`${member.name} on LinkedIn`}
-              title={`${member.name} on LinkedIn`}
-              className="w-8 h-8 rounded-full bg-white border border-[#E5E1D8] text-[#526071] hover:text-[#0A66C2] hover:border-[#0A66C2]/40 flex items-center justify-center shrink-0 transition-colors"
-            >
-              <FaLinkedinIn size={13} />
-            </a>
-          )}
-        </div>
+            <FaLinkedinIn size={13} />
+          </a>
+        )}
       </div>
     </div>
   );
@@ -1898,7 +1877,7 @@ const TeamSection = ({ highlightedSlug = null }) => {
       </svg>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 sm:mb-12">
+        <div className="relative z-30 flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 sm:mb-12">
           <div className="max-w-xl space-y-2">
             <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#081B33] tracking-[-0.035em]">
               The people behind Andes.
@@ -1908,31 +1887,25 @@ const TeamSection = ({ highlightedSlug = null }) => {
             </p>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
-            <span className="font-mono text-xs font-semibold text-[#526071] tabular-nums">
-              {String(scrollMetrics.activeIndex + 1).padStart(2, "0")} /{" "}
-              {String(TEAM_MEMBERS.length).padStart(2, "0")}
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => scrollRailBy(-1)}
-                disabled={scrollMetrics.atStart}
-                aria-label="Scroll team left"
-                className="w-9 h-9 rounded-full bg-white border border-[#E5E1D8] text-[#081B33] hover:border-[#081B33]/40 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
-              >
-                <FaChevronLeft size={11} />
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollRailBy(1)}
-                disabled={scrollMetrics.atEnd}
-                aria-label="Scroll team right"
-                className="w-9 h-9 rounded-full bg-white border border-[#E5E1D8] text-[#081B33] hover:border-[#081B33]/40 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
-              >
-                <FaChevronRight size={11} />
-              </button>
-            </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => scrollRailBy(-1)}
+              disabled={scrollMetrics.atStart}
+              aria-label="Scroll team left"
+              className="w-9 h-9 rounded-full bg-white border border-[#E5E1D8] text-[#081B33] hover:border-[#081B33]/40 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6FD8]/40"
+            >
+              <FaChevronLeft size={11} />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollRailBy(1)}
+              disabled={scrollMetrics.atEnd}
+              aria-label="Scroll team right"
+              className="w-9 h-9 rounded-full bg-white border border-[#E5E1D8] text-[#081B33] hover:border-[#081B33]/40 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6FD8]/40"
+            >
+              <FaChevronRight size={11} />
+            </button>
           </div>
         </div>
 
@@ -1942,7 +1915,7 @@ const TeamSection = ({ highlightedSlug = null }) => {
             ref={railRef}
             onScroll={updateScrollMetrics}
             onPointerDown={handleRailPointerDown}
-            className={`overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth pt-16 pb-16 -mt-16 -mb-16 px-1 -mx-1 ${
+            className={`overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth pt-10 pb-14 -mt-10 -mb-14 px-1 -mx-1 ${
               axeEquipped ? "" : "cursor-grab active:cursor-grabbing"
             }`}
           >
@@ -1971,14 +1944,14 @@ const TeamSection = ({ highlightedSlug = null }) => {
           {!scrollMetrics.atEnd && (
             <div
               aria-hidden="true"
-              className="pointer-events-none hidden sm:block absolute top-0 bottom-0 right-0 w-14 bg-gradient-to-l from-[#F6F4EF] to-transparent z-20"
+              className="pointer-events-none hidden sm:block absolute top-0 bottom-0 right-0 w-14 bg-gradient-to-l from-[#F6F4EF] to-transparent z-10"
             />
           )}
         </div>
 
-        {/* Interactive horizontal scrollbar track + quick-jump role index */}
+        {/* Minimal draggable horizontal scrollbar */}
         {scrollMetrics.maxScroll > 2 && (
-          <div className="relative z-10 mt-7 flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="relative z-10 mt-7">
             <div
               ref={trackRef}
               role="slider"
@@ -1996,7 +1969,7 @@ const TeamSection = ({ highlightedSlug = null }) => {
                 trackDragRef.current = true;
                 jumpRailFromTrackClientX(e.clientX);
               }}
-              className="flex-1 h-5 flex items-center cursor-pointer select-none touch-none"
+              className="w-full h-5 flex items-center cursor-pointer select-none touch-none"
             >
               <div className="relative w-full h-1.5 rounded-full bg-[#E5E1D8] overflow-hidden">
                 <div
@@ -2007,27 +1980,6 @@ const TeamSection = ({ highlightedSlug = null }) => {
                   }}
                 />
               </div>
-            </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              {TEAM_MEMBERS.map((m, idx) => {
-                const isActive = scrollMetrics.activeIndex === idx;
-                return (
-                  <button
-                    key={m.slug}
-                    type="button"
-                    onClick={() => scrollToMember(m.slug)}
-                    aria-label={`Jump to ${m.name}`}
-                    className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-bold transition-colors ${
-                      isActive
-                        ? "bg-[#081B33] text-white"
-                        : "bg-transparent text-[#64748B] hover:text-[#081B33] hover:bg-[#E5E1D8]/70"
-                    }`}
-                  >
-                    {m.shortRole}
-                  </button>
-                );
-              })}
             </div>
           </div>
         )}
