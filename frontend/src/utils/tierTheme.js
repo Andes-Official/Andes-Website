@@ -23,6 +23,7 @@ export function resolveTierKey(planOrSub) {
   if (planOrSub.isStudent || tier === 'student' || id.startsWith('stu_') || label.includes('student')) {
     return 'student';
   }
+  if (tier === 'pass' || planOrSub.kind === 'perks') return 'pass';
   if (tier === 'premium' || label.includes('premium')) return 'premium';
   if (tier === 'plus' || label.includes('plus')) return 'plus';
   if (tier === 'starter' || label.includes('starter')) return 'starter';
@@ -35,6 +36,42 @@ export function resolveTierKey(planOrSub) {
 }
 
 export const TIER_THEMES = {
+  pass: {
+    key: 'pass',
+    rank: 2,
+    code: 'ANDES PASS · VIP PERKS',
+    shortName: 'Andes Pass',
+    tagline: 'VIP perks on every order',
+    isDark: true,
+    surface: 'bg-[#0B2D5C] border-[#F5C542]/35 text-white',
+    accentSpine: 'bg-[#F5C542]',
+    innerRule: 'border-white/15',
+    eyebrow: 'text-[#FDE68A]',
+    serifAccent: 'text-[#DBEAFE]',
+    muted: 'text-[#C6DAF3]',
+    valueColor: 'text-white',
+    meterTrack: 'bg-white/15',
+    meterFill: 'bg-[#F5C542]',
+    pill: 'bg-[#F5C542]/20 text-[#FDE68A] border-[#F5C542]/40',
+    badge: 'bg-[#0B2D5C] text-[#FDE68A] border-[#F5C542]/40',
+    badgeDot: 'bg-[#F5C542]',
+    activeRing: 'ring-2 ring-[#0A6FD8]/45',
+    ctaPrimary: 'bg-[#0A6FD8] hover:bg-[#0859B0] text-white',
+    ctaSecondary: 'bg-white/10 hover:bg-white/15 text-white border-white/20',
+    cardTag: 'bg-[#EEF6FF] text-[#0A4E9B] border-[#BDD8F7]',
+    checkoutSurface: 'bg-[#EEF6FF] border-[#BDD8F7] text-[#082449]',
+    checkoutValue: 'text-[#0A5EC2]',
+    checkoutRule: 'border-[#CFE2F8]',
+    checkoutMuted: 'text-[#4B6078]',
+    sidebarCard: 'bg-[#F2F7FD] border-[#BDD8F7] text-[#082449]',
+    softSurface: 'bg-[#EEF6FF] border-[#BDD8F7] text-[#082449]',
+    softAccentSpine: 'bg-[#0A6FD8]',
+    softEyebrow: 'text-[#0A5EC2]',
+    softMuted: 'text-[#4B6078]',
+    softValue: 'text-[#082449]',
+    softRule: 'border-[#CFE2F8]',
+    softCtaSecondary: 'bg-white hover:bg-[#F5FAFF] text-[#082449] border-[#BDD8F7]',
+  },
   starter: {
     key: 'starter',
     rank: 1,

@@ -145,6 +145,38 @@ function formatOrderDate(order) {
   });
 }
 
+function safeText(val, fallback = '') {
+  if (val === null || val === undefined) return fallback;
+  if (typeof val === 'string') return val.trim() || fallback;
+  if (typeof val === 'number' || typeof val === 'boolean') return String(val);
+  if (typeof val === 'object') {
+    const picked = val.address || val.formattedAddress || val.label || val.area || '';
+    return typeof picked === 'string' && picked.trim() ? picked.trim() : fallback;
+  }
+  return fallback;
+}
+
+function safeServiceQty(val) {
+  if (typeof val === 'number' || typeof val === 'string') return val;
+  if (val && typeof val === 'object') return val.quantity ?? val.qty ?? val.count ?? 1;
+  return 1;
+}
+
+function extractOrderRating(order) {
+  const reviewObj = order?.review && typeof order.review === 'object' ? order.review : null;
+  const ratingObj = order?.rating && typeof order.rating === 'object' ? order.rating : null;
+  const rawStars = reviewObj?.rating ?? ratingObj?.rating ?? (typeof order?.rating === 'number' || typeof order?.rating === 'string' ? order.rating : 0);
+  const stars = Number(rawStars) || 0;
+  if (stars <= 0) return null;
+  const rawText =
+    typeof order?.review === 'string'
+      ? order.review
+      : reviewObj?.description || reviewObj?.comment || reviewObj?.text || ratingObj?.description || ratingObj?.comment || '';
+  const text = typeof rawText === 'string' ? rawText.trim() : '';
+  const label = safeText(order?.ratingLabel || RATING_LABELS[stars], `${stars}/5`);
+  return { stars, label, text };
+}
+
 function canCancelOrder(order) {
   const s = String(order?.status || 'pending').toLowerCase();
   return s === 'pending' || s === 'placed' || s === 'confirmed' || s === 'assigned';
@@ -224,6 +256,7 @@ const MyOrders = () => {
   const { currentUser } = useAuth();
   const { reorderFromOrder, clearCart } = useOrder();
   const { services: catalogServices } = useServiceCatalog();
+  const activeSub = useMemo(() => getActiveSubscriptionSummary(currentUser), [currentUser]);
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -249,7 +282,6 @@ const MyOrders = () => {
   // Order help (Shreya AI) modal state
   const [helpOrder, setHelpOrder] = useState(null);
   const [aiChatEnabled, setAiChatEnabled] = useState(false);
-  const activeSub = useMemo(() => getActiveSubscriptionSummary(currentUser), [currentUser]);
 
   useEffect(() => {
     fetchAppConfig()
@@ -508,7 +540,7 @@ const MyOrders = () => {
                             key={k}
                             className="text-xs font-medium text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-1 rounded-lg"
                           >
-                            {k.replace(/_(regular|instant|premium|deal)$/i, '')} × {qty}
+                            {k.replace(/_(regular|instant|premium|deal)$/i, '')} × {safeServiceQty(qty)}
                           </span>
                         ))
                       ) : (
@@ -555,28 +587,32 @@ const MyOrders = () => {
                       </div>
                       <div className="flex items-center gap-2 truncate">
                         <FaMapMarkerAlt className="text-slate-400 shrink-0" />
-                        <span className="truncate">{order.address || order.area || 'Pune'}</span>
+                        <span className="truncate">{safeText(order.address || order.area, 'Pune')}</span>
                       </div>
                     </div>
                   );
                 })()}
 
-                {/* Rating display if already rated */}
-                {order.rating && (
-                  <div className="flex items-center gap-2 text-xs bg-amber-50/70 border border-amber-200/70 px-3 py-2 rounded-xl text-amber-950">
-                    <div className="flex items-center gap-0.5 text-amber-500">
-                      {[1, 2, 3, 4, 5].map((s) => (
-                        <FaStar
-                          key={s}
-                          size={12}
-                          className={s <= order.rating ? 'text-amber-500' : 'text-slate-300'}
-                        />
-                      ))}
+                {/* Rating display if already rated (handles both scalar and mobile review object) */}
+                {(() => {
+                  const ratingInfo = extractOrderRating(order);
+                  if (!ratingInfo) return null;
+                  return (
+                    <div className="flex items-center gap-2 text-xs bg-amber-50/70 border border-amber-200/70 px-3 py-2 rounded-xl text-amber-950">
+                      <div className="flex items-center gap-0.5 text-amber-500">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <FaStar
+                            key={s}
+                            size={12}
+                            className={s <= ratingInfo.stars ? 'text-amber-500' : 'text-slate-300'}
+                          />
+                        ))}
+                      </div>
+                      <span className="font-semibold">{ratingInfo.label}</span>
+                      {ratingInfo.text && <span className="text-[#475569] truncate">• {ratingInfo.text}</span>}
                     </div>
-                    <span className="font-semibold">{order.ratingLabel || `${order.rating}/5`}</span>
-                    {order.review && <span className="text-[#475569] truncate">• {order.review}</span>}
-                  </div>
-                )}
+                  );
+                })()}
 
                 {/* Actions */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
@@ -598,7 +634,7 @@ const MyOrders = () => {
                       <span>Reorder</span>
                     </button>
 
-                    {delivered && !order.rating && (
+                    {delivered && !extractOrderRating(order) && (
                       <button
                         type="button"
                         onClick={() => {
@@ -812,7 +848,8 @@ const MyOrders = () => {
                       );
                     })() : (
                       activeSub.active &&
-                      !activeSub.unlimited && (
+                      !activeSub.unlimited &&
+                      activeSub.kind !== 'perks' && (
                         <div className="rounded-lg bg-slate-100 border border-slate-200 px-3 py-2 text-xs text-[#475569]">
                           <span className="font-semibold text-[#0F172A]">
                             Your plan doesn&apos;t cover this order.
@@ -832,7 +869,7 @@ const MyOrders = () => {
                 <div className="flex justify-between text-xs">
                   <span className="text-[#475569]">Address</span>
                   <span className="font-medium text-[#0F172A] text-right max-w-[65%]">
-                    {selectedOrder.address || selectedOrder.area || 'Pune'}
+                    {safeText(selectedOrder.address || selectedOrder.area, 'Pune')}
                   </span>
                 </div>
                 {Number(selectedOrder.couponDiscount || 0) > 0 && (

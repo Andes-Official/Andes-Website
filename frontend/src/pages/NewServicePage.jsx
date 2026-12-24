@@ -784,7 +784,13 @@ const NewServicePage = () => {
               </div>
             )}
             <CartSidebar
-              freeDeliveryThreshold={appConfig.freeDeliveryThreshold}
+              freeDeliveryThreshold={
+                activeSubscription.active &&
+                activeSubscription.freeDeliveryAbove !== null &&
+                activeSubscription.freeDeliveryAbove !== undefined
+                  ? Math.min(Number(appConfig.freeDeliveryThreshold ?? 149), Number(activeSubscription.freeDeliveryAbove))
+                  : appConfig.freeDeliveryThreshold
+              }
               activeSubscription={activeSubscription}
               planCover={planCover}
               planPercent={planPercent}

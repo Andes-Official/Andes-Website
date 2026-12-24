@@ -41,8 +41,41 @@ export const TierBadge = ({ activeSub, className = '' }) => {
   );
 };
 
+function buildPerksPassRows(activeSub) {
+  const rows = [];
+  if (Array.isArray(activeSub?.featuredBenefits)) {
+    for (const b of activeSub.featuredBenefits) {
+      if (b?.title) rows.push([b.title, 'Included', b.subtitle || 'Active on every order', null]);
+    }
+  }
+  if (Array.isArray(activeSub?.vipPerks)) {
+    for (const p of activeSub.vipPerks) {
+      if (p?.title) rows.push([p.title, 'Included', p.subtitle || 'VIP perk', null]);
+    }
+  }
+  if (rows.length > 0) return rows;
+  if (activeSub?.freeDeliveryAbove !== null && activeSub?.freeDeliveryAbove !== undefined) {
+    const t = Number(activeSub.freeDeliveryAbove);
+    rows.push([
+      t <= 0 ? 'Free Pickup & Delivery' : `Free Pickup & Delivery Above ₹${t}`,
+      'Included',
+      'Zero delivery fee on eligible orders',
+      null,
+    ]);
+  }
+  if (activeSub?.separateWash) rows.push(['100% Separate Washing & Drying', 'Included', 'Dedicated hygiene wash', null]);
+  if (activeSub?.freeSteamIroningUpgrade) rows.push(['FREE Steam Ironing Upgrade', 'Included', 'Upgraded finish at ₹0 extra', null]);
+  if (activeSub?.prioritySlots) rows.push(['Priority Slots', 'Included', 'First access to pickup slots', null]);
+  if (activeSub?.ecoFriendly) rows.push(['Eco-Friendly Only', 'Included', 'Skin-safe eco chemicals', null]);
+  if (activeSub?.support24x7) rows.push(['24×7 Support', 'Included', 'Dedicated support access', null]);
+  if (activeSub?.guarantee120Min) rows.push(['120-Min Guarantee', 'Included', 'Fast issue resolution', null]);
+  if (rows.length === 0) rows.push(['VIP Pass Benefits', 'Active', 'Applied automatically to your orders', null]);
+  return rows;
+}
+
 function buildTierLedgerRows(activeSub) {
   if (activeSub?.unlimited) return EMPLOYEE_LEDGER;
+  if (activeSub?.kind === 'perks') return buildPerksPassRows(activeSub);
   const rows = [];
   if (activeSub?.kind !== 'piece' && Number(activeSub?.planKg) > 0) {
     const washLabel = activeSub.kgService === 'wash_fold' ? 'Wash & Fold' : 'Wash & Iron';
@@ -94,6 +127,20 @@ function buildTierLedgerRows(activeSub) {
 function buildCompactSummary(activeSub) {
   if (activeSub?.unlimited) {
     return 'Unlimited wash, dry cleaning, ironing, shoes & pickups · ₹0 on all orders';
+  }
+  if (activeSub?.kind === 'perks') {
+    const bits = [];
+    if (activeSub.freeDeliveryAbove !== null && activeSub.freeDeliveryAbove !== undefined) {
+      const t = Number(activeSub.freeDeliveryAbove);
+      bits.push(t <= 0 ? 'Free delivery' : `Free delivery ≥₹${t}`);
+    }
+    if (activeSub.separateWash) bits.push('Separate wash');
+    if (activeSub.freeSteamIroningUpgrade) bits.push('Free steam ironing');
+    if (activeSub.prioritySlots) bits.push('Priority slots');
+    if (bits.length === 0 && Array.isArray(activeSub.featuredBenefits)) {
+      activeSub.featuredBenefits.slice(0, 3).forEach((b) => { if (b?.title) bits.push(b.title); });
+    }
+    return bits.length > 0 ? bits.slice(0, 3).join(' · ') : 'VIP perks active on your orders';
   }
   const bits = [];
   if (activeSub?.kind !== 'piece' && Number(activeSub?.planKg) > 0) {

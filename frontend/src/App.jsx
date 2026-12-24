@@ -11,6 +11,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import MobileStickyBtn from "./components/MobileStickyBtn";
 import AiChatWidget from "./components/AiChatWidget";
 import PageLoader from './components/common/PageLoader';
+import ErrorBoundary from './components/common/ErrorBoundary';
 import WinterSnowfallCanvas from "./components/holiday/WinterSnowfallCanvas";
 import HolidayToggle from "./components/holiday/HolidayToggle";
 import HolidayLights from "./components/holiday/HolidayLights";
@@ -77,28 +78,30 @@ function App() {
   if (location.pathname.startsWith('/dashboard')) {
     return (
       <>
-        <Suspense fallback={<PageLoader />}>
-          <Routes>
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <DashboardLayout />
-                </ProtectedRoute>
-              }
-            >
-              <Route index element={<Dashboard />} />
-              <Route path="orders" element={<MyOrders />} />
-              <Route path="wallet" element={<WalletPage />} />
-              <Route path="offers" element={<OffersReferralsPage />} />
-              <Route path="subscriptions" element={<SubscriptionsPage />} />
-              <Route path="hostel" element={<HostelOrdersPage />} />
-              <Route path="complaints" element={<ComplaintsPage />} />
-              <Route path="profile" element={<Profile />} />
-              <Route path="*" element={<Navigate to="/dashboard" replace />} />
-            </Route>
-          </Routes>
-        </Suspense>
+        <ErrorBoundary resetKey={location.pathname}>
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              <Route
+                path="/dashboard"
+                element={
+                  <ProtectedRoute>
+                    <DashboardLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<Dashboard />} />
+                <Route path="orders" element={<MyOrders />} />
+                <Route path="wallet" element={<WalletPage />} />
+                <Route path="offers" element={<OffersReferralsPage />} />
+                <Route path="subscriptions" element={<SubscriptionsPage />} />
+                <Route path="hostel" element={<HostelOrdersPage />} />
+                <Route path="complaints" element={<ComplaintsPage />} />
+                <Route path="profile" element={<Profile />} />
+                <Route path="*" element={<Navigate to="/dashboard" replace />} />
+              </Route>
+            </Routes>
+          </Suspense>
+        </ErrorBoundary>
         {toastPortal}
         <AiChatWidget />
         <WinterSnowfallCanvas />
@@ -167,29 +170,31 @@ function App() {
           <HolidayLights />
         </div>
         <div className="flex-grow">
-          <Suspense fallback={<PageLoader />}>
-            <Routes>
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/about" element={<AboutPage />} />
-              <Route path="/how-it-works" element={<Working />} />
-              <Route path="/working" element={<Navigate to="/how-it-works" replace />} />
-              <Route path="/andes-assured" element={<AndesAssured />} />
-              <Route path="/other" element={<TermsAndConditions />} />
-              <Route path="/privacypolicy" element={<PrivacyPolicy />} />
-              <Route path="/download" element={<DownloadPage />} />
-              <Route path="/services" element={<NewServicePage />} />
-              <Route path="/contact" element={<ContactUs />} />
-              <Route path="/cococalculator" element={<Calculator />} />
+          <ErrorBoundary resetKey={location.pathname}>
+            <Suspense fallback={<PageLoader />}>
+              <Routes>
+                <Route path="/" element={<LandingPage />} />
+                <Route path="/about" element={<AboutPage />} />
+                <Route path="/how-it-works" element={<Working />} />
+                <Route path="/working" element={<Navigate to="/how-it-works" replace />} />
+                <Route path="/andes-assured" element={<AndesAssured />} />
+                <Route path="/other" element={<TermsAndConditions />} />
+                <Route path="/privacypolicy" element={<PrivacyPolicy />} />
+                <Route path="/download" element={<DownloadPage />} />
+                <Route path="/services" element={<NewServicePage />} />
+                <Route path="/contact" element={<ContactUs />} />
+                <Route path="/cococalculator" element={<Calculator />} />
 
-              {/* Public Auth & Checkout Routes */}
-              <Route path="/signup" element={<SignUp />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/order" element={<OrderPlacement />} />
-              <Route path="/order-confirmation" element={<OrderConfirmation />} />
+                {/* Public Auth & Checkout Routes */}
+                <Route path="/signup" element={<SignUp />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/order" element={<OrderPlacement />} />
+                <Route path="/order-confirmation" element={<OrderConfirmation />} />
 
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </Suspense>
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Suspense>
+          </ErrorBoundary>
         </div>
         <MyFooter />
       </div>

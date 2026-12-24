@@ -20,15 +20,97 @@ function firstPosNum(...vals) {
   return 0;
 }
 
-function inferTier(rawTier, planId = '', label = '', unlimited = false) {
+function inferTier(rawTier, planId = '', label = '', unlimited = false, kind = '') {
   if (unlimited) return 'employee';
   const t = String(rawTier || '').trim().toLowerCase();
-  if (t === 'premium' || t === 'plus' || t === 'starter') return t;
+  if (t === 'pass' || t === 'premium' || t === 'plus' || t === 'starter') return t;
+  if (kind === 'perks') return 'pass';
   const hay = `${planId || ''} ${label || ''}`.toLowerCase();
   if (hay.includes('premium')) return 'premium';
   if (hay.includes('plus')) return 'plus';
   if (hay.includes('starter')) return 'starter';
+  if (/\bandes[_ ]pass\b/.test(hay)) return 'pass';
   return t;
+}
+
+function cleanFreeDeliveryAbove(val) {
+  if (val === null || val === undefined || val === '') return null;
+  const n = Number(val);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.round(n);
+}
+
+function cleanOptText(val, max = 120) {
+  if (typeof val !== 'string') return '';
+  return val.trim().slice(0, max);
+}
+
+function cleanPerkCards(val, max = 8) {
+  if (!Array.isArray(val)) return [];
+  return val
+    .map((item) => {
+      if (!item || typeof item !== 'object') return null;
+      const title = cleanOptText(item.title, 80);
+      if (!title) return null;
+      return {
+        icon: cleanOptText(item.icon || 'check', 24).toLowerCase() || 'check',
+        title,
+        subtitle: cleanOptText(item.subtitle || item.desc || '', 160),
+      };
+    })
+    .filter(Boolean)
+    .slice(0, max);
+}
+
+function extractPassPerks(...sources) {
+  let freeDeliveryAbove = null;
+  for (const src of sources) {
+    if (
+      src &&
+      typeof src === 'object' &&
+      src.freeDeliveryAbove !== undefined &&
+      src.freeDeliveryAbove !== null &&
+      src.freeDeliveryAbove !== ''
+    ) {
+      const cleaned = cleanFreeDeliveryAbove(src.freeDeliveryAbove);
+      if (cleaned !== null) {
+        freeDeliveryAbove = cleaned;
+        break;
+      }
+    }
+  }
+  const pickBool = (key) =>
+    sources.some((src) => src && typeof src === 'object' && src[key] === true);
+  const pickText = (key, max = 120) => {
+    for (const src of sources) {
+      const t = src && typeof src === 'object' ? cleanOptText(src[key], max) : '';
+      if (t) return t;
+    }
+    return '';
+  };
+  const pickCards = (key, max = 8) => {
+    for (const src of sources) {
+      const arr = src && typeof src === 'object' ? cleanPerkCards(src[key], max) : [];
+      if (arr.length > 0) return arr;
+    }
+    return [];
+  };
+  return {
+    freeDeliveryAbove,
+    freeSteamIroningUpgrade: pickBool('freeSteamIroningUpgrade'),
+    separateWash: pickBool('separateWash'),
+    prioritySlots: pickBool('prioritySlots'),
+    ecoFriendly: pickBool('ecoFriendly'),
+    support24x7: pickBool('support24x7'),
+    guarantee120Min: pickBool('guarantee120Min'),
+    promoTag: pickText('promoTag', 48),
+    offerLabel: pickText('offerLabel', 60),
+    calloutText: pickText('calloutText', 80),
+    savingsText: pickText('savingsText', 80),
+    ctaLabel: pickText('ctaLabel', 48),
+    featuredBenefits: pickCards('featuredBenefits', 6),
+    vipPerks: pickCards('vipPerks', 8),
+  };
 }
 
 function cleanStringList(val) {
@@ -71,6 +153,7 @@ function friendlyLabelFromPlan(planId, kind, kg, pieces = {}) {
       return cleaned.replace(/\b\w/g, (c) => c.toUpperCase());
     }
   }
+  if (kind === 'perks') return 'Andes Pass';
   if (kind !== 'piece' && kg > 0) return `${kg} kg Plan`;
   const totalPcs = Object.values(pieces || {}).reduce((s, n) => s + (Number(n) || 0), 0);
   if (totalPcs > 0) return `${totalPcs} Piece Pass`;
@@ -81,6 +164,20 @@ export function formatSubscriptionAllowance(activeSub) {
   if (!activeSub?.active) return '';
   if (activeSub.unlimited || activeSub.employeeBenefit) {
     return 'Unlimited • ₹0 on all items';
+  }
+  if (activeSub.kind === 'perks') {
+    const perksList = [];
+    if (activeSub.freeDeliveryAbove !== null && activeSub.freeDeliveryAbove !== undefined) {
+      perksList.push(
+        Number(activeSub.freeDeliveryAbove) <= 0
+          ? 'Free delivery on every order'
+          : `Free delivery ₹${activeSub.freeDeliveryAbove}+`
+      );
+    }
+    if (activeSub.separateWash) perksList.push('Separate wash');
+    if (activeSub.freeSteamIroningUpgrade) perksList.push('Free steam iron upgrade');
+    if (activeSub.prioritySlots) perksList.push('Priority slots');
+    return perksList.length > 0 ? perksList.join(' • ') : 'All VIP pass perks active';
   }
   const parts = [];
   if (activeSub.kind !== 'piece' && Number(activeSub.planKg) > 0) {
@@ -237,26 +334,30 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
       const benefitRevoked = Boolean(
         isEmployeePlan && (liveStatus.revoked === true || user?.subscriptionRevoked === true)
       );
-      const kind = ['kg', 'piece', 'both'].includes(plan.kind) ? plan.kind : 'kg';
-      const kg = kind === 'piece' ? 0 : Number(plan.kg || 0);
+      const kind = ['kg', 'piece', 'both', 'perks'].includes(plan.kind) ? plan.kind : 'kg';
+      const kg = kind === 'piece' || kind === 'perks' ? 0 : Number(plan.kg || 0);
       const kgLeft =
-        typeof liveStatus.kgLeft === 'number'
+        kind === 'perks'
+          ? 0
+          : typeof liveStatus.kgLeft === 'number'
           ? Math.max(0, round2(liveStatus.kgLeft))
           : Math.max(0, round2(kg - Number(liveStatus.usedKg || 0)));
-      const usedKg = Math.max(0, round2(kg - kgLeft));
+      const usedKg = kind === 'perks' ? 0 : Math.max(0, round2(kg - kgLeft));
 
       const pieces = {};
       const piecesLeft = {};
       const usedPieces = {};
       const rawPlanPieces = plan.pieces || {};
       const rawUsedPieces = liveStatus.usedPieces || {};
-      for (const k of PIECE_KEYS) {
-        const total = Math.floor(Number(rawPlanPieces[k] || 0));
-        if (total > 0) {
-          const used = Math.max(0, Math.floor(Number(rawUsedPieces[k] || 0)));
-          pieces[k] = total;
-          usedPieces[k] = Math.min(total, used);
-          piecesLeft[k] = Math.max(0, total - used);
+      if (kind !== 'kg' && kind !== 'perks') {
+        for (const k of PIECE_KEYS) {
+          const total = Math.floor(Number(rawPlanPieces[k] || 0));
+          if (total > 0) {
+            const used = Math.max(0, Math.floor(Number(rawUsedPieces[k] || 0)));
+            pieces[k] = total;
+            usedPieces[k] = Math.min(total, used);
+            piecesLeft[k] = Math.max(0, total - used);
+          }
         }
       }
 
@@ -268,12 +369,13 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
         ? Math.max(0, Math.ceil((expiryDate.getTime() - Date.now()) / 86400000))
         : null;
       const totalPlanUnits =
-        (kind === 'piece' ? 0 : kg) +
+        (kind === 'piece' || kind === 'perks' ? 0 : kg) +
         Object.values(pieces).reduce((s, n) => s + Number(n || 0), 0);
       const totalLeftUnits =
-        (kind === 'piece' ? 0 : kgLeft) +
+        (kind === 'piece' || kind === 'perks' ? 0 : kgLeft) +
         Object.values(piecesLeft).reduce((s, n) => s + Number(n || 0), 0);
-      const usedUp = active && !unlimited && totalPlanUnits > 0 && totalLeftUnits <= 0;
+      const usedUp =
+        active && !unlimited && kind !== 'perks' && totalPlanUnits > 0 && totalLeftUnits <= 0;
       const resolvedLabel = String(
         unlimited
           ? plan.label || liveStatus.planLabel || user?.subscriptionPlanLabel || 'Employee Benefit'
@@ -287,8 +389,10 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
         plan.tier || user?.subscriptionPlan?.tier,
         planId,
         resolvedLabel,
-        unlimited
+        unlimited,
+        kind
       );
+      const passPerks = extractPassPerks(perks, plan, userPlanPerks, user?.subscriptionPlan);
       const defaultTierCashback =
         tier === 'premium' ? 20 : tier === 'plus' || tier === 'starter' ? 5 : 0;
       const walletCashbackPercent = unlimited
@@ -374,6 +478,7 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
         walletCashbackMinOrder,
         walletCashbackCap,
         extraPickupFee,
+        ...passPerks,
         discountPercent,
         discountScope,
         discountCategories,
@@ -419,6 +524,20 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
       walletCashbackMinOrder: 149,
       walletCashbackCap: 0,
       extraPickupFee: 30,
+      freeDeliveryAbove: null,
+      freeSteamIroningUpgrade: false,
+      separateWash: false,
+      prioritySlots: false,
+      ecoFriendly: false,
+      support24x7: false,
+      guarantee120Min: false,
+      promoTag: '',
+      offerLabel: '',
+      calloutText: '',
+      savingsText: '',
+      ctaLabel: '',
+      featuredBenefits: [],
+      vipPerks: [],
       discountPercent: 0,
       discountScope: 'all',
       discountCategories: [],
@@ -449,15 +568,15 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
     : null;
   const rawPerks = rawPlan?.perks && typeof rawPlan.perks === 'object' ? rawPlan.perks : rawPlan;
 
-  const kind = rawPlan && ['kg', 'piece', 'both'].includes(rawPlan.kind) ? rawPlan.kind : 'kg';
-  const planKg = kind === 'piece' ? 0 : Number(rawPlan?.kg ?? user.subscriptionPlanKg ?? 0);
-  const usedKg = Number(user.subscriptionUsedKg || 0);
-  const remainingKg = Math.max(0, round2(planKg - usedKg));
+  const kind = rawPlan && ['kg', 'piece', 'both', 'perks'].includes(rawPlan.kind) ? rawPlan.kind : 'kg';
+  const planKg = kind === 'piece' || kind === 'perks' ? 0 : Number(rawPlan?.kg ?? user.subscriptionPlanKg ?? 0);
+  const usedKg = kind === 'perks' ? 0 : Number(user.subscriptionUsedKg || 0);
+  const remainingKg = kind === 'perks' ? 0 : Math.max(0, round2(planKg - usedKg));
 
   const pieces = {};
   const usedPieces = {};
   const piecesLeft = {};
-  if (kind !== 'kg' && rawPlan?.pieces && typeof rawPlan.pieces === 'object') {
+  if (kind !== 'kg' && kind !== 'perks' && rawPlan?.pieces && typeof rawPlan.pieces === 'object') {
     const rawUsed = user.subscriptionUsedPieces || {};
     for (const k of PIECE_KEYS) {
       const total = Math.floor(Number(rawPlan.pieces[k] || 0));
@@ -474,10 +593,10 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
     ? Math.max(0, Math.ceil((expiryDate.getTime() - Date.now()) / 86400000))
     : null;
   const totalPlanUnits =
-    (kind === 'piece' ? 0 : planKg) +
+    (kind === 'piece' || kind === 'perks' ? 0 : planKg) +
     Object.values(pieces).reduce((s, n) => s + Number(n || 0), 0);
   const totalLeftUnits =
-    (kind === 'piece' ? 0 : remainingKg) +
+    (kind === 'piece' || kind === 'perks' ? 0 : remainingKg) +
     Object.values(piecesLeft).reduce((s, n) => s + Number(n || 0), 0);
   const planId = String(rawPlan?.planId || user.subscriptionPlanId || '');
   const isEmployeePlan = Boolean(
@@ -490,7 +609,8 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
   const unlimited = active && isEmployeePlan;
   const benefitPaused = Boolean(isEmployeePlan && user.subscriptionPaused === true);
   const benefitRevoked = Boolean(isEmployeePlan && user.subscriptionRevoked === true);
-  const usedUp = active && !unlimited && totalPlanUnits > 0 && totalLeftUnits <= 0;
+  const usedUp =
+    active && !unlimited && kind !== 'perks' && totalPlanUnits > 0 && totalLeftUnits <= 0;
   const resolvedLabel = String(
     unlimited
       ? rawPlan?.label || user.subscriptionPlanLabel || 'Employee Benefit'
@@ -498,7 +618,8 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
           user.subscriptionPlanLabel ||
           friendlyLabelFromPlan(planId, kind, planKg, pieces)
   );
-  const tier = inferTier(rawPlan?.tier, planId, resolvedLabel, unlimited);
+  const tier = inferTier(rawPlan?.tier, planId, resolvedLabel, unlimited, kind);
+  const passPerks = extractPassPerks(rawPerks, rawPlan);
   const defaultTierCashback =
     tier === 'premium' ? 20 : tier === 'plus' || tier === 'starter' ? 5 : 0;
   const walletCashbackPercent = unlimited
@@ -555,6 +676,7 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
     walletCashbackMinOrder,
     walletCashbackCap,
     extraPickupFee,
+    ...passPerks,
     discountPercent,
     discountScope,
     discountCategories,
@@ -585,33 +707,46 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
 function normalizePlanDoc(docSnap, isStudent = false) {
   const d = docSnap.data() || {};
   if (d.active === false || d.isActive === false || d.deleted === true) return null;
-  const kind = ['kg', 'piece', 'both'].includes(d.kind) ? d.kind : 'kg';
-  const kg = kind === 'piece' ? 0 : Number(d.kg || 0);
+  const kind = ['kg', 'piece', 'both', 'perks'].includes(d.kind) ? d.kind : 'kg';
+  const kg = kind === 'piece' || kind === 'perks' ? 0 : Number(d.kg || 0);
   const price = Number(d.price || 0);
   if (price <= 0) return null;
-  if (kind !== 'piece' && kg <= 0) return null;
+  if (kind !== 'piece' && kind !== 'perks' && kg <= 0) return null;
 
   const pieces = {};
-  if (kind !== 'kg' && d.pieces && typeof d.pieces === 'object') {
+  if (kind !== 'kg' && kind !== 'perks' && d.pieces && typeof d.pieces === 'object') {
     PIECE_KEYS.forEach((k) => {
       const n = Math.floor(Number(d.pieces[k] || 0));
       if (n > 0) pieces[k] = n;
     });
   }
-  if (kind !== 'kg' && Object.keys(pieces).length === 0) return null;
+  if (kind !== 'kg' && kind !== 'perks' && Object.keys(pieces).length === 0) return null;
 
   const originalPrice =
     Number(d.originalPrice || 0) > price ? Number(d.originalPrice) : price;
   const validityDays = Number(d.validityDays || 30);
   const totalPieces = Object.values(pieces).reduce((s, n) => s + n, 0);
+  const passPerks = extractPassPerks(d.perks, d);
+  const label =
+    d.label ||
+    (kind === 'perks'
+      ? 'Andes Pass'
+      : kind === 'piece'
+      ? `${totalPieces} piece plan`
+      : `${kg} kg plan`);
 
   return {
     id: docSnap.id,
     isStudent,
-    label:
-      d.label ||
-      (kind === 'piece' ? `${totalPieces} piece plan` : `${kg} kg plan`),
-    subtitle: d.subtitle || (d.kgService === 'wash_fold' ? 'Wash & Fold' : 'Wash & Iron'),
+    label,
+    tier: inferTier(d.tier, docSnap.id, label, false, kind),
+    subtitle:
+      d.subtitle ||
+      (kind === 'perks'
+        ? 'VIP Perks & Free Delivery'
+        : d.kgService === 'wash_fold'
+        ? 'Wash & Fold'
+        : 'Wash & Iron'),
     kind,
     kgService: d.kgService === 'wash_fold' ? 'wash_fold' : 'wash_iron',
     kg,
@@ -634,14 +769,15 @@ function normalizePlanDoc(docSnap, isStudent = false) {
     pickupCount: Number(d.pickups?.count || 0),
     pickupsTotal: Number(d.pickups?.total ?? d.pickups?.count ?? 0),
     pickupPer: d.pickups?.per === 'week' ? 'week' : 'month',
-    extraPickupFee: Number(d.extraPickupFee ?? 30),
-    tier: String(d.tier || '').toLowerCase(),
-    walletCashbackPercent: Number(d.walletCashbackPercent || 0),
-    walletCashbackMinOrder: Number(d.walletCashbackMinOrder ?? 149),
-    discountPercent: Number(d.discountPercent || 0),
     maxKgPerPickup: Number(d.maxKgPerPickup || 0),
     turnaroundHours: Number(d.turnaroundHours || 48),
     displayOrder: Number(d.sortOrder ?? d.displayOrder ?? 999),
+    walletCashbackPercent: firstPosNum(d.perks?.walletCashbackPercent, d.walletCashbackPercent),
+    walletCashbackMinOrder: firstPosNum(d.perks?.walletCashbackMinOrder, d.walletCashbackMinOrder, 149),
+    walletCashbackCap: firstPosNum(d.perks?.walletCashbackCap, d.walletCashbackCap),
+    discountPercent: firstPosNum(d.perks?.discountPercent, d.discountPercent),
+    extraPickupFee: Number(d.perks?.extraPickupFee ?? d.extraPickupFee ?? 30),
+    ...passPerks,
   };
 }
 
@@ -837,6 +973,7 @@ export async function confirmStudentEmail() {
 export function planAllowanceFor(item, serviceMode = 'regular', activeSub = null) {
   if (!activeSub?.active || !item) return null;
   if (activeSub.unlimited || activeSub.employeeBenefit) return 'unlimited';
+  if (activeSub.kind === 'perks') return null;
   const kgKey = activeSub.kind !== 'piece' ? planKgServiceKeyFor(item, serviceMode) : null;
   if (kgKey && kgKey === activeSub.kgService && Number(activeSub.planKg || 0) > 0) {
     return 'kg';
@@ -1048,7 +1185,7 @@ export function computePlanCoverEstimate(activeSub, cart, cartMode = 'regular', 
   }
 
   // Non-unlimited plans only cover orders placed in 'plan' cart mode (paid carts never touch plan).
-  if (cartBillingMode !== 'plan') {
+  if (activeSub.kind === 'perks' || cartBillingMode !== 'plan') {
     return empty;
   }
 
@@ -1252,7 +1389,7 @@ export function findBestPassUpsell(cart = [], plans = [], activeSub = null, cart
   let best = null;
 
   for (const plan of plans) {
-    if (!plan || plan.price <= 0) continue;
+    if (!plan || plan.price <= 0 || plan.kind === 'perks') continue;
     const simulatedSub = {
       active: true,
       kind: plan.kind,

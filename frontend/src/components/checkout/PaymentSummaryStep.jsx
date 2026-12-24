@@ -308,62 +308,54 @@ const PaymentSummaryStep = ({
       </section>
 
       {/* 4. ACTIVE SUBSCRIPTION COVER BANNER */}
-      {activeSubscription?.active && (
-        <section
-          className={`rounded-2xl p-4 flex items-center justify-between gap-4 border ${
-            planCover?.usesPlan
-              ? 'bg-emerald-50 border-emerald-200'
-              : 'bg-slate-50 border-slate-200'
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                planCover?.usesPlan
-                  ? 'bg-emerald-100 text-emerald-700'
-                  : 'bg-slate-200 text-slate-600'
-              }`}
-            >
-              <FaCrown size={15} />
+      {activeSubscription?.active && (() => {
+        const t = getTierTheme(activeSubscription);
+        const isPerksPass = activeSubscription.kind === 'perks';
+        return (
+          <section className={`rounded-2xl p-4 flex items-center justify-between gap-4 border ${t.checkoutSurface}`}>
+            <div className="flex items-center gap-3">
+              <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${t.cardTag}`}>
+                <FaCrown size={15} />
+              </div>
+              <div>
+                <p className="text-sm font-bold">
+                  {planCover?.usesPlan
+                    ? `${activeSubscription.label || 'Active Pass'} applied`
+                    : isPerksPass
+                    ? `${activeSubscription.label || 'Andes Pass'} perks active`
+                    : `Paid order · ${activeSubscription.label || 'Active Pass'} active`}
+                </p>
+                <p className={`text-xs ${t.checkoutMuted}`}>
+                  {planCover?.usesPlan
+                    ? activeSubscription.remainingKg > 0
+                      ? `${activeSubscription.remainingKg.toFixed(1)} kg remaining on your plan`
+                      : 'Eligible items are covered ₹0 under your active pass'
+                    : isPerksPass
+                    ? activeSubscription.freeDeliveryAbove !== null && activeSubscription.freeDeliveryAbove !== undefined
+                      ? Number(activeSubscription.freeDeliveryAbove) <= 0
+                        ? 'Free pickup & delivery on every order'
+                        : `Free pickup & delivery above ₹${activeSubscription.freeDeliveryAbove}`
+                      : 'VIP pass perks applied to this order'
+                    : `${
+                        planPercent?.discount > 0
+                          ? `${planPercent.percent}% plan discount + `
+                          : ''
+                      }${
+                        cashbackConfig?.enabled
+                          ? `${cashbackConfig.percent || 2}% wallet cashback on ₹${cashbackConfig.minOrder || 149}+`
+                          : 'Billed at regular rates'
+                      }`}
+                </p>
+              </div>
             </div>
-            <div>
-              <p
-                className={`text-sm font-bold ${
-                  planCover?.usesPlan ? 'text-emerald-950' : 'text-slate-900'
-                }`}
-              >
-                {planCover?.usesPlan
-                  ? `${activeSubscription.label || 'Active Pass'} applied`
-                  : `Paid order · ${activeSubscription.label || 'Active Pass'} active`}
-              </p>
-              <p
-                className={`text-xs ${
-                  planCover?.usesPlan ? 'text-emerald-800' : 'text-slate-600'
-                }`}
-              >
-                {planCover?.usesPlan
-                  ? activeSubscription.remainingKg > 0
-                    ? `${activeSubscription.remainingKg.toFixed(1)} kg remaining on your plan`
-                    : 'Eligible items are covered ₹0 under your active pass'
-                  : `${
-                      planPercent?.discount > 0
-                        ? `${planPercent.percent}% plan discount + `
-                        : ''
-                    }${
-                      cashbackConfig?.enabled
-                        ? `${cashbackConfig.percent || 2}% wallet cashback on ₹${cashbackConfig.minOrder || 149}+`
-                        : 'Billed at regular rates'
-                    }`}
-              </p>
-            </div>
-          </div>
-          {subscriptionCoveredEstimate > 0 && (
-            <span className="text-xs font-bold text-emerald-800 bg-white border border-emerald-200 px-2.5 py-1 rounded-lg shrink-0">
-              Saved ₹{subscriptionCoveredEstimate.toFixed(0)}
-            </span>
-          )}
-        </section>
-      )}
+            {subscriptionCoveredEstimate > 0 && (
+              <span className={`text-xs font-bold border px-2.5 py-1 rounded-lg shrink-0 ${t.cardTag}`}>
+                Est. cover -₹{subscriptionCoveredEstimate.toFixed(0)}
+              </span>
+            )}
+          </section>
+        );
+      })()}
 
       {/* 5. WALLET & RIDER TIP */}
       <button
@@ -725,8 +717,9 @@ const PaymentSummaryStep = ({
                       <span className="inline-flex items-center gap-2 min-w-0">
                         <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${t.badgeDot}`} />
                         <span className="truncate">
-                          {activeSubscription?.label || `${t.shortName} Pass`}
-                          {activeSubscription?.unlimited ? ' · Unlimited' : ' cover'}
+                          {activeSubscription?.unlimited
+                            ? `${activeSubscription?.label || 'Employee Benefit'} · Unlimited`
+                            : `${activeSubscription?.label || `${t.shortName} Pass`} cover`}
                         </span>
                       </span>
                       <span className={`tabular-nums shrink-0 ${t.checkoutValue}`}>
@@ -738,7 +731,7 @@ const PaymentSummaryStep = ({
                         {planCover.coveredLines.map((l) => (
                           <div key={`cov-${l.name}`} className="flex justify-between gap-2">
                             <span className="truncate">
-                              {l.name} ({l.qty} {l.unit})
+                              {l.name} ({l.qty} {l.unit}{activeSubscription?.unlimited ? '' : ' covered'})
                             </span>
                             <span className={`font-semibold shrink-0 ${t.checkoutValue}`}>₹0</span>
                           </div>

@@ -114,32 +114,46 @@ const MonthlyPassesSpotlight = ({ compact = false }) => {
                   </div>
 
                   <ul className={`space-y-2 pt-3.5 border-t text-xs ${theme.innerRule} ${theme.isDark ? 'text-slate-200' : 'text-[#475569]'}`}>
-                    {plan.pieces?.dry_cleaning > 0 && (
-                      <li className="flex items-center gap-2 font-semibold">
-                        <FaCheckCircle size={11} className={`${theme.eyebrow} shrink-0`} />
-                        <span>Any {plan.pieces.dry_cleaning} dry cleaning pieces</span>
-                      </li>
-                    )}
-                    {plan.kg > 0 && (
-                      <li className="flex items-center gap-2 font-semibold">
-                        <FaCheckCircle size={11} className={`${theme.eyebrow} shrink-0`} />
-                        <span>
-                          {plan.kg} kg {plan.kgService === 'wash_fold' ? 'Wash & Fold' : 'Wash & Iron'}
-                        </span>
-                      </li>
-                    )}
-                    {plan.cardLines && plan.cardLines.length > 0 ? (
-                      plan.cardLines.slice(0, 4).map((line) => (
-                        <li key={line} className="flex items-start gap-2">
+                    {plan.kind === 'perks' ? (
+                      (plan.featuredBenefits?.length > 0
+                        ? plan.featuredBenefits.slice(0, 4).map((b) => b.title)
+                        : plan.highlights.slice(0, 4)
+                      ).map((line) => (
+                        <li key={line} className="flex items-start gap-2 font-semibold">
                           <FaCheckCircle size={11} className={`${theme.eyebrow} shrink-0 mt-0.5`} />
                           <span>{line}</span>
                         </li>
                       ))
                     ) : (
-                      <li className="flex items-center gap-2">
-                        <FaCheckCircle size={11} className={`${theme.eyebrow} shrink-0`} />
-                        <span>{plan.pickupSummary || 'Free doorstep pickup & drop'}</span>
-                      </li>
+                      <>
+                        {plan.pieces?.dry_cleaning > 0 && (
+                          <li className="flex items-center gap-2 font-semibold">
+                            <FaCheckCircle size={11} className={`${theme.eyebrow} shrink-0`} />
+                            <span>Any {plan.pieces.dry_cleaning} dry cleaning pieces</span>
+                          </li>
+                        )}
+                        {plan.kg > 0 && (
+                          <li className="flex items-center gap-2 font-semibold">
+                            <FaCheckCircle size={11} className={`${theme.eyebrow} shrink-0`} />
+                            <span>
+                              {plan.kg} kg {plan.kgService === 'wash_fold' ? 'Wash & Fold' : 'Wash & Iron'}
+                            </span>
+                          </li>
+                        )}
+                        {plan.cardLines && plan.cardLines.length > 0 ? (
+                          plan.cardLines.slice(0, 4).map((line) => (
+                            <li key={line} className="flex items-start gap-2">
+                              <FaCheckCircle size={11} className={`${theme.eyebrow} shrink-0 mt-0.5`} />
+                              <span>{line}</span>
+                            </li>
+                          ))
+                        ) : (
+                          <li className="flex items-center gap-2">
+                            <FaCheckCircle size={11} className={`${theme.eyebrow} shrink-0`} />
+                            <span>{plan.pickupSummary || 'Free doorstep pickup & drop'}</span>
+                          </li>
+                        )}
+                      </>
                     )}
                   </ul>
 
