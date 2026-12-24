@@ -54,11 +54,18 @@ Kothrud (411038), Karve Nagar (411052), Warje (411058), Chandani Chowk (411021),
 
 ---
 
-## 4. Andes Monthly Passes (30-Day Subscriptions)
-All Monthly Passes auto-apply at ₹0 at checkout for covered items and waive delivery fees when pass coverage applies:
-- **Starter Pass — ₹349 / 30 days:** 2 Dry Cleaning pieces + 15 bonus Ironing pieces
-- **Plus Pass — ₹499 / 30 days:** 5 Dry Cleaning pieces + 30 bonus Ironing pieces
-- **Premium Pass — ₹999 / 30 days:** 10 Dry Cleaning pieces + 50 bonus Ironing pieces
+## 4. Andes Pass & Monthly Subscriptions (Separate Products)
+
+### Andes Pass (VIP Perk Membership)
+- **Price & Validity:** ₹49 Christmas Week offer (regular ₹99), 30 days validity, recurring-ready.
+- **Perks:** Free pickup & delivery on all orders above ₹149 (vs ₹30 on ₹149–₹300 and free above ₹300 for regular orders), 100% separate wash, free steam ironing upgrade (₹10/cloth vs ₹15 regular), priority pickup & delivery slots, priority customer support, eco-friendly care, and 120-min guaranteed issue resolution (vs 48–72 hours).
+- **Public Page:** https://andes.co.in/pass
+- **Account Page:** https://andes.co.in/dashboard/pass
+
+### Monthly Subscriptions (Prepaid Laundry Allowances)
+All Subscriptions auto-apply at ₹0 at checkout for covered items. Users can hold **1 active Subscription** alongside **Andes Pass**:
+- **Plus Subscription — ₹499 / 30 days:** 2 Dry Cleaning pieces + 15 Ironing pieces, 3 pickups, 48h turnaround, 5% wallet cashback on orders above ₹300
+- **Premium Subscription — ₹999 / 30 days:** 5 Dry Cleaning pieces + 30 Ironing pieces, 48h turnaround, 20% wallet cashback on orders above ₹300
 
 ---
 
@@ -103,7 +110,8 @@ These routes are intentionally `noindex` for search engines, but are fully avail
    - Choose payment method: **Pay on Delivery via UPI QR** (no cash), **Andes Wallet**, or **Zoho Payments** (UPI, cards, net banking, wallets). The Zoho checkout opens on the page. Confirm with the user before submitting any paid order. An order is created only after Zoho confirms the payment.
 4. **Track Order, OTP Handover & Manage Account:**
    - Live tracking & 6-digit pickup/delivery OTPs: https://andes.co.in/dashboard/orders (unpicked orders can also be cancelled here with automatic wallet refund).
-   - Buy or check Monthly Passes: https://andes.co.in/dashboard/subscriptions
+   - Manage Andes Pass: https://andes.co.in/dashboard/pass
+   - Buy or check Monthly Subscriptions: https://andes.co.in/dashboard/subscriptions
    - Check Wallet balance: https://andes.co.in/dashboard/wallet
    - View live coupons & referral code: https://andes.co.in/dashboard/offers
    - Manage profile & saved addresses: https://andes.co.in/dashboard/profile
@@ -115,6 +123,7 @@ These routes are intentionally `noindex` for search engines, but are fully avail
 - Services & Live Pricing: https://andes.co.in/services
 - How It Works: https://andes.co.in/how-it-works
 - Andes Assured: https://andes.co.in/andes-assured
+- Andes Pass: https://andes.co.in/pass
 - About Us: https://andes.co.in/about
 - Contact Us: https://andes.co.in/contact
 - Download App: https://andes.co.in/download

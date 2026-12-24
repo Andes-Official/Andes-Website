@@ -18,6 +18,12 @@ import {
   PIECE_KEYS,
   PIECE_LABELS,
 } from '../services/subscriptionService';
+import {
+  DEFAULT_ANDES_PASS,
+  fetchAndesPassPlan,
+  fetchLiveMembershipStatus,
+  getActivePassSummary,
+} from '../services/passService';
 import StudentVerificationModal from '../components/StudentVerificationModal';
 import { DEFAULT_APP_CONFIG, fetchAppConfig } from '../services/appConfigService';
 import { payWithZoho, refundZohoPayment } from '../services/zohoPaymentService';
@@ -54,12 +60,19 @@ const SubscriptionsPage = () => {
   const [showPublicPlans, setShowPublicPlans] = useState(false);
 
   const [liveStatus, setLiveStatus] = useState(null);
+  const [liveMembership, setLiveMembership] = useState(null);
+  const [passCatalog, setPassCatalog] = useState(DEFAULT_ANDES_PASS);
   const [offerData, setOfferData] = useState(null);
   const [studentModalOpen, setStudentModalOpen] = useState(false);
   const activeSub = useMemo(
     () => getActiveSubscriptionSummary(currentUser, liveStatus),
     [currentUser, liveStatus]
   );
+  const activePass = useMemo(
+    () => getActivePassSummary(currentUser, liveMembership),
+    [currentUser, liveMembership]
+  );
+  const hasRealSub = Boolean(activeSub.active && activeSub.kind !== 'perks');
   const renewalSuggested = useMemo(() => isRenewalSuggested(activeSub), [activeSub]);
   const studentVerification = offerData?.studentVerification || null;
   const studentReferralOffer = offerData?.studentReferral || null;
@@ -81,22 +94,30 @@ const SubscriptionsPage = () => {
     };
   }, [currentUser?.uid]);
 
-  // Always sync with getSubscriptionStatus when signed in so split/manual activations show immediately
+  // Always sync with getMembershipStatus when signed in so Pass + Subscription stay independent
   useEffect(() => {
+    fetchAndesPassPlan().then((p) => { if (p) setPassCatalog(p); }).catch(() => {});
     if (!currentUser?.uid) {
       setLiveStatus(null);
+      setLiveMembership(null);
       return;
     }
     let alive = true;
-    fetchLiveSubscriptionStatus(currentUser.uid, true)
+    fetchLiveMembershipStatus(currentUser.uid, true)
       .then((res) => {
-        if (alive && res) setLiveStatus(res);
+        if (!alive || !res) return;
+        setLiveMembership(res);
+        if (res.subscription) setLiveStatus(res.subscription);
       })
-      .catch(() => {});
+      .catch(() => {
+        fetchLiveSubscriptionStatus(currentUser.uid, true)
+          .then((res) => { if (alive && res) setLiveStatus(res); })
+          .catch(() => {});
+      });
     return () => {
       alive = false;
     };
-  }, [currentUser?.uid, currentUser?.subscriptionActive, currentUser?.subscriptionUpdatedAt]);
+  }, [currentUser?.uid, currentUser?.subscriptionActive, currentUser?.subscriptionUpdatedAt, currentUser?.passActive, currentUser?.passUpdatedAt]);
 
   useEffect(() => {
     fetchAppConfig().then(setAppConfig).catch(() => {});
@@ -166,10 +187,10 @@ const SubscriptionsPage = () => {
   }, [searchParams, setSearchParams, currentUser?.uid, refreshCurrentUser]);
 
   const displayedPlans = useMemo(() => {
-    if (tab === 'student') return plans.student;
+    if (tab === 'student') return plans.student.filter((p) => p.kind !== 'perks');
     if (offerData?.audience === 'society') {
       if (Array.isArray(offerData.plans) && offerData.plans.length > 0) {
-        return offerData.plans.map((p) => {
+        return offerData.plans.filter((p) => p.kind !== 'perks').map((p) => {
           const orig = Number(p.originalPrice || 0) > Number(p.price || 0) ? Number(p.originalPrice) : Number(p.price || 0);
           return {
             ...p,
@@ -186,7 +207,7 @@ const SubscriptionsPage = () => {
           };
         });
       }
-      return plans.regular.map((p) => {
+      return plans.regular.filter((p) => p.kind !== 'perks').map((p) => {
         if (Number(p.societyPrice) >= 49) {
           const orig = Math.max(Number(p.originalPrice || 0), Number(p.price || 0));
           return {
@@ -199,7 +220,7 @@ const SubscriptionsPage = () => {
         return p;
       });
     }
-    return plans.regular;
+    return plans.regular.filter((p) => p.kind !== 'perks');
   }, [tab, plans.regular, plans.student, offerData]);
   const selectedPlan =
     displayedPlans.find((p) => p.id === selectedPlanId) || displayedPlans[0] || null;
@@ -350,18 +371,18 @@ const SubscriptionsPage = () => {
   return (
     <div className="space-y-6">
       <Helmet>
-        <title>Laundry Plans | Andes Laundry</title>
+        <title>Monthly Subscriptions | Andes Laundry</title>
       </Helmet>
 
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">
-            {activeSub.active && activeSub.unlimited ? 'Your Andes membership' : 'Andes laundry plans'}
+            {activeSub.active && activeSub.unlimited ? 'Your Andes membership' : 'Monthly Subscriptions'}
           </h1>
           <p className="text-sm text-[#475569] mt-0.5">
             {activeSub.active && activeSub.unlimited
               ? 'Unlimited complimentary access across every Andes service, web and mobile.'
-              : 'Prepaid kg and piece plans that auto-apply at checkout across web and mobile.'}
+              : 'Hold 1 active Subscription at a time (Plus or Premium), plus Andes Pass separately for everyday VIP perks.'}
           </p>
         </div>
 
@@ -548,8 +569,44 @@ const SubscriptionsPage = () => {
         </section>
       )}
 
-      {/* Active Subscription Status Card (Rank-Matched across all tiers) */}
-      {activeSub.active && (
+      {/* Slim understated Andes Pass strip (separate from Subscriptions) */}
+      {!activeSub.unlimited && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5E1D8] bg-[#FDFCFA] border-l-4 border-l-[#0A6FD8] px-4 py-3 text-xs">
+          {activePass.active ? (
+            <>
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <span className="font-semibold text-[#081B33]">Andes Pass</span>
+                <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                  Active
+                </span>
+                <span className="text-[#526071]">
+                  Free delivery ≥₹{activePass.freeDeliveryAbove ?? 149} · ₹{activePass.steamIroningRate ?? 10}/cloth steam iron · Priority slots &amp; 120-min guarantee
+                </span>
+              </div>
+              <Link to="/dashboard/pass" className="font-semibold text-[#0A6FD8] hover:underline shrink-0">
+                Manage pass →
+              </Link>
+            </>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <span className="font-semibold text-[#081B33]">
+                  Want VIP perks on pay-per-order?
+                </span>
+                <span className="text-[#526071]">
+                  Get Andes Pass for ₹{passCatalog.price}/mo (regular ₹{passCatalog.originalPrice}) — stacks cleanly alongside any Subscription.
+                </span>
+              </div>
+              <Link to="/dashboard/pass" className="font-semibold text-[#0A6FD8] hover:underline shrink-0">
+                View Andes Pass →
+              </Link>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Active Subscription Status Card (Subscriptions only, never legacy perks Pass) */}
+      {hasRealSub && (
         <TierMembershipCard
           variant="hero"
           activeSub={activeSub}
@@ -611,28 +668,6 @@ const SubscriptionsPage = () => {
         </div>
       ) : (
         <div className="space-y-6">
-          {displayedPlans
-            .filter((p) => p.kind === 'perks')
-            .map((passPlan) => {
-              const isCurrentActivePass =
-                activeSub.active && activeSub.planId === passPlan.id;
-              return (
-                <AndesPassCard
-                  key={passPlan.id}
-                  plan={passPlan}
-                  isCurrentActive={isCurrentActivePass}
-                  isSelected={!activeSub.active && selectedPlan?.id === passPlan.id}
-                  disabled={activeSub.active && !isCurrentActivePass}
-                  promoVideoSrc="/media/andes-pass-launch.mp4"
-                  onSelect={(p) => {
-                    if (activeSub.active) return;
-                    setSelectedPlanId(p.id);
-                    setCouponState({ checking: false, applied: null, error: '' });
-                  }}
-                />
-              );
-            })}
-
           {displayedPlans.some((p) => p.kind !== 'perks') && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {displayedPlans
@@ -640,21 +675,21 @@ const SubscriptionsPage = () => {
                 .map((plan) => {
                   const theme = getTierTheme(plan);
                   const isCurrentActivePlan =
-                    activeSub.active &&
+                    hasRealSub &&
                     (activeSub.planId === plan.id ||
                       (activeSub.label &&
                         activeSub.label.toLowerCase() === plan.label.toLowerCase() &&
                         !activeSub.planId));
-                  const isSelected = activeSub.active
+                  const isSelected = hasRealSub
                     ? isCurrentActivePlan
                     : selectedPlan?.id === plan.id;
                   return (
                     <button
                       key={plan.id}
                       type="button"
-                      disabled={activeSub.active && !isCurrentActivePlan}
+                      disabled={hasRealSub && !isCurrentActivePlan}
                       onClick={() => {
-                        if (activeSub.active) return;
+                        if (hasRealSub) return;
                         setSelectedPlanId(plan.id);
                         setCouponState({ checking: false, applied: null, error: '' });
                       }}
@@ -665,7 +700,7 @@ const SubscriptionsPage = () => {
                           ? theme.isDark
                             ? 'ring-2 ring-[#C5B089]/60'
                             : 'ring-2 ring-[#081B33]/25'
-                          : activeSub.active
+                          : hasRealSub
                           ? 'opacity-65 cursor-not-allowed'
                           : 'hover:opacity-95'
                       }`}
@@ -679,7 +714,7 @@ const SubscriptionsPage = () => {
                           </span>
                           {isCurrentActivePlan ? (
                             <span className={`text-[10.5px] font-semibold border px-2.5 py-0.5 rounded-full ${theme.pill}`}>
-                              Active pass
+                              Active subscription
                             </span>
                           ) : plan.badge ? (
                             <span className={`text-[10.5px] font-semibold border px-2.5 py-0.5 rounded-full ${theme.pill}`}>
@@ -801,13 +836,13 @@ const SubscriptionsPage = () => {
                             : `border ${theme.ctaSecondary}`
                         }`}
                       >
-                        {isCurrentActivePlan
+                          {isCurrentActivePlan
                           ? 'Active on your account'
-                          : activeSub.active
-                          ? 'Available after current pass ends'
+                          : hasRealSub
+                          ? '1 active subscription allowed'
                           : isSelected
                           ? 'Selected'
-                          : 'Select tier'}
+                          : 'Select subscription'}
                       </div>
                     </button>
                   );
@@ -817,8 +852,8 @@ const SubscriptionsPage = () => {
         </div>
       ))}
 
-      {/* Selected Plan Checkout Bar (hidden when user already has an active pass) */}
-      {selectedPlan && !activeSub.active && (
+      {/* Selected Plan Checkout Bar (hidden when user already has an active Subscription) */}
+      {selectedPlan && !hasRealSub && (
         <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-6 space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>

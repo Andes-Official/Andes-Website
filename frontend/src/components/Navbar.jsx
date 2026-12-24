@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { useOrder } from "../context/OrderContext";
 import { subscribeToWallet } from "../services/walletService";
 import { getActiveSubscriptionSummary } from "../services/subscriptionService";
+import { getActivePassSummary } from "../services/passService";
 import { getTierTheme } from "../utils/tierTheme";
 import {
   FaShoppingBag,
@@ -24,6 +25,7 @@ const NAV_LINKS = [
   { label: "Services", to: "/services" },
   { label: "How it works", to: "/how-it-works" },
   { label: "Andes Assured", to: "/andes-assured" },
+  { label: "Andes Pass", to: "/pass" },
   { label: "About", to: "/about" },
   { label: "Contact", to: "/contact" },
 ];
@@ -40,7 +42,9 @@ const Navbar = () => {
   const { totalItems, totalPrice } = useOrder();
   const { holidayEnabled } = useHoliday();
   const activeSub = useMemo(() => getActiveSubscriptionSummary(currentUser), [currentUser]);
-  const tierTheme = activeSub.active ? getTierTheme(activeSub) : null;
+  const activePass = useMemo(() => getActivePassSummary(currentUser), [currentUser]);
+  const hasRealSub = Boolean(activeSub.active && activeSub.kind !== "perks");
+  const tierTheme = hasRealSub ? getTierTheme(activeSub) : null;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -193,6 +197,16 @@ const Navbar = () => {
 
             {currentUser ? (
               <>
+                {activePass.active && !activePass.inheritedFromEmployeeBenefit && (
+                  <Link
+                    to="/dashboard/pass"
+                    title="Andes Pass active"
+                    className="hidden xl:inline-flex items-center gap-1.5 h-10 px-3 rounded-full border border-[#B7D6F7] bg-[#EAF4FF] text-[#0A4E9B] text-xs font-semibold hover:opacity-90"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#0A6FD8] shrink-0" />
+                    <span>Pass</span>
+                  </Link>
+                )}
                 {tierTheme && (
                   <Link
                     to="/dashboard/subscriptions"

@@ -64,8 +64,10 @@ const PaymentSummaryStep = ({
   useWallet = false,
   setUseWallet,
   walletApplied = 0,
-  // Subscription cover
+  // Subscription cover + independent Andes Pass
   activeSubscription = null,
+  activePass = null,
+  passSteamIroning = null,
   subscriptionCoveredEstimate = 0,
   planCover = null,
   planPercent = null,
@@ -311,10 +313,25 @@ const PaymentSummaryStep = ({
         )}
       </section>
 
-      {/* 4. ACTIVE SUBSCRIPTION COVER BANNER */}
-      {activeSubscription?.active && (() => {
+      {/* 4. ACTIVE SUBSCRIPTION / ANDES PASS BANNER */}
+      {activePass?.active && !activePass?.inheritedFromEmployeeBenefit && (
+        <section className="rounded-2xl border border-[#E5E1D8] bg-[#FDFCFA] border-l-4 border-l-[#0A6FD8] px-4 py-3 flex items-center justify-between gap-3 text-xs">
+          <div>
+            <p className="font-bold text-[#081B33]">Andes Pass perks active</p>
+            <p className="text-[#526071]">
+              Free delivery ≥₹{activePass.freeDeliveryAbove ?? 149} · ₹{activePass.steamIroningRate ?? 10}/cloth steam iron · Priority slots &amp; 120-min guarantee
+            </p>
+          </div>
+          {passSteamIroning?.discount > 0 && (
+            <span className="rounded-lg bg-[#EAF4FF] text-[#0A4E9B] font-bold px-2.5 py-1 shrink-0">
+              Steam -₹{passSteamIroning.discount.toFixed(0)}
+            </span>
+          )}
+        </section>
+      )}
+      {activeSubscription?.active && activeSubscription.kind !== 'perks' && (() => {
         const t = getTierTheme(activeSubscription);
-        const isPerksPass = activeSubscription.kind === 'perks';
+        const isPerksPass = false;
         return (
           <section className={`rounded-2xl p-4 flex items-center justify-between gap-4 border ${t.checkoutSurface}`}>
             <div className="flex items-center gap-3">
@@ -710,8 +727,21 @@ const PaymentSummaryStep = ({
                 {deliveryFee > 0 && freeDeliveryThreshold > totalPrice && freeDeliveryThreshold < 100000 && (
                   <p className="text-[11px] text-slate-500">
                     Add ₹{Math.ceil(freeDeliveryThreshold - totalPrice)} more for free delivery
-                    {!activeSubscription?.active ? ' (or ₹149+ with an Andes Pass)' : ''}
+                    {!activePass?.active && !activeSubscription?.active ? (
+                      <>
+                        {' · '}
+                        <Link to="/pass" className="font-semibold text-[#0A6FD8] hover:underline">
+                          Save ₹{deliveryFee} right now — get Andes Pass for ₹49
+                        </Link>
+                      </>
+                    ) : null}
                   </p>
+                )}
+                {passSteamIroning?.discount > 0 && (
+                  <div className="flex justify-between items-center text-[#0A6FD8] font-semibold">
+                    <span>Andes Pass steam ironing (₹{passSteamIroning.rate}/cloth)</span>
+                    <span>-₹{passSteamIroning.discount.toFixed(0)}</span>
+                  </div>
                 )}
               </div>
               {riderTip > 0 && (

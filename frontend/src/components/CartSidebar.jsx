@@ -242,7 +242,7 @@ const CartSidebar = ({
             to="/dashboard/subscriptions"
             className="inline-flex items-center gap-1 text-[11px] font-bold text-[#7CC4FF] hover:text-white transition-colors"
           >
-            <span>Explore passes</span>
+            <span>Explore subscriptions</span>
             <FaArrowRight size={9} />
           </Link>
         </div>

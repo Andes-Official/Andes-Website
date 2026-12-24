@@ -2,19 +2,26 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FaArrowRight, FaCheckCircle, FaGift } from 'react-icons/fa';
 import { fetchSubscriptionPlans } from '../services/subscriptionService';
+import { DEFAULT_ANDES_PASS, fetchAndesPassPlan } from '../services/passService';
 import { getTierTheme } from '../utils/tierTheme';
 
 const MonthlyPassesSpotlight = ({ compact = false }) => {
   const [plans, setPlans] = useState([]);
+  const [passCatalog, setPassCatalog] = useState(DEFAULT_ANDES_PASS);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let alive = true;
-    fetchSubscriptionPlans()
-      .then((res) => {
-        if (alive) setPlans((res.regular || []).slice(0, 3));
+    Promise.all([
+      fetchSubscriptionPlans().catch(() => ({ regular: [] })),
+      fetchAndesPassPlan().catch(() => DEFAULT_ANDES_PASS),
+    ])
+      .then(([res, passRes]) => {
+        if (!alive) return;
+        const subsOnly = (res.regular || []).filter((p) => p.kind !== 'perks');
+        setPlans(subsOnly.slice(0, 3));
+        if (passRes) setPassCatalog(passRes);
       })
-      .catch(() => {})
       .finally(() => {
         if (alive) setLoading(false);
       });
@@ -26,11 +33,40 @@ const MonthlyPassesSpotlight = ({ compact = false }) => {
   if (!loading && plans.length === 0) return null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
+      {/* Separate Andes Pass editorial strip */}
+      <div className="rounded-2xl border border-[#E5E1D8] bg-[#FDFCFA] border-l-4 border-l-[#0A6FD8] px-5 py-4 sm:px-6 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#0A6FD8]">
+              {passCatalog.promoTag || 'ANDES PASS'}
+            </span>
+            <span className="text-xs text-[#64748B]">· Separate from Subscriptions</span>
+          </div>
+          <h3 className="font-display text-lg sm:text-xl font-bold text-[#081B33]">
+            Andes Pass — ₹{passCatalog.price}
+            {passCatalog.originalPrice > passCatalog.price && (
+              <span className="ml-1.5 text-sm font-normal text-[#64748B] line-through">₹{passCatalog.originalPrice}</span>
+            )}
+            <span className="text-xs font-medium text-[#526071] ml-1.5">/ {passCatalog.validityDays} days</span>
+          </h3>
+          <p className="text-xs sm:text-sm text-[#526071]">
+            Free pickup &amp; delivery above ₹{passCatalog.freeDeliveryAbove}, 100% separate wash, ₹{passCatalog.steamIroningRate}/cloth steam ironing, priority slots &amp; 120-min guarantee.
+          </p>
+        </div>
+        <Link
+          to="/pass"
+          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#0A6FD8] hover:bg-[#0859B0] text-white text-xs sm:text-sm font-semibold transition-colors shrink-0 self-start sm:self-auto"
+        >
+          <span>Explore Andes Pass</span>
+          <FaArrowRight size={10} />
+        </Link>
+      </div>
+
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1.5 max-w-2xl">
           <p className="text-[11px] font-mono uppercase tracking-[0.18em] font-semibold text-[#0A6FD8]">
-            Andes Membership Tiers
+            Monthly Subscriptions
           </p>
           <h2
             className={`font-display font-extrabold text-[#081B33] tracking-[-0.035em] leading-[1.08] ${
@@ -41,7 +77,7 @@ const MonthlyPassesSpotlight = ({ compact = false }) => {
             <span className="font-serif-accent italic font-normal">Ironing included.</span>
           </h2>
           <p className="text-sm text-[#526071] leading-relaxed">
-            Prepaid passes auto-apply ₹0 at checkout across web and app, with any-day pickup, 48-hour turnaround, and wallet cashback up to 20%.
+            Prepaid monthly laundry subscriptions that auto-apply ₹0 at checkout across web and app, with 48-hour turnaround and wallet cashback up to 20%.
           </p>
         </div>
 
@@ -49,7 +85,7 @@ const MonthlyPassesSpotlight = ({ compact = false }) => {
           to="/dashboard/subscriptions"
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#081B33] hover:bg-[#0A6FD8] text-white text-xs sm:text-sm font-semibold transition-colors self-start sm:self-auto shrink-0"
         >
-          <span>Compare all tiers</span>
+          <span>Compare subscriptions</span>
           <FaArrowRight size={11} />
         </Link>
       </div>

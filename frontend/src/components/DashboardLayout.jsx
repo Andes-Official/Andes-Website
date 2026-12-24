@@ -4,6 +4,7 @@ import { Helmet } from 'react-helmet-async';
 import { useAuth } from '../context/AuthContext';
 import { useOrder } from '../context/OrderContext';
 import { getActiveSubscriptionSummary } from '../services/subscriptionService';
+import { getActivePassSummary } from '../services/passService';
 import { getTierTheme } from '../utils/tierTheme';
 import { toast } from 'react-toastify';
 import { FcGoogle } from 'react-icons/fc';
@@ -26,6 +27,7 @@ import {
   FaTimes,
   FaShoppingBag,
   FaApple,
+  FaBolt,
 } from 'react-icons/fa';
 
 const isHostelResident = (user) => {
@@ -73,7 +75,9 @@ const DashboardLayout = () => {
   const displayName = currentUser?.name || currentUser?.fullName || currentUser?.displayName || 'Customer';
   const contactLine = currentUser?.mobile || currentUser?.email || '';
   const activeSub = useMemo(() => getActiveSubscriptionSummary(currentUser), [currentUser]);
-  const tierTheme = activeSub.active ? getTierTheme(activeSub) : null;
+  const activePass = useMemo(() => getActivePassSummary(currentUser), [currentUser]);
+  const hasRealSub = Boolean(activeSub.active && activeSub.kind !== 'perks');
+  const tierTheme = hasRealSub ? getTierTheme(activeSub) : null;
 
   // Offset Intercom launcher on mobile so it never overlaps the bottom navigation bar
   useEffect(() => {
@@ -88,7 +92,8 @@ const DashboardLayout = () => {
     { path: '/dashboard/orders', label: 'My orders', icon: FaBoxOpen },
     { path: '/dashboard/wallet', label: 'Wallet', icon: FaWallet },
     { path: '/dashboard/offers', label: 'Offers & referrals', icon: FaTags },
-    { path: '/dashboard/subscriptions', label: 'Plans', icon: FaCrown },
+    { path: '/dashboard/pass', label: 'Andes Pass', icon: FaBolt },
+    { path: '/dashboard/subscriptions', label: 'Subscriptions', icon: FaCrown },
     { path: '/dashboard/complaints', label: 'Help & issues', icon: FaLifeRing },
     { path: '/dashboard/profile', label: 'Profile & addresses', icon: FaUser },
   ];
@@ -97,7 +102,7 @@ const DashboardLayout = () => {
     { path: '/dashboard', label: 'Home', icon: FaHome, exact: true },
     { path: '/dashboard/orders', label: 'Orders', icon: FaBoxOpen },
     { path: '/dashboard/wallet', label: 'Wallet', icon: FaWallet },
-    { path: '/dashboard/subscriptions', label: 'Plans', icon: FaCrown },
+    { path: '/dashboard/subscriptions', label: 'Subs', icon: FaCrown },
     { path: '/dashboard/profile', label: 'Profile', icon: FaUser },
   ];
 
@@ -179,6 +184,21 @@ const DashboardLayout = () => {
                 <p className="text-[11.5px] text-[#526071] truncate">{contactLine}</p>
               </div>
             </div>
+            {activePass.active && !activePass.inheritedFromEmployeeBenefit && (
+              <Link
+                to="/dashboard/pass"
+                onClick={() => setDrawerOpen(false)}
+                className="flex items-center justify-between gap-2 rounded-lg border border-[#B7D6F7] bg-[#EAF4FF] px-2.5 py-1.5 text-[10.5px] font-semibold text-[#0A4E9B] hover:opacity-90"
+              >
+                <span className="inline-flex items-center gap-1.5 truncate">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#0A6FD8] shrink-0" />
+                  <span className="truncate">{activePass.label || 'Andes Pass'}</span>
+                </span>
+                <span className="font-mono text-[9.5px] uppercase tracking-wider opacity-80 shrink-0">
+                  Pass
+                </span>
+              </Link>
+            )}
             {tierTheme && (
               <Link
                 to="/dashboard/subscriptions"

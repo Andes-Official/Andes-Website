@@ -7,9 +7,12 @@ import { subscribeToUserOrders } from '../services/orderService';
 import { subscribeToWallet } from '../services/walletService';
 import {
   getActiveSubscriptionSummary,
-  fetchLiveSubscriptionStatus,
   formatSubscriptionAllowance,
 } from '../services/subscriptionService';
+import {
+  fetchLiveMembershipStatus,
+  getActivePassSummary,
+} from '../services/passService';
 import WhatsAppTestTool from '../components/WhatsAppTestTool';
 import {
   FaPlus,
@@ -106,7 +109,7 @@ const Dashboard = () => {
       return;
     }
     let alive = true;
-    fetchLiveSubscriptionStatus(currentUser.uid)
+    fetchLiveMembershipStatus(currentUser.uid)
       .then((res) => {
         if (alive && res) setLiveSubStatus(res);
       })
@@ -114,12 +117,17 @@ const Dashboard = () => {
     return () => {
       alive = false;
     };
-  }, [currentUser?.uid, currentUser?.subscriptionActive, currentUser?.subscriptionUpdatedAt]);
+  }, [currentUser?.uid, currentUser?.subscriptionActive, currentUser?.subscriptionUpdatedAt, currentUser?.passActive, currentUser?.passUpdatedAt]);
 
   const activeSubscription = useMemo(
-    () => getActiveSubscriptionSummary(currentUser, liveSubStatus),
+    () => getActiveSubscriptionSummary(currentUser, liveSubStatus?.subscription || liveSubStatus),
     [currentUser, liveSubStatus]
   );
+  const activePass = useMemo(
+    () => getActivePassSummary(currentUser, liveSubStatus),
+    [currentUser, liveSubStatus]
+  );
+  const hasRealSub = Boolean(activeSubscription.active && activeSubscription.kind !== 'perks');
 
   const recentOrders = orders.slice(0, 3);
   const firstName = (currentUser?.name || currentUser?.fullName || 'there').split(' ')[0];
@@ -185,8 +193,24 @@ const Dashboard = () => {
         </div>
       )}
 
-      {/* Active Subscription Banner (Rank-Matched across all 5 tiers) */}
-      {activeSubscription.active && (
+      {/* Toned-down Andes Pass status strip */}
+      {activePass.active && !activePass.inheritedFromEmployeeBenefit && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5E1D8] bg-[#FDFCFA] border-l-4 border-l-[#0A6FD8] px-4 py-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="font-semibold text-[#081B33]">Andes Pass</span>
+            <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">Active</span>
+            <span className="text-[#526071]">
+              Free delivery ≥₹{activePass.freeDeliveryAbove ?? 149} · ₹{activePass.steamIroningRate ?? 10}/cloth steam iron · Priority slots &amp; 120-min guarantee
+            </span>
+          </div>
+          <Link to="/dashboard/pass" className="font-semibold text-[#0A6FD8] hover:underline shrink-0">
+            Manage pass →
+          </Link>
+        </div>
+      )}
+
+      {/* Active Subscription Banner (Plus / Premium / Student / Employee Benefit only) */}
+      {hasRealSub && (
         <TierMembershipCard
           variant="banner"
           activeSub={activeSubscription}
