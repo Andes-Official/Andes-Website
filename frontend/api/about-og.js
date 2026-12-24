@@ -1,0 +1,264 @@
+const CANONICAL_ORIGIN = 'https://andes.co.in';
+
+const DEFAULT_META = {
+  title: 'The People Behind Andes | Andes Laundry',
+  description:
+    'Meet the Pune leadership team behind Andes Laundry: Aryan Gupta, Gaurav Bind, Prathamesh Birajdar, Pranay Singh, and Tanishq Desale.',
+  ogImage: `${CANONICAL_ORIGIN}/og/about-team.jpg`,
+  ogImageAlt: 'The leadership team behind Andes Laundry in Pune',
+  url: `${CANONICAL_ORIGIN}/about`,
+  ogType: 'website',
+};
+
+const TEAM = [
+  {
+    slug: 'aryan',
+    name: 'Aryan Gupta',
+    role: 'Chief Executive Officer',
+    shortRole: 'CEO',
+    aliases: ['aryan', 'aryan-gupta', 'aryangupta', 'ceo'],
+    ogImage: `${CANONICAL_ORIGIN}/og/team-aryan.jpg`,
+    description:
+      'Aryan Gupta, Chief Executive Officer at Andes Laundry in Pune. Leading vision, partnerships, and daily execution.',
+  },
+  {
+    slug: 'gaurav',
+    name: 'Gaurav Bind',
+    role: 'Chief Technology Officer',
+    shortRole: 'CTO',
+    aliases: ['gaurav', 'gaurav-bind', 'gauravbind', 'cto'],
+    ogImage: `${CANONICAL_ORIGIN}/og/team-gaurav.jpg`,
+    description:
+      'Gaurav Bind, Chief Technology Officer at Andes Laundry in Pune. Building the apps, web platform, and store systems behind Andes.',
+  },
+  {
+    slug: 'prathamesh',
+    name: 'Prathamesh Birajdar',
+    role: 'Chief Operating Officer',
+    shortRole: 'COO',
+    aliases: [
+      'prathamesh',
+      'prathmesh',
+      'prathamesh-birajdar',
+      'prathmesh-birajdar',
+      'coo',
+    ],
+    ogImage: `${CANONICAL_ORIGIN}/og/team-prathamesh.jpg`,
+    description:
+      'Prathamesh Birajdar, Chief Operating Officer at Andes Laundry in Pune. Running dark-store operations, quality control, and logistics.',
+  },
+  {
+    slug: 'pranay',
+    name: 'Pranay Singh',
+    role: 'Chief Financial Officer',
+    shortRole: 'CFO',
+    aliases: ['pranay', 'pranay-singh', 'pranaysingh', 'cfo'],
+    ogImage: `${CANONICAL_ORIGIN}/og/team-pranay.jpg`,
+    description:
+      'Pranay Singh, Chief Financial Officer at Andes Laundry in Pune. Steering unit economics, pricing discipline, and sustainable growth.',
+  },
+  {
+    slug: 'tanishq',
+    name: 'Tanishq Desale',
+    role: 'Chief Experience Officer',
+    shortRole: 'CXO',
+    aliases: ['tanishq', 'tanishq-desale', 'tanishqdesale', 'cxo'],
+    ogImage: `${CANONICAL_ORIGIN}/og/team-tanishq.jpg`,
+    description:
+      'Tanishq Desale, Chief Experience Officer at Andes Laundry in Pune. Shaping doorstep service, customer care, and every touchpoint.',
+  },
+];
+
+const indexCache = new Map();
+const CACHE_TTL_MS = 60 * 1000;
+
+function escHtml(val) {
+  return String(val || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function findPerson(raw) {
+  const clean = String(raw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  if (!clean) return null;
+
+  const exact = TEAM.find(
+    (m) => m.slug === clean || m.aliases.includes(clean)
+  );
+  if (exact) return exact;
+
+  const compact = clean.replace(/-/g, '');
+  return (
+    TEAM.find(
+      (m) =>
+        m.slug === compact ||
+        m.aliases.some((a) => a.replace(/-/g, '') === compact) ||
+        clean.startsWith(`${m.slug}-`)
+    ) || null
+  );
+}
+
+function resolveSafeHost(req) {
+  const raw = String(
+    req.headers['x-forwarded-host'] || req.headers.host || ''
+  )
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  if (
+    raw === 'andes.co.in' ||
+    raw === 'www.andes.co.in' ||
+    raw === 'preview.andes.co.in' ||
+    /^[a-z0-9-]+\.vercel\.app$/.test(raw)
+  ) {
+    return raw;
+  }
+  return 'andes.co.in';
+}
+
+function replaceMeta(html, attr, key, content) {
+  const safe = escHtml(content);
+  const re = new RegExp(
+    `<meta\\s+${attr}="${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>`,
+    'i'
+  );
+  const tag = `<meta ${attr}="${key}" content="${safe}" />`;
+  if (re.test(html)) {
+    return html.replace(re, tag);
+  }
+  return html.replace('</head>', `  ${tag}\n</head>`);
+}
+
+function replaceCanonical(html, url) {
+  const safe = escHtml(url);
+  const re = /<link\s+rel="canonical"[^>]*>/i;
+  const tag = `<link rel="canonical" href="${safe}" />`;
+  if (re.test(html)) {
+    return html.replace(re, tag);
+  }
+  return html.replace('</head>', `  ${tag}\n</head>`);
+}
+
+function injectOgMeta(html, meta) {
+  let out = html;
+  const titleSafe = escHtml(meta.title);
+  if (/<title>[\s\S]*?<\/title>/i.test(out)) {
+    out = out.replace(/<title>[\s\S]*?<\/title>/i, `<title>${titleSafe}</title>`);
+  } else {
+    out = out.replace('</head>', `  <title>${titleSafe}</title>\n</head>`);
+  }
+
+  out = replaceMeta(out, 'name', 'title', meta.title);
+  out = replaceMeta(out, 'name', 'description', meta.description);
+  out = replaceMeta(out, 'property', 'og:type', meta.ogType);
+  out = replaceMeta(out, 'property', 'og:url', meta.url);
+  out = replaceMeta(out, 'property', 'og:title', meta.title);
+  out = replaceMeta(out, 'property', 'og:description', meta.description);
+  out = replaceMeta(out, 'property', 'og:image', meta.ogImage);
+  out = replaceMeta(out, 'property', 'og:image:secure_url', meta.ogImage);
+  out = replaceMeta(out, 'property', 'og:image:type', 'image/jpeg');
+  out = replaceMeta(out, 'property', 'og:image:width', '1200');
+  out = replaceMeta(out, 'property', 'og:image:height', '630');
+  out = replaceMeta(out, 'property', 'og:image:alt', meta.ogImageAlt);
+  out = replaceMeta(out, 'name', 'twitter:card', 'summary_large_image');
+  out = replaceMeta(out, 'name', 'twitter:url', meta.url);
+  out = replaceMeta(out, 'name', 'twitter:title', meta.title);
+  out = replaceMeta(out, 'name', 'twitter:description', meta.description);
+  out = replaceMeta(out, 'name', 'twitter:image', meta.ogImage);
+  out = replaceCanonical(out, meta.url);
+  return out;
+}
+
+function buildFallbackHtml(meta) {
+  const safeUrl = escHtml(meta.url);
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${escHtml(meta.title)}</title>
+  <meta name="title" content="${escHtml(meta.title)}" />
+  <meta name="description" content="${escHtml(meta.description)}" />
+  <meta name="theme-color" content="#0A6FD8" />
+  <meta property="og:site_name" content="Andes Laundry" />
+  <meta property="og:type" content="${escHtml(meta.ogType)}" />
+  <meta property="og:url" content="${safeUrl}" />
+  <meta property="og:title" content="${escHtml(meta.title)}" />
+  <meta property="og:description" content="${escHtml(meta.description)}" />
+  <meta property="og:image" content="${escHtml(meta.ogImage)}" />
+  <meta property="og:image:secure_url" content="${escHtml(meta.ogImage)}" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="${escHtml(meta.ogImageAlt)}" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@just_andes" />
+  <meta name="twitter:url" content="${safeUrl}" />
+  <meta name="twitter:title" content="${escHtml(meta.title)}" />
+  <meta name="twitter:description" content="${escHtml(meta.description)}" />
+  <meta name="twitter:image" content="${escHtml(meta.ogImage)}" />
+  <link rel="canonical" href="${safeUrl}" />
+</head>
+<body>
+  <h1>${escHtml(meta.title)}</h1>
+  <p>${escHtml(meta.description)}</p>
+</body>
+</html>`;
+}
+
+async function fetchIndexHtml(host) {
+  const now = Date.now();
+  const cached = indexCache.get(host);
+  if (cached && now - cached.at < CACHE_TTL_MS) {
+    return cached.html;
+  }
+  const resp = await fetch(`https://${host}/index.html`, {
+    headers: { Accept: 'text/html' },
+  });
+  if (!resp.ok) {
+    throw new Error(`index fetch failed: ${resp.status}`);
+  }
+  const html = await resp.text();
+  indexCache.set(host, { html, at: now });
+  return html;
+}
+
+export default async function handler(req, res) {
+  const query = req.query || {};
+  const rawCandidate = query.slug || query.person || query.name || '';
+  const member = findPerson(rawCandidate);
+
+  const meta = member
+    ? {
+        title: `${member.name} — ${member.role} | Andes Laundry`,
+        description: member.description,
+        ogImage: member.ogImage,
+        ogImageAlt: `${member.name}, ${member.role} at Andes Laundry`,
+        url: `${CANONICAL_ORIGIN}/about/${member.slug}`,
+        ogType: 'profile',
+      }
+    : DEFAULT_META;
+
+  const host = resolveSafeHost(req);
+  let html;
+  try {
+    const baseHtml = await fetchIndexHtml(host);
+    html = injectOgMeta(baseHtml, meta);
+  } catch {
+    html = buildFallbackHtml(meta);
+  }
+
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader(
+    'Cache-Control',
+    'public, s-maxage=300, stale-while-revalidate=86400'
+  );
+  res.status(200).send(html);
+}

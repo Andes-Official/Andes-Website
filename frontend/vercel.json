@@ -49,6 +49,8 @@
       },
       "continue": true
     },
+    { "src": "^/api/about-og$", "dest": "/api/about-og" },
+    { "src": "^/about(?:/([^/]+))?/?$", "dest": "/api/about-og?slug=$1" },
     {
       "handle": "filesystem"
     },

@@ -1,40 +1,7 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { FaLinkedinIn } from "react-icons/fa";
-import Aryan from "../assets/AryanGupta.png";
-import Gaurav from "../assets/Gaurav_Bind.jpeg";
-import Pranay from "../assets/Pranaysingh.jpeg";
-import prathamesh from "../assets/prathmesh.jpeg";
-
-const LEADERSHIP = [
-  {
-    seed: 101,
-    src: Aryan,
-    name: "Aryan Gupta",
-    title: "Chief Executive Officer",
-    linkedin: "https://www.linkedin.com/in/aryangupta164/",
-  },
-  {
-    seed: 202,
-    src: Gaurav,
-    name: "Gaurav Bind",
-    title: "Chief Technology Officer",
-    linkedin: "https://www.linkedin.com/in/gauravbind/",
-  },
-  {
-    seed: 303,
-    src: prathamesh,
-    name: "Prathamesh Birajdar",
-    title: "Chief Operating Officer",
-    linkedin: "https://www.linkedin.com/in/prathmesh-birajdar-96a763249/",
-  },
-  {
-    seed: 404,
-    src: Pranay,
-    name: "Pranay Singh",
-    title: "Chief Financial Officer",
-    linkedin: "https://www.linkedin.com/in/pranay-singh-aa381a249/",
-  },
-];
+import { FaCheck, FaChevronLeft, FaChevronRight, FaLink, FaLinkedinIn } from "react-icons/fa";
+import { toast } from "react-toastify";
+import { TEAM_MEMBERS } from "../data/teamMembers";
 
 // Deterministic PRNG so every portrait grows unique natural ice structures
 function mulberry32(seed) {
@@ -896,6 +863,9 @@ const TeamIceCard = ({
   axeEquipped,
   isTouchEquip,
   resetEpoch,
+  highlighted = false,
+  dragSuppressRef,
+  cardWrapRef,
   onFrozenChange,
   onBareFrozenTap,
   onAxeSwing,
@@ -911,6 +881,7 @@ const TeamIceCard = ({
   const shiverTimerRef = useRef(null);
   const shiverRafRef = useRef(null);
   const touchStrikeTimerRef = useRef(null);
+  const copiedTimerRef = useRef(null);
   const glareRef = useRef({ x: 0.32, y: 0.24 });
 
   const [taps, setTaps] = useState(0);
@@ -919,6 +890,7 @@ const TeamIceCard = ({
   const [shivering, setShivering] = useState(false);
   const [thawMistKey, setThawMistKey] = useState(0);
   const [touchStrike, setTouchStrike] = useState(null); // { x, y, tick }
+  const [copied, setCopied] = useState(false);
 
   const geo = useMemo(() => buildFrostGeometry(member.seed), [member.seed]);
 
@@ -975,6 +947,7 @@ const TeamIceCard = ({
       if (thawTimerRef.current) window.clearTimeout(thawTimerRef.current);
       if (shiverTimerRef.current) window.clearTimeout(shiverTimerRef.current);
       if (touchStrikeTimerRef.current) window.clearTimeout(touchStrikeTimerRef.current);
+      if (copiedTimerRef.current) window.clearTimeout(copiedTimerRef.current);
     };
   }, []);
 
@@ -1261,6 +1234,7 @@ const TeamIceCard = ({
   };
 
   const handleClick = (e) => {
+    if (dragSuppressRef?.current) return;
     const rect = cardRef.current?.getBoundingClientRect();
     const nx = rect ? Math.min(0.95, Math.max(0.05, (e.clientX - rect.left) / rect.width)) : 0.5;
     const ny = rect ? Math.min(0.95, Math.max(0.05, (e.clientY - rect.top) / rect.height)) : 0.5;
@@ -1343,8 +1317,28 @@ const TeamIceCard = ({
     ? "saturate(0.84) brightness(1.01)"
     : undefined;
 
+  const handleCopyShareLink = (e) => {
+    e.stopPropagation();
+    const shareUrl = `https://andes.co.in/about/${member.slug}`;
+    try {
+      window.history.replaceState(null, "", `/about/${member.slug}`);
+    } catch {
+      // ignore history errors
+    }
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(shareUrl).catch(() => {});
+    }
+    setCopied(true);
+    toast.success(`Copied link for ${member.name}`, { autoClose: 1800 });
+    if (copiedTimerRef.current) window.clearTimeout(copiedTimerRef.current);
+    copiedTimerRef.current = window.setTimeout(() => {
+      setCopied(false);
+      copiedTimerRef.current = null;
+    }, 1800);
+  };
+
   return (
-    <div className="group">
+    <div ref={cardWrapRef} className="group w-[72vw] max-w-[288px] sm:w-[264px] lg:w-[274px] shrink-0 snap-start">
       <div className="relative mb-4">
         <div
           ref={cardRef}
@@ -1368,6 +1362,8 @@ const TeamIceCard = ({
           } ${shivering ? "andes-ice-shiver" : ""} ${
             isFrozenVisual
               ? "border-white/75 ring-1 ring-sky-200/70 shadow-[0_18px_40px_-14px_rgba(14,116,144,0.38)]"
+              : highlighted
+              ? "border-[#0A6FD8]/60 ring-2 ring-[#0A6FD8] ring-offset-2 ring-offset-[#F6F4EF] shadow-[0_20px_42px_-16px_rgba(10,111,216,0.45)]"
               : "border-[#E5E1D8]"
           }`}
         >
@@ -1375,8 +1371,14 @@ const TeamIceCard = ({
             src={member.src}
             alt={member.name}
             draggable={false}
-            className={`w-full h-full object-cover object-top transition-all duration-500 ${
-              isFrozenVisual ? "scale-[1.025]" : "group-hover:scale-[1.03]"
+            className={`w-full h-full object-cover transition-all duration-500 ${
+              member.imgClassName || "object-top"
+            } ${
+              isFrozenVisual
+                ? member.slug === "tanishq"
+                  ? "scale-[1.15]"
+                  : "scale-[1.025]"
+                : member.imgHoverClassName || "group-hover:scale-[1.03]"
             }`}
             style={{ filter: imgFilter }}
           />
@@ -1444,30 +1446,54 @@ const TeamIceCard = ({
 
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="font-display text-base sm:text-lg font-bold text-[#081B33] leading-snug">
+          <h3 className="font-display text-base sm:text-lg font-bold text-[#081B33] leading-snug truncate">
             {member.name}
           </h3>
-          <p className="text-xs sm:text-sm text-[#526071] mt-0.5">{member.title}</p>
+          <p className="text-xs sm:text-sm text-[#526071] mt-0.5 truncate">{member.title}</p>
         </div>
-        {member.linkedin && (
-          <a
-            href={member.linkedin}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`${member.name} on LinkedIn`}
-            title={`${member.name} on LinkedIn`}
-            className="w-8 h-8 rounded-full bg-white border border-[#E5E1D8] text-[#526071] hover:text-[#0A66C2] hover:border-[#0A66C2]/40 flex items-center justify-center shrink-0 transition-colors"
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleCopyShareLink}
+            aria-label={`Copy share link for ${member.name}`}
+            title={`Copy link for ${member.name}`}
+            className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${
+              copied
+                ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                : "bg-white border-[#E5E1D8] text-[#526071] hover:text-[#0A6FD8] hover:border-[#0A6FD8]/40"
+            }`}
           >
-            <FaLinkedinIn size={13} />
-          </a>
-        )}
+            {copied ? <FaCheck size={11} /> : <FaLink size={11} />}
+          </button>
+          {member.linkedin && (
+            <a
+              href={member.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              aria-label={`${member.name} on LinkedIn`}
+              title={`${member.name} on LinkedIn`}
+              className="w-8 h-8 rounded-full bg-white border border-[#E5E1D8] text-[#526071] hover:text-[#0A66C2] hover:border-[#0A66C2]/40 flex items-center justify-center shrink-0 transition-colors"
+            >
+              <FaLinkedinIn size={13} />
+            </a>
+          )}
+        </div>
       </div>
     </div>
   );
 };
 
-const TeamSection = () => {
+const TeamSection = ({ highlightedSlug = null }) => {
   const sectionRef = useRef(null);
+  const railRef = useRef(null);
+  const trackRef = useRef(null);
+  const cardNodesRef = useRef({});
+  const dragRef = useRef({ active: false, startX: 0, startScroll: 0, moved: false });
+  const dragSuppressRef = useRef(false);
+  const dragSuppressTimerRef = useRef(null);
+  const trackDragRef = useRef(false);
+  const highlightTimerRef = useRef(null);
   const audioCtxRef = useRef(null);
   const cursorRef = useRef(null);
   const swingTimerRef = useRef(null);
@@ -1487,6 +1513,15 @@ const TeamSection = () => {
   const [pointerInSection, setPointerInSection] = useState(false);
   const [axeSwinging, setAxeSwinging] = useState(false);
   const [resetEpoch, setResetEpoch] = useState(0);
+  const [spotlitSlug, setSpotlitSlug] = useState(null);
+  const [scrollMetrics, setScrollMetrics] = useState({
+    maxScroll: 0,
+    thumbPct: 100,
+    thumbOffsetPct: 0,
+    atStart: true,
+    atEnd: true,
+    activeIndex: 0,
+  });
 
   axeStateRef.current = axeState;
 
@@ -1668,12 +1703,156 @@ const TeamSection = () => {
     return () => obs.disconnect();
   }, [anyFrozen, axeState, setAxeStateSync]);
 
+  // Horizontal rail metrics sync (scrollbar thumb + Prev/Next enable state)
+  const updateScrollMetrics = useCallback(() => {
+    const el = railRef.current;
+    if (!el) return;
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const thumbPct =
+      maxScroll <= 2 ? 100 : Math.max(22, (el.clientWidth / el.scrollWidth) * 100);
+    const progress = maxScroll <= 2 ? 0 : Math.min(1, Math.max(0, el.scrollLeft / maxScroll));
+    const thumbOffsetPct = progress * (100 - thumbPct);
+    const activeIndex = Math.min(
+      TEAM_MEMBERS.length - 1,
+      Math.round(progress * (TEAM_MEMBERS.length - 1))
+    );
+    setScrollMetrics({
+      maxScroll,
+      thumbPct,
+      thumbOffsetPct,
+      atStart: el.scrollLeft <= 2,
+      atEnd: maxScroll <= 2 || el.scrollLeft >= maxScroll - 2,
+      activeIndex,
+    });
+  }, []);
+
+  useEffect(() => {
+    updateScrollMetrics();
+    window.addEventListener("resize", updateScrollMetrics);
+    return () => window.removeEventListener("resize", updateScrollMetrics);
+  }, [updateScrollMetrics]);
+
+  // Smooth Prev / Next scroll controls
+  const scrollRailBy = (dir) => {
+    const el = railRef.current;
+    if (!el) return;
+    const step = Math.max(280, Math.round(el.clientWidth * 0.72));
+    el.scrollBy({ left: dir * step, behavior: "smooth" });
+  };
+
+  const scrollToMember = useCallback((slug) => {
+    const rail = railRef.current;
+    const node = cardNodesRef.current[slug];
+    if (!rail || !node) return;
+    const targetLeft =
+      node.offsetLeft - Math.max(0, (rail.clientWidth - node.clientWidth) / 2);
+    rail.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+  }, []);
+
+  // Desktop click-and-drag scrolling on the rail (ignores small clicks so 5-tap freeze still works)
+  useEffect(() => {
+    const onMove = (e) => {
+      if (!dragRef.current.active || !railRef.current) return;
+      const dx = e.clientX - dragRef.current.startX;
+      if (!dragRef.current.moved && Math.abs(dx) > 8) {
+        dragRef.current.moved = true;
+      }
+      if (dragRef.current.moved) {
+        railRef.current.scrollLeft = dragRef.current.startScroll - dx;
+      }
+    };
+    const onUp = () => {
+      if (!dragRef.current.active) return;
+      const didMove = dragRef.current.moved;
+      dragRef.current.active = false;
+      dragRef.current.moved = false;
+      if (didMove) {
+        dragSuppressRef.current = true;
+        if (dragSuppressTimerRef.current) window.clearTimeout(dragSuppressTimerRef.current);
+        dragSuppressTimerRef.current = window.setTimeout(() => {
+          dragSuppressRef.current = false;
+          dragSuppressTimerRef.current = null;
+        }, 90);
+      }
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+  }, []);
+
+  const handleRailPointerDown = (e) => {
+    if (axeEquipped || e.pointerType !== "mouse" || e.button !== 0) return;
+    if (e.target.closest("a, button")) return;
+    if (!railRef.current) return;
+    dragRef.current = {
+      active: true,
+      startX: e.clientX,
+      startScroll: railRef.current.scrollLeft,
+      moved: false,
+    };
+  };
+
+  // Interactive scrollbar track click & drag
+  const jumpRailFromTrackClientX = useCallback((clientX) => {
+    const rail = railRef.current;
+    const track = trackRef.current;
+    if (!rail || !track) return;
+    const rect = track.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+    const maxScroll = Math.max(0, rail.scrollWidth - rail.clientWidth);
+    rail.scrollLeft = ratio * maxScroll;
+  }, []);
+
+  useEffect(() => {
+    const onMove = (e) => {
+      if (!trackDragRef.current) return;
+      jumpRailFromTrackClientX(e.clientX);
+    };
+    const onUp = () => {
+      trackDragRef.current = false;
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+  }, [jumpRailFromTrackClientX]);
+
+  // Deep-link spotlight when visiting /about/<slug> or /about?person=<slug>
+  useEffect(() => {
+    if (!highlightedSlug) return;
+    const exists = TEAM_MEMBERS.some((m) => m.slug === highlightedSlug);
+    if (!exists) return;
+    const timer = window.setTimeout(() => {
+      sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      scrollToMember(highlightedSlug);
+      setSpotlitSlug(highlightedSlug);
+      if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current);
+      highlightTimerRef.current = window.setTimeout(() => {
+        setSpotlitSlug(null);
+        highlightTimerRef.current = null;
+      }, 2800);
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [highlightedSlug, scrollToMember]);
+
   // Unmount cleanup
   useEffect(() => {
     return () => {
       if (swingTimerRef.current) window.clearTimeout(swingTimerRef.current);
       if (swingRafRef.current) cancelAnimationFrame(swingRafRef.current);
       if (dismissTimerRef.current) window.clearTimeout(dismissTimerRef.current);
+      if (dragSuppressTimerRef.current) window.clearTimeout(dragSuppressTimerRef.current);
+      if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current);
       if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
         audioCtxRef.current.close().catch(() => {});
       }
@@ -1719,30 +1898,139 @@ const TeamSection = () => {
       </svg>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="max-w-xl mb-10 sm:mb-12 space-y-2">
-          <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#081B33] tracking-[-0.035em]">
-            The people behind Andes.
-          </h2>
-          <p className="text-sm sm:text-base text-[#526071]">
-            Our leadership team in Pune running daily store operations, logistics, and engineering.
-          </p>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 sm:mb-12">
+          <div className="max-w-xl space-y-2">
+            <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#081B33] tracking-[-0.035em]">
+              The people behind Andes.
+            </h2>
+            <p className="text-sm sm:text-base text-[#526071]">
+              Our leadership team in Pune running daily store operations, logistics, experience, and engineering.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <span className="font-mono text-xs font-semibold text-[#526071] tabular-nums">
+              {String(scrollMetrics.activeIndex + 1).padStart(2, "0")} /{" "}
+              {String(TEAM_MEMBERS.length).padStart(2, "0")}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => scrollRailBy(-1)}
+                disabled={scrollMetrics.atStart}
+                aria-label="Scroll team left"
+                className="w-9 h-9 rounded-full bg-white border border-[#E5E1D8] text-[#081B33] hover:border-[#081B33]/40 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
+              >
+                <FaChevronLeft size={11} />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollRailBy(1)}
+                disabled={scrollMetrics.atEnd}
+                aria-label="Scroll team right"
+                className="w-9 h-9 rounded-full bg-white border border-[#E5E1D8] text-[#081B33] hover:border-[#081B33]/40 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
+              >
+                <FaChevronRight size={11} />
+              </button>
+            </div>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-7">
-          {LEADERSHIP.map((member) => (
-            <TeamIceCard
-              key={member.name}
-              member={member}
-              audioCtxRef={audioCtxRef}
-              axeEquipped={axeEquipped}
-              isTouchEquip={isTouchEquip}
-              resetEpoch={resetEpoch}
-              onFrozenChange={handleFrozenChange}
-              onBareFrozenTap={handleBareFrozenTap}
-              onAxeSwing={triggerAxeSwing}
+        {/* Horizontal showcase rail with vertical padding so 60fps shard physics never clip */}
+        <div className="relative">
+          <div
+            ref={railRef}
+            onScroll={updateScrollMetrics}
+            onPointerDown={handleRailPointerDown}
+            className={`overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth pt-16 pb-16 -mt-16 -mb-16 px-1 -mx-1 ${
+              axeEquipped ? "" : "cursor-grab active:cursor-grabbing"
+            }`}
+          >
+            <div className="flex gap-5 sm:gap-7 pb-1">
+              {TEAM_MEMBERS.map((member) => (
+                <TeamIceCard
+                  key={member.slug}
+                  member={member}
+                  audioCtxRef={audioCtxRef}
+                  axeEquipped={axeEquipped}
+                  isTouchEquip={isTouchEquip}
+                  resetEpoch={resetEpoch}
+                  highlighted={spotlitSlug === member.slug}
+                  dragSuppressRef={dragSuppressRef}
+                  cardWrapRef={(el) => {
+                    if (el) cardNodesRef.current[member.slug] = el;
+                  }}
+                  onFrozenChange={handleFrozenChange}
+                  onBareFrozenTap={handleBareFrozenTap}
+                  onAxeSwing={triggerAxeSwing}
+                />
+              ))}
+            </div>
+          </div>
+
+          {!scrollMetrics.atEnd && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none hidden sm:block absolute top-0 bottom-0 right-0 w-14 bg-gradient-to-l from-[#F6F4EF] to-transparent z-20"
             />
-          ))}
+          )}
         </div>
+
+        {/* Interactive horizontal scrollbar track + quick-jump role index */}
+        {scrollMetrics.maxScroll > 2 && (
+          <div className="relative z-10 mt-7 flex flex-col sm:flex-row sm:items-center gap-4">
+            <div
+              ref={trackRef}
+              role="slider"
+              aria-label="Team showcase scrollbar"
+              aria-valuemin={1}
+              aria-valuemax={TEAM_MEMBERS.length}
+              aria-valuenow={scrollMetrics.activeIndex + 1}
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowRight") scrollRailBy(1);
+                if (e.key === "ArrowLeft") scrollRailBy(-1);
+              }}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                trackDragRef.current = true;
+                jumpRailFromTrackClientX(e.clientX);
+              }}
+              className="flex-1 h-5 flex items-center cursor-pointer select-none touch-none"
+            >
+              <div className="relative w-full h-1.5 rounded-full bg-[#E5E1D8] overflow-hidden">
+                <div
+                  className="absolute top-0 bottom-0 rounded-full bg-[#081B33] transition-[width] duration-150"
+                  style={{
+                    width: `${scrollMetrics.thumbPct}%`,
+                    left: `${scrollMetrics.thumbOffsetPct}%`,
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {TEAM_MEMBERS.map((m, idx) => {
+                const isActive = scrollMetrics.activeIndex === idx;
+                return (
+                  <button
+                    key={m.slug}
+                    type="button"
+                    onClick={() => scrollToMember(m.slug)}
+                    aria-label={`Jump to ${m.name}`}
+                    className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-bold transition-colors ${
+                      isActive
+                        ? "bg-[#081B33] text-white"
+                        : "bg-transparent text-[#64748B] hover:text-[#081B33] hover:bg-[#E5E1D8]/70"
+                    }`}
+                  >
+                    {m.shortRole}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Dropping physics alpine ice axe resting on the bottom divider line */}
