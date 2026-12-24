@@ -147,7 +147,7 @@ const WalletPage = () => {
         }).catch(() => null);
         toast.error(
           refunded
-            ? `${err?.message || 'Could not credit wallet.'} Your Zoho payment was refunded.`
+            ? `${err?.message || 'Could not credit wallet.'} Your online payment was refunded.`
             : err?.message || 'Could not credit wallet top-up. Please contact support.'
         );
       } else {

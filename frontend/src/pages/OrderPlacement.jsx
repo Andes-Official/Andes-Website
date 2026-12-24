@@ -574,7 +574,7 @@ const OrderPlacement = () => {
         }).catch(() => null);
         toast.error(
           refunded
-            ? `${error?.message || 'Order was not created.'} The Zoho payment was refunded.`
+            ? `${error?.message || 'Order was not created.'} Your online payment was refunded.`
             : error?.message || 'Could not place your order. Please try again.'
         );
       } else {

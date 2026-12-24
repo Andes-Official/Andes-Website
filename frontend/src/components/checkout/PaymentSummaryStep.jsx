@@ -618,7 +618,7 @@ const PaymentSummaryStep = ({
             <div className="flex-1">
               <p className="text-sm font-semibold text-[#0F172A]">Pay online</p>
               <p className="text-xs text-[#475569] mt-0.5">
-                UPI, cards, net banking, and wallets via Zoho Payments.
+                UPI, cards, net banking, and wallets.
               </p>
             </div>
           </button>

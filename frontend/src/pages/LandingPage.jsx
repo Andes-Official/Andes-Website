@@ -131,7 +131,7 @@ const HOW_IT_WORKS = [
     tabLabel: "Return",
     title: "Back at your door, ready to wear",
     description:
-      "Crisply folded or hanger-pressed garments return on time with your delivery OTP. Pay effortlessly via PhonePe, Andes Wallet, or at the door.",
+      "Crisply folded or hanger-pressed garments return on time with your delivery OTP. Pay effortlessly online, via Andes Wallet, or at the door.",
     points: [
       "Up to 10× Andes Assured garment cover",
       "Free 24-hour re-wash if anything is missed",

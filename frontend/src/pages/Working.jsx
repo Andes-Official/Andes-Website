@@ -35,7 +35,7 @@ const PROCESS_STEPS = [
     title: "Delivered back to your door",
     description:
       "Fresh, neatly packed laundry returns at your selected delivery window. Share your delivery OTP to complete the handover.",
-    detail: "Pay via PhonePe, Andes Wallet, or at the door.",
+    detail: "Pay online, via Andes Wallet, or at the door.",
   },
 ];
 

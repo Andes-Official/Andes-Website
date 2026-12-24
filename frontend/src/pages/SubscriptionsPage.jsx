@@ -294,7 +294,7 @@ const SubscriptionsPage = () => {
       return;
     }
     if (effectivePrice <= 0) {
-      toast.info('₹0 pass activations cannot be processed through Zoho. Please contact support to apply this coupon.');
+      toast.info('₹0 pass activations cannot be processed online. Please contact support to apply this coupon.');
       return;
     }
     setPurchasing(true);
@@ -331,7 +331,7 @@ const SubscriptionsPage = () => {
         }).catch(() => null);
         toast.error(
           refunded
-            ? `${err?.message || 'Could not activate plan.'} Your Zoho payment was refunded.`
+            ? `${err?.message || 'Could not activate plan.'} Your online payment was refunded.`
             : err?.message || 'Could not activate plan. Please contact support.'
         );
       } else {

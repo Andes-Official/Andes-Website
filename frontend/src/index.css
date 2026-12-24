@@ -223,3 +223,39 @@
 .andes-bubble {
   animation: andes-bubble-rise 1.45s ease-out infinite;
 }
+
+/* ── Team Ice-Freeze & Crack Easter Egg (preview only) ──────────────────── */
+@keyframes andes-ice-shiver {
+  0%, 100% { transform: translateX(0); }
+  20%      { transform: translateX(-3px) rotate(-0.6deg); }
+  45%      { transform: translateX(3px) rotate(0.6deg); }
+  70%      { transform: translateX(-2px) rotate(-0.4deg); }
+}
+
+@keyframes andes-ice-shard {
+  0% {
+    opacity: 0.96;
+    transform: translate(-50%, -50%) scale(0.95) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--sx, 0px)), calc(-50% + var(--sy, -40px))) scale(0.35) rotate(var(--sr, 120deg));
+  }
+}
+
+@keyframes andes-frost-pop {
+  0%   { opacity: 0; transform: translate(-50%, 6px) scale(0.92); }
+  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+.andes-ice-shiver {
+  animation: andes-ice-shiver 260ms ease-out;
+}
+
+.andes-ice-shard {
+  animation: andes-ice-shard 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.andes-frost-pop {
+  animation: andes-frost-pop 220ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
