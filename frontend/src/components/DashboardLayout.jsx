@@ -233,14 +233,17 @@ const DashboardLayout = () => {
               </span>
             </Link>
           )}
-          <button
-            type="button"
-            onClick={() => setLogoutModalOpen(true)}
-            className="flex items-center gap-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-medium text-rose-700 hover:bg-rose-50 transition-colors"
-          >
-            <FaSignOutAlt size={14} />
-            <span>Sign out</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <HolidayNavButton variant="sidebar" className="hidden lg:inline-flex" />
+            <button
+              type="button"
+              onClick={() => setLogoutModalOpen(true)}
+              className="flex flex-1 items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-rose-700 hover:bg-rose-50 transition-colors"
+            >
+              <FaSignOutAlt size={14} />
+              <span>Sign out</span>
+            </button>
+          </div>
         </div>
       </aside>
 

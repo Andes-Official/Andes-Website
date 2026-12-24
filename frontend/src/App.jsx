@@ -106,7 +106,6 @@ function App() {
         <AiChatWidget />
         <WinterSnowfallCanvas />
         <SleighFlyby />
-        <HolidayToggle />
       </>
     );
   }

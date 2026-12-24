@@ -86,6 +86,19 @@ function buildFallbackVip(plan) {
   return list;
 }
 
+function contrastText(hex) {
+  const clean = String(hex || '#F5C542').trim().replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return '#082449';
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62 ? '#082449' : '#FFFFFF';
+}
+
+const VALID_HEX = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+const safeHex = (v, fallback) => (VALID_HEX.test(String(v || '').trim()) ? String(v).trim() : fallback);
+
 const AndesPassCard = ({
   plan,
   isSelected = false,
@@ -109,33 +122,68 @@ const AndesPassCard = ({
   const savePct = original > price && original > 0 ? Math.round(((original - price) / original) * 100) : 0;
   const validityDays = Number(plan.validityDays || 30);
 
+  const heroStart = safeHex(plan.heroBgStart, '#0A3A82');
+  const heroEnd = safeHex(plan.heroBgEnd, '#061D42');
+  const accent = safeHex(plan.accentColor, '#F5C542');
+  const accentInk = contrastText(accent);
+
+  const eyebrow = plan.eyebrowText !== undefined ? plan.eyebrowText : 'Introducing';
+  const passPill = plan.passPillText !== undefined ? plan.passPillText : 'pass';
+  const featuredBadge =
+    plan.featuredSectionTitle !== undefined ? plan.featuredSectionTitle : 'Exclusive Benefits';
+  const vipHeading =
+    plan.vipSectionTitle !== undefined
+      ? plan.vipSectionTitle
+      : `Plus ${vipPerks.length} more VIP perk${vipPerks.length === 1 ? '' : 's'}`;
+  const vipRight =
+    plan.vipRightLabel !== undefined ? plan.vipRightLabel : `All included in ₹${price}`;
+  const trustItems = Array.isArray(plan.trustBadges)
+    ? plan.trustBadges.filter(Boolean)
+    : ['Instant Activation', ...(plan.savingsText ? [plan.savingsText] : [])];
+  const trustTag = plan.trustRightTag !== undefined ? plan.trustRightTag : plan.offerLabel || '';
+
   return (
     <div
       className={`overflow-hidden rounded-[28px] border bg-[#F4F8FD] shadow-[0_18px_48px_-24px_rgba(8,43,94,0.42)] transition-all ${
         isCurrentActive || isSelected ? 'border-[#0A6FD8] ring-2 ring-[#0A6FD8]/30' : 'border-[#CFE0F5]'
       }`}
     >
-      {/* Royal-blue Header */}
-      <div className="relative bg-gradient-to-br from-[#0A3A82] via-[#082B5E] to-[#061D42] px-5 sm:px-8 pt-6 pb-8 text-white">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.26em] text-white/75">
-            Introducing
-          </span>
-          {plan.promoTag && (
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#F5C542] text-[#082449] text-[10.5px] font-extrabold uppercase tracking-wider shadow-xs">
-              {plan.promoTag}
-            </span>
-          )}
-        </div>
+      {/* Dynamic Header */}
+      <div
+        className="relative px-5 sm:px-8 pt-6 pb-8 text-white"
+        style={{ background: `linear-gradient(135deg, ${heroStart} 0%, ${heroEnd} 100%)` }}
+      >
+        {(eyebrow || plan.promoTag) && (
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+            {eyebrow ? (
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.26em] text-white/75">
+                {eyebrow}
+              </span>
+            ) : <span />}
+            {plan.promoTag && (
+              <span
+                className="inline-flex items-center px-3 py-1 rounded-full text-[10.5px] font-extrabold uppercase tracking-wider shadow-xs"
+                style={{ backgroundColor: accent, color: accentInk }}
+              >
+                {plan.promoTag}
+              </span>
+            )}
+          </div>
+        )}
 
         <div className="flex items-center justify-center gap-3 flex-wrap">
           <AndesLogo withWhiteBg className="w-10 h-10 rounded-xl p-1 shadow-sm" alt="Andes" />
           <span className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
             {plan.label || 'Andes Pass'}
           </span>
-          <span className="inline-flex items-center px-3 py-1 rounded-xl bg-gradient-to-r from-[#F9D86A] to-[#E9B429] text-[#082449] font-display font-extrabold text-lg sm:text-xl leading-none shadow-sm">
-            pass
-          </span>
+          {passPill && (
+            <span
+              className="inline-flex items-center px-3 py-1 rounded-xl font-display font-extrabold text-lg sm:text-xl leading-none shadow-sm"
+              style={{ backgroundColor: accent, color: accentInk }}
+            >
+              {passPill}
+            </span>
+          )}
         </div>
 
         {plan.subtitle && (
@@ -146,17 +194,23 @@ const AndesPassCard = ({
 
         <div className="mt-5 flex justify-center">
           <div className="inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full bg-white/10 border border-white/20 px-4 py-1.5 text-[11.5px] font-semibold backdrop-blur-xs">
-            <span>Validity: {validityDays} Days</span>
-            {savePct > 0 && (
+            {plan.validityStripText ? (
+              <span>{plan.validityStripText}</span>
+            ) : (
               <>
+                <span>Validity: {validityDays} Days</span>
+                {savePct > 0 && (
+                  <>
+                    <span className="opacity-40">|</span>
+                    <span>
+                      {savePct}% OFF on <span className="line-through opacity-75">₹{original}</span>
+                    </span>
+                  </>
+                )}
                 <span className="opacity-40">|</span>
-                <span>
-                  {savePct}% OFF on <span className="line-through opacity-75">₹{original}</span>
-                </span>
+                <span className="font-bold" style={{ color: accent }}>Get at ₹{price}</span>
               </>
             )}
-            <span className="opacity-40">|</span>
-            <span className="text-[#FDE68A] font-bold">Get at ₹{price}</span>
           </div>
         </div>
       </div>
@@ -164,16 +218,20 @@ const AndesPassCard = ({
       {/* Body */}
       <div className="px-4 sm:px-7 -mt-4 pb-6 space-y-5">
         {/* Featured Exclusive Benefits Card */}
-        {featured.length > 0 && (
+        {(featured.length > 0 || featuredBadge || plan.calloutText) && (
           <div className="rounded-2xl bg-white border border-[#DCE7F4] shadow-soft p-4 sm:p-5 space-y-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-              <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#E8F3FF] text-[#0A5EC2] text-[10px] font-extrabold uppercase tracking-wider">
-                Exclusive Benefits
-              </span>
-              {plan.calloutText && (
-                <span className="text-xs font-bold text-[#15803D]">{plan.calloutText}</span>
-              )}
-            </div>
+            {(featuredBadge || plan.calloutText) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                {featuredBadge ? (
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#E8F3FF] text-[#0A5EC2] text-[10px] font-extrabold uppercase tracking-wider">
+                    {featuredBadge}
+                  </span>
+                ) : <span />}
+                {plan.calloutText && (
+                  <span className="text-xs font-bold text-[#15803D]">{plan.calloutText}</span>
+                )}
+              </div>
+            )}
 
             <div className="divide-y divide-slate-100">
               {featured.map((b, idx) => (
@@ -196,12 +254,16 @@ const AndesPassCard = ({
         {/* VIP Perks 2-col Grid */}
         {vipPerks.length > 0 && (
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-              <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#334155]">
-                Plus {vipPerks.length} more VIP perk{vipPerks.length === 1 ? '' : 's'}
-              </span>
-              <span className="text-xs font-bold text-[#0A6FD8]">All included in ₹{price}</span>
-            </div>
+            {(vipHeading || vipRight) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                {vipHeading ? (
+                  <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#334155]">
+                    {vipHeading}
+                  </span>
+                ) : <span />}
+                {vipRight && <span className="text-xs font-bold text-[#0A6FD8]">{vipRight}</span>}
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {vipPerks.map((p, idx) => (
@@ -227,25 +289,23 @@ const AndesPassCard = ({
         )}
 
         {/* Bottom Trust Strip */}
-        <div className="rounded-2xl bg-white border border-[#DCE7F4] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-semibold text-[#081B33]">
-            <span className="inline-flex items-center gap-1.5">
-              <FaCheck size={10} className="text-[#0A6FD8]" />
-              <span>Instant Activation</span>
-            </span>
-            {plan.savingsText && (
-              <span className="inline-flex items-center gap-1.5">
-                <FaCheck size={10} className="text-[#0A6FD8]" />
-                <span>{plan.savingsText}</span>
+        {(trustItems.length > 0 || trustTag) && (
+          <div className="rounded-2xl bg-white border border-[#DCE7F4] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-semibold text-[#081B33]">
+              {trustItems.map((item, idx) => (
+                <span key={`tb-${idx}`} className="inline-flex items-center gap-1.5">
+                  <FaCheck size={10} className="text-[#0A6FD8]" />
+                  <span>{item}</span>
+                </span>
+              ))}
+            </div>
+            {trustTag && (
+              <span className="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] text-[10.5px] font-bold">
+                {trustTag}
               </span>
             )}
           </div>
-          {plan.offerLabel && (
-            <span className="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] text-[10.5px] font-bold">
-              {plan.offerLabel}
-            </span>
-          )}
-        </div>
+        )}
 
         {/* Price + Action Bar */}
         <div className="rounded-2xl bg-white border border-[#CFE0F5] px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
