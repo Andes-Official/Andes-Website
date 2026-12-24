@@ -46,9 +46,6 @@ const SubscriptionsPage = () => {
 
   const [couponCode, setCouponCode] = useState('');
   const [couponState, setCouponState] = useState({ checking: false, applied: null, error: '' });
-  const [benefitCode, setBenefitCode] = useState('');
-  const [benefitRedeeming, setBenefitRedeeming] = useState(false);
-  const [benefitError, setBenefitError] = useState('');
   const [purchasing, setPurchasing] = useState(false);
   const [showPublicPlans, setShowPublicPlans] = useState(false);
 
@@ -151,33 +148,6 @@ const SubscriptionsPage = () => {
       ? couponState.applied.price
       : selectedPlan?.price || 0;
 
-  const handleRedeemBenefitCode = async (e) => {
-    e?.preventDefault?.();
-    const cleaned = benefitCode.trim().toUpperCase();
-    if (!cleaned || benefitRedeeming) return;
-    setBenefitRedeeming(true);
-    setBenefitError('');
-    try {
-      const data = await redeemEmployeeBenefitCoupon(cleaned);
-      if (data?.ok && data?.activated) {
-        toast.success(data.message || 'Employee Benefit activated! Every item is now ₹0.');
-        setBenefitCode('');
-        invalidateLiveSubscriptionCache();
-        await refreshCurrentUser?.();
-        if (currentUser?.uid) {
-          const fresh = await fetchLiveSubscriptionStatus(currentUser.uid, true).catch(() => null);
-          if (fresh) setLiveStatus(fresh);
-        }
-      } else {
-        setBenefitError(data?.message || 'Could not redeem that code.');
-      }
-    } catch (err) {
-      setBenefitError(err?.message || 'Could not redeem that code.');
-    } finally {
-      setBenefitRedeeming(false);
-    }
-  };
-
   const handleValidateCoupon = async (e) => {
     e.preventDefault();
     if (!selectedPlan || !couponCode.trim()) return;
@@ -235,6 +205,7 @@ const SubscriptionsPage = () => {
           toast.success(res.message || 'Employee Benefit activated! Every item is now ₹0.');
           setCouponCode('');
           setCouponState({ checking: false, applied: null, error: '' });
+          invalidateLiveSubscriptionCache();
           await refreshCurrentUser?.();
           const fresh = await fetchLiveSubscriptionStatus(currentUser.uid, true).catch(() => null);
           if (fresh) setLiveStatus(fresh);
@@ -382,46 +353,9 @@ const SubscriptionsPage = () => {
           </p>
           <p className="mt-1 opacity-90">
             {activeSub.benefitRevoked
-              ? (activeSub.benefitRevokeReason || 'Standard prices apply to new orders. If you received a new code, redeem it below.')
-              : (activeSub.benefitPauseReason || 'Standard prices apply until an admin resumes it. You can also enter a new code below.')}
+              ? (activeSub.benefitRevokeReason || 'Standard prices apply to new orders. Contact your admin if you need access restored.')
+              : (activeSub.benefitPauseReason || 'Standard prices apply until an admin resumes it.')}
           </p>
-        </section>
-      )}
-
-      {/* Employee Benefit Code Redeem Bar */}
-      {!(activeSub.active && activeSub.unlimited) && currentUser?.uid && (
-        <section className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-950">
-              <FaGift className="text-emerald-600" size={12} />
-              Have an Employee Benefit code?
-            </p>
-            <p className="text-[11.5px] text-emerald-900/80 mt-0.5">
-              One-time code locked to your staff personal phone number. Unlocks unlimited ₹0 orders.
-            </p>
-            {benefitError && (
-              <p className="text-xs font-semibold text-red-600 mt-1">{benefitError}</p>
-            )}
-          </div>
-          <form onSubmit={handleRedeemBenefitCode} className="flex gap-2 w-full sm:w-auto shrink-0">
-            <input
-              type="text"
-              value={benefitCode}
-              onChange={(e) => {
-                setBenefitCode(e.target.value.toUpperCase());
-                setBenefitError('');
-              }}
-              placeholder="EMP-XXXX-XXXX"
-              className="input-field uppercase font-mono text-xs flex-1 sm:w-44 bg-white"
-            />
-            <button
-              type="submit"
-              disabled={benefitRedeeming || !benefitCode.trim()}
-              className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-colors shrink-0 disabled:opacity-50"
-            >
-              {benefitRedeeming ? 'Activating...' : 'Activate'}
-            </button>
-          </form>
         </section>
       )}
 
