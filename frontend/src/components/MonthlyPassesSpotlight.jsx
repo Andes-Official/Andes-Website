@@ -1,12 +1,41 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FaArrowRight, FaCheckCircle, FaGift } from 'react-icons/fa';
+import { FaArrowRight, FaCheckCircle, FaExpand, FaGift, FaTimes, FaVolumeMute, FaVolumeUp } from 'react-icons/fa';
 import { fetchSubscriptionPlans } from '../services/subscriptionService';
 import { getTierTheme } from '../utils/tierTheme';
+
+const PASS_LAUNCH_REEL_SRC = '/media/andes-pass-launch.mp4';
 
 const MonthlyPassesSpotlight = ({ compact = false }) => {
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [reelOpen, setReelOpen] = useState(false);
+  const [modalMuted, setModalMuted] = useState(true);
+  const miniVideoRef = useRef(null);
+  const modalVideoRef = useRef(null);
+
+  useEffect(() => {
+    const el = miniVideoRef.current;
+    if (!el) return;
+    el.defaultMuted = true;
+    el.muted = true;
+  }, [loading]);
+
+  useEffect(() => {
+    if (!reelOpen) return undefined;
+    setModalMuted(true);
+    const el = modalVideoRef.current;
+    if (el) {
+      el.defaultMuted = true;
+      el.muted = true;
+      el.play?.().catch(() => {});
+    }
+    const onKey = (e) => {
+      if (e.key === 'Escape') setReelOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [reelOpen]);
 
   useEffect(() => {
     let alive = true;
@@ -45,13 +74,38 @@ const MonthlyPassesSpotlight = ({ compact = false }) => {
           </p>
         </div>
 
-        <Link
-          to="/dashboard/subscriptions"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#081B33] hover:bg-[#0A6FD8] text-white text-xs sm:text-sm font-semibold transition-colors self-start sm:self-auto shrink-0"
-        >
-          <span>Compare all tiers</span>
-          <FaArrowRight size={11} />
-        </Link>
+        <div className="flex items-center gap-3 self-start sm:self-auto shrink-0">
+          {!compact && (
+            <button
+              type="button"
+              onClick={() => setReelOpen(true)}
+              aria-label="Preview Andes Pass reel"
+              title="Preview Andes Pass reel (muted)"
+              className="hidden sm:block relative w-[52px] h-[92px] rounded-xl overflow-hidden bg-[#081B33] border border-[#E5E1D8] shadow-sm hover:border-[#0A6FD8]/40 transition-all group shrink-0"
+            >
+              <video
+                ref={miniVideoRef}
+                src={PASS_LAUNCH_REEL_SRC}
+                autoPlay
+                loop
+                muted
+                playsInline
+                preload="metadata"
+                className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity"
+              />
+              <span className="absolute inset-0 bg-[#081B33]/10 group-hover:bg-[#081B33]/30 flex items-center justify-center transition-colors">
+                <FaExpand size={10} className="text-white opacity-0 group-hover:opacity-100 drop-shadow transition-opacity" />
+              </span>
+            </button>
+          )}
+          <Link
+            to="/dashboard/subscriptions"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#081B33] hover:bg-[#0A6FD8] text-white text-xs sm:text-sm font-semibold transition-colors shrink-0"
+          >
+            <span>Compare all tiers</span>
+            <FaArrowRight size={11} />
+          </Link>
+        </div>
       </div>
 
       {loading ? (
@@ -175,6 +229,53 @@ const MonthlyPassesSpotlight = ({ compact = false }) => {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {reelOpen && (
+        <div
+          className="fixed inset-0 z-[140] bg-[#081B33]/75 backdrop-blur-[3px] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Andes Pass reel preview"
+          onClick={() => setReelOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-[340px] rounded-2xl overflow-hidden bg-[#081B33] border border-white/15 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="aspect-[9/16] w-full bg-black relative">
+              <video
+                ref={modalVideoRef}
+                src={PASS_LAUNCH_REEL_SRC}
+                autoPlay
+                loop
+                muted={modalMuted}
+                playsInline
+                className="w-full h-full object-cover"
+              />
+              <button
+                type="button"
+                onClick={() => setReelOpen(false)}
+                aria-label="Close preview"
+                className="absolute top-3 right-3 w-8 h-8 rounded-full bg-[#081B33]/75 hover:bg-[#081B33] text-white flex items-center justify-center"
+              >
+                <FaTimes size={13} />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !modalMuted;
+                  if (modalVideoRef.current) modalVideoRef.current.muted = next;
+                  setModalMuted(next);
+                }}
+                className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#081B33]/80 hover:bg-[#081B33] text-white text-xs font-semibold"
+              >
+                {modalMuted ? <FaVolumeMute size={11} /> : <FaVolumeUp size={11} />}
+                <span>{modalMuted ? 'Muted · Tap for sound' : 'Sound on'}</span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -623,6 +623,7 @@ const SubscriptionsPage = () => {
                   isCurrentActive={isCurrentActivePass}
                   isSelected={!activeSub.active && selectedPlan?.id === passPlan.id}
                   disabled={activeSub.active && !isCurrentActivePass}
+                  promoVideoSrc="/media/andes-pass-launch.mp4"
                   onSelect={(p) => {
                     if (activeSub.active) return;
                     setSelectedPlanId(p.id);
