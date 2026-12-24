@@ -70,20 +70,7 @@ const Profile = () => {
         if (alive) setStudentVerification(res?.studentVerification || null);
       })
       .catch(() => {});
-    const handleSelectPrimaryEmail = async (email) => {
-    if (!email || email === currentUser?.email || savingPrimaryEmail) return;
-    setSavingPrimaryEmail(true);
-    try {
-      await savePrimaryEmail(email);
-      toast.success(`Primary email updated to ${email}`);
-    } catch (err) {
-      toast.error(err?.message || 'Could not update primary email.');
-    } finally {
-      setSavingPrimaryEmail(false);
-    }
-  };
-
-  return () => {
+    return () => {
       alive = false;
     };
   }, [currentUser?.uid]);
