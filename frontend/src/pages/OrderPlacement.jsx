@@ -469,7 +469,7 @@ const OrderPlacement = () => {
         }
         toast.info(
           res.message ||
-            'PhonePe Web checkout is being activated for your merchant account. Please select Pay on Delivery to place your order right now.'
+            'Online checkout is being activated. Please select Pay on Delivery to place your order right now.'
         );
         setPaymentMethod('cod');
         setLoading(false);

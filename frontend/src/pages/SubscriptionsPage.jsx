@@ -824,7 +824,7 @@ const SubscriptionsPage = () => {
             <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569]">
               <FaInfoCircle className="text-brand mt-0.5 shrink-0" />
               <span>
-                Web subscription checkout via PhonePe activates once merchant web callbacks are enabled. Any active plan purchased on the Andes app is automatically recognized and applied here.
+                Online subscription checkout is coming soon on web. Any active plan purchased on the Andes app is automatically recognized and applied here.
               </span>
             </div>
           )}

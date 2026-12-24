@@ -320,16 +320,16 @@ const MyOrders = () => {
         const status = String(res?.status || res?.state || '').toUpperCase();
         if (status === 'SUCCESS' || status === 'COMPLETED') {
           clearCart?.();
-          toast.success('PhonePe payment confirmed! Your pickup order is live.');
+          toast.success('Payment confirmed! Your pickup order is live.');
         } else if (status === 'FAILED' || status === 'DECLINED') {
-          toast.error(res?.message || 'PhonePe payment failed. Your cart items are still saved.');
+          toast.error(res?.message || 'Online payment failed. Your cart items are still saved.');
         } else {
-          toast.info('PhonePe payment is confirming. Your order will appear here once verified.');
+          toast.info('Your payment is confirming. Your order will appear here once verified.');
         }
       })
       .catch(() => {
         if (active) {
-          toast.info('Checking PhonePe payment status. Your order will appear here once confirmed.');
+          toast.info('Checking payment status. Your order will appear here once confirmed.');
         }
       })
       .finally(() => {

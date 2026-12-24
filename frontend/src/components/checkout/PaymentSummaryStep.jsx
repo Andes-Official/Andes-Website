@@ -602,7 +602,7 @@ const PaymentSummaryStep = ({
             </div>
             <div className="flex-1">
               <div className="flex items-center gap-2">
-                <p className="text-sm font-semibold text-[#0F172A]">PhonePe Web</p>
+                <p className="text-sm font-semibold text-[#0F172A]">Pay online</p>
                 {!phonePeWebEnabled && (
                   <span className="text-[10px] font-semibold bg-slate-100 text-[#475569] px-1.5 py-0.5 rounded">
                     Staging
@@ -611,7 +611,7 @@ const PaymentSummaryStep = ({
               </div>
               <p className="text-xs text-[#475569] mt-0.5">
                 {phonePeWebEnabled
-                  ? 'UPI, Cards, and NetBanking via PhonePe'
+                  ? 'UPI, cards, and net banking'
                   : 'Online web gateway activating soon — COD recommended today'}
               </p>
             </div>
@@ -840,7 +840,7 @@ const PaymentSummaryStep = ({
             {loading
               ? 'Placing order...'
               : paymentMethod === 'phonepe' && finalTotal > 0
-              ? `Pay ₹${finalTotal.toFixed(0)} via PhonePe`
+              ? `Pay ₹${finalTotal.toFixed(0)} online`
               : 'Place order'}
           </button>
         </div>

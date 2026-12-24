@@ -273,7 +273,7 @@ const WalletPage = () => {
               <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569]">
                 <FaInfoCircle className="text-brand mt-0.5 shrink-0" />
                 <span>
-                  Online PhonePe Web top-up activates automatically once the web merchant callback URL is enabled. Existing wallet credits are immediately spendable at web checkout!
+                  Online wallet top-ups are coming soon on web. Existing wallet credits are immediately spendable at web checkout!
                 </span>
               </div>
             )}

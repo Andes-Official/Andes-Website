@@ -32,7 +32,7 @@ export async function initiatePhonePeWebOrderPayment(params) {
       redirectUrl: null,
       merchantOrderId,
       message:
-        'PhonePe Web checkout is ready and awaiting merchant callback activation. Please use Pay on Delivery for this order.',
+        'Online checkout is coming soon on web. Please use Pay on Delivery for this order.',
     };
   }
 
@@ -54,7 +54,7 @@ export async function initiatePhonePeWebOrderPayment(params) {
     };
   }
 
-  throw new Error(data.error || 'Could not start PhonePe payment. Please try Pay on Delivery.');
+  throw new Error(data.error || 'Could not start online payment. Please try Pay on Delivery.');
 }
 
 /**
@@ -75,7 +75,7 @@ export async function initiatePhonePeWebUtilityPayment({
       redirectUrl: null,
       merchantOrderId,
       message:
-        'Online PhonePe Web payments will go live once the web merchant callback URL is enabled. You can also complete top-ups & plans instantly in the Andes mobile app.',
+        'Online payments are coming soon on web. You can also complete top-ups & plans instantly in the Andes mobile app.',
     };
   }
 
@@ -98,7 +98,7 @@ export async function initiatePhonePeWebUtilityPayment({
     };
   }
 
-  throw new Error(data.error || 'Could not initiate PhonePe payment.');
+  throw new Error(data.error || 'Could not start online payment.');
 }
 
 export async function checkPhonePePaymentStatus(merchantTransactionId) {

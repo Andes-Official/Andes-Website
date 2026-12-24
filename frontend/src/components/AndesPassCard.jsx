@@ -111,8 +111,9 @@ function contrastText(hex) {
 
 const VALID_HEX = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 const safeHex = (v, fallback) => (VALID_HEX.test(String(v || '').trim()) ? String(v).trim() : fallback);
+const DEFAULT_REEL_VOLUME = 0.22;
 
-function MutedReelTile({ src, onExpand, className = '' }) {
+function MutedReelTile({ src, onExpand, fullBleed = false, className = '' }) {
   const videoRef = useRef(null);
   const [muted, setMuted] = useState(true);
 
@@ -121,6 +122,7 @@ function MutedReelTile({ src, onExpand, className = '' }) {
     if (!el) return;
     el.defaultMuted = true;
     el.muted = true;
+    el.volume = DEFAULT_REEL_VOLUME;
     setMuted(true);
   }, [src]);
 
@@ -129,6 +131,9 @@ function MutedReelTile({ src, onExpand, className = '' }) {
     const el = videoRef.current;
     if (!el) return;
     const next = !muted;
+    if (!next) {
+      el.volume = DEFAULT_REEL_VOLUME;
+    }
     el.muted = next;
     setMuted(next);
   };
@@ -145,7 +150,9 @@ function MutedReelTile({ src, onExpand, className = '' }) {
         }
       }}
       aria-label="Preview Andes Pass reel"
-      className={`relative overflow-hidden rounded-xl bg-[#081B33] border border-[#E5E1D8] shadow-sm cursor-pointer group ${className}`}
+      className={`relative overflow-hidden bg-[#081B33] cursor-pointer group ${
+        fullBleed ? '' : 'rounded-xl border border-[#E5E1D8] shadow-sm'
+      } ${className}`}
     >
       <video
         ref={videoRef}
@@ -155,19 +162,23 @@ function MutedReelTile({ src, onExpand, className = '' }) {
         muted={muted}
         playsInline
         preload="metadata"
+        onLoadedMetadata={(e) => {
+          e.currentTarget.volume = DEFAULT_REEL_VOLUME;
+          e.currentTarget.defaultMuted = true;
+        }}
         className="w-full h-full object-cover"
       />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#081B33]/55 via-transparent to-transparent" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#081B33]/60 via-transparent to-transparent" />
       <button
         type="button"
         onClick={toggleMute}
-        aria-label={muted ? 'Unmute preview' : 'Mute preview'}
-        title={muted ? 'Unmute' : 'Mute'}
-        className="absolute bottom-2 left-2 w-6 h-6 rounded-full bg-[#081B33]/75 hover:bg-[#081B33] text-white flex items-center justify-center backdrop-blur-xs transition-colors"
+        aria-label={muted ? 'Unmute preview (low volume)' : 'Mute preview'}
+        title={muted ? 'Unmute (22% volume)' : 'Mute'}
+        className="absolute bottom-2.5 left-2.5 w-7 h-7 rounded-full bg-[#081B33]/75 hover:bg-[#081B33] text-white flex items-center justify-center backdrop-blur-xs transition-colors"
       >
         {muted ? <FaVolumeMute size={10} /> : <FaVolumeUp size={10} />}
       </button>
-      <span className="absolute bottom-2 right-2 w-6 h-6 rounded-full bg-[#081B33]/75 text-white flex items-center justify-center opacity-80 group-hover:opacity-100 backdrop-blur-xs transition-opacity">
+      <span className="absolute bottom-2.5 right-2.5 w-7 h-7 rounded-full bg-[#081B33]/75 text-white flex items-center justify-center opacity-80 group-hover:opacity-100 backdrop-blur-xs transition-opacity">
         <FaExpand size={9} />
       </span>
     </div>
@@ -177,14 +188,17 @@ function MutedReelTile({ src, onExpand, className = '' }) {
 function PromoReelModal({ open, src, title, onClose }) {
   const videoRef = useRef(null);
   const [muted, setMuted] = useState(true);
+  const [volume, setVolume] = useState(DEFAULT_REEL_VOLUME);
 
   useEffect(() => {
     if (!open) return undefined;
     setMuted(true);
+    setVolume(DEFAULT_REEL_VOLUME);
     const el = videoRef.current;
     if (el) {
       el.defaultMuted = true;
       el.muted = true;
+      el.volume = DEFAULT_REEL_VOLUME;
       el.play?.().catch(() => {});
     }
     const onKey = (e) => {
@@ -199,8 +213,24 @@ function PromoReelModal({ open, src, title, onClose }) {
   const toggleMute = () => {
     const el = videoRef.current;
     const next = !muted;
-    if (el) el.muted = next;
+    if (el) {
+      if (!next) el.volume = volume;
+      el.muted = next;
+    }
     setMuted(next);
+  };
+
+  const handleVolumeChange = (e) => {
+    const nextVol = Number(e.target.value);
+    setVolume(nextVol);
+    const el = videoRef.current;
+    if (el) {
+      el.volume = nextVol;
+      if (nextVol > 0 && muted) {
+        el.muted = false;
+        setMuted(false);
+      }
+    }
   };
 
   return (
@@ -224,6 +254,10 @@ function PromoReelModal({ open, src, title, onClose }) {
             muted={muted}
             playsInline
             controls={false}
+            onLoadedMetadata={(e) => {
+              e.currentTarget.volume = volume;
+              e.currentTarget.defaultMuted = true;
+            }}
             className="w-full h-full object-cover"
           />
           <button
@@ -234,14 +268,26 @@ function PromoReelModal({ open, src, title, onClose }) {
           >
             <FaTimes size={13} />
           </button>
-          <button
-            type="button"
-            onClick={toggleMute}
-            className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#081B33]/80 hover:bg-[#081B33] text-white text-xs font-semibold backdrop-blur-xs"
-          >
-            {muted ? <FaVolumeMute size={11} /> : <FaVolumeUp size={11} />}
-            <span>{muted ? 'Muted · Tap for sound' : 'Sound on'}</span>
-          </button>
+          <div className="absolute bottom-3 left-3 right-3 flex items-center gap-2 rounded-full bg-[#081B33]/80 px-3 py-1.5 backdrop-blur-xs">
+            <button
+              type="button"
+              onClick={toggleMute}
+              className="inline-flex items-center gap-1.5 text-white text-xs font-semibold shrink-0"
+            >
+              {muted ? <FaVolumeMute size={11} /> : <FaVolumeUp size={11} />}
+              <span>{muted ? 'Muted' : `${Math.round(volume * 100)}%`}</span>
+            </button>
+            <input
+              type="range"
+              min="0.05"
+              max="1"
+              step="0.05"
+              value={muted ? 0 : volume}
+              onChange={handleVolumeChange}
+              aria-label="Preview volume"
+              className="w-full h-1 accent-[#C5B089] cursor-pointer"
+            />
+          </div>
         </div>
       </div>
     </div>
@@ -717,7 +763,7 @@ const AndesPassCard = ({
     );
   }
 
-  // ── STANDARD LAYOUT (DEFAULT — sleek 2-col editorial spotlight, ~270px) ──
+  // ── STANDARD LAYOUT (DEFAULT — seamless 2- or 3-panel triptych, ~280px) ──
   return (
     <>
       <div
@@ -729,10 +775,10 @@ const AndesPassCard = ({
           style={{ backgroundColor: accent }}
         />
 
-        <div className="grid grid-cols-1 lg:grid-cols-12">
-          {/* Left Navy Spotlight Column */}
+        <div className="flex flex-col lg:flex-row items-stretch">
+          {/* Left Navy Spotlight Panel */}
           <div
-            className="relative lg:col-span-4 pl-6 pr-5 py-5 text-white flex flex-col justify-between gap-4"
+            className="relative lg:w-[33%] shrink-0 pl-6 pr-5 py-5 text-white flex flex-col justify-between gap-4"
             style={navyBgStyle}
           >
             <div className="pointer-events-none absolute inset-0 bg-[#061529]/28" />
@@ -806,88 +852,76 @@ const AndesPassCard = ({
             </div>
           </div>
 
-          {/* Right Alabaster Perks Column (+ optional subtle muted reel tile on preview) */}
-          <div className="lg:col-span-8 p-5 flex flex-col justify-between gap-3 bg-[#FDFCFA]">
-            <div className="flex flex-col md:flex-row gap-4 items-stretch flex-1">
-              <div className="flex-1 min-w-0 flex flex-col justify-between gap-3">
-                {/* Featured Benefits */}
-                <div className="space-y-2.5">
-                  {(featuredBadge || plan.calloutText) && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E6E2D8]">
-                      {featuredBadge ? (
-                        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0A5EC2]">
-                          {featuredBadge}
-                        </span>
-                      ) : <span />}
-                      {plan.calloutText && (
-                        <span className="text-xs font-semibold text-emerald-700">
-                          {plan.calloutText}
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                  {featured.length > 0 && (
-                    <div className="space-y-2">
-                      {featured.map((b, i) => (
-                        <div key={`sf-${i}`} className="flex items-start gap-2.5">
-                          {renderIconTile(b.icon, true)}
-                          <div className="min-w-0 flex-1">
-                            <p className="font-display text-[13px] font-bold text-[#081B33] leading-snug">
-                              {b.title}
-                            </p>
-                            {b.subtitle && (
-                              <p className="text-[11.5px] text-[#526071] leading-snug">
-                                {b.subtitle}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* VIP Perks as compact pill chips */}
-                {vipPerks.length > 0 && (
-                  <div className="pt-2.5 border-t border-[#E6E2D8] space-y-2">
-                    {(vipHeading || vipRight) && (
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        {vipHeading ? (
-                          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#526071]">
-                            {vipHeading}
-                          </span>
-                        ) : <span />}
-                        {vipRight && (
-                          <span className="text-[11px] font-semibold text-[#0A6FD8]">
-                            {vipRight}
-                          </span>
-                        )}
-                      </div>
+          {/* Middle Alabaster Perks Panel */}
+          <div className="flex-1 min-w-0 p-5 flex flex-col justify-between gap-3 bg-[#FDFCFA]">
+            <div className="space-y-3">
+              {/* Featured Benefits */}
+              <div className="space-y-2.5">
+                {(featuredBadge || plan.calloutText) && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E6E2D8]">
+                    {featuredBadge ? (
+                      <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0A5EC2]">
+                        {featuredBadge}
+                      </span>
+                    ) : <span />}
+                    {plan.calloutText && (
+                      <span className="text-xs font-semibold text-emerald-700">
+                        {plan.calloutText}
+                      </span>
                     )}
-                    <div className="flex flex-wrap gap-1.5">
-                      {vipPerks.map((p, i) => (
-                        <span
-                          key={`sv-${i}`}
-                          title={p.subtitle || p.title}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F7F5F0] border border-[#E5E1D8] text-[11px] font-semibold text-[#081B33]"
-                        >
-                          {renderMiniIcon(p.icon)}
-                          <span>{p.title}</span>
-                        </span>
-                      ))}
-                    </div>
+                  </div>
+                )}
+
+                {featured.length > 0 && (
+                  <div className="space-y-2">
+                    {featured.map((b, i) => (
+                      <div key={`sf-${i}`} className="flex items-start gap-2.5">
+                        {renderIconTile(b.icon, true)}
+                        <div className="min-w-0 flex-1">
+                          <p className="font-display text-[13px] font-bold text-[#081B33] leading-snug">
+                            {b.title}
+                          </p>
+                          {b.subtitle && (
+                            <p className="text-[11.5px] text-[#526071] leading-snug">
+                              {b.subtitle}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
 
-              {promoVideoSrc && (
-                <div className="hidden md:flex shrink-0 items-center">
-                  <MutedReelTile
-                    src={promoVideoSrc}
-                    onExpand={() => setReelOpen(true)}
-                    className="w-[132px] aspect-[9/16] max-h-[234px]"
-                  />
+              {/* VIP Perks as compact pill chips */}
+              {vipPerks.length > 0 && (
+                <div className="pt-2.5 border-t border-[#E6E2D8] space-y-2">
+                  {(vipHeading || vipRight) && (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      {vipHeading ? (
+                        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#526071]">
+                          {vipHeading}
+                        </span>
+                      ) : <span />}
+                      {vipRight && (
+                        <span className="text-[11px] font-semibold text-[#0A6FD8]">
+                          {vipRight}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-1.5">
+                    {vipPerks.map((p, i) => (
+                      <span
+                        key={`sv-${i}`}
+                        title={p.subtitle || p.title}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F7F5F0] border border-[#E5E1D8] text-[11px] font-semibold text-[#081B33]"
+                      >
+                        {renderMiniIcon(p.icon)}
+                        <span>{p.title}</span>
+                      </span>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -921,6 +955,18 @@ const AndesPassCard = ({
               </div>
             )}
           </div>
+
+          {/* Right Full-Bleed Motion Panel (preview only, edge-to-edge flush) */}
+          {promoVideoSrc && (
+            <div className="hidden md:block w-[162px] xl:w-[174px] shrink-0 self-stretch border-l border-[#E6E2D8] bg-[#0B1626] relative">
+              <MutedReelTile
+                src={promoVideoSrc}
+                onExpand={() => setReelOpen(true)}
+                fullBleed
+                className="w-full h-full min-h-[260px]"
+              />
+            </div>
+          )}
         </div>
       </div>
 
