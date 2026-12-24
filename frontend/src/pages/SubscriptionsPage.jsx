@@ -7,6 +7,7 @@ import { trackEvent, trackRevenue } from '../utils/analytics';
 import {
   fetchSubscriptionPlans,
   fetchLiveSubscriptionStatus,
+  fetchSubscriptionOffer,
   getActiveSubscriptionSummary,
   validateSubscriptionCoupon,
   redeemEmployeeBenefitCoupon,
@@ -15,6 +16,7 @@ import {
   PIECE_KEYS,
   PIECE_LABELS,
 } from '../services/subscriptionService';
+import StudentVerificationModal from '../components/StudentVerificationModal';
 import { DEFAULT_APP_CONFIG, fetchAppConfig } from '../services/appConfigService';
 import {
   initiatePhonePeWebUtilityPayment,
@@ -52,11 +54,32 @@ const SubscriptionsPage = () => {
   const [showPublicPlans, setShowPublicPlans] = useState(false);
 
   const [liveStatus, setLiveStatus] = useState(null);
+  const [offerData, setOfferData] = useState(null);
+  const [studentModalOpen, setStudentModalOpen] = useState(false);
   const phonePeWebEnabled = isPhonePeWebEnabled();
   const activeSub = useMemo(
     () => getActiveSubscriptionSummary(currentUser, liveStatus),
     [currentUser, liveStatus]
   );
+  const studentVerification = offerData?.studentVerification || null;
+  const studentReferralOffer = offerData?.studentReferral || null;
+
+  // Fetch student verification & student referral credit status when signed in
+  useEffect(() => {
+    if (!currentUser?.uid) {
+      setOfferData(null);
+      return;
+    }
+    let alive = true;
+    fetchSubscriptionOffer(currentUser.uid)
+      .then((res) => {
+        if (alive && res) setOfferData(res);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [currentUser?.uid]);
 
   // Always sync with getSubscriptionStatus when signed in so split/manual activations show immediately
   useEffect(() => {
@@ -145,9 +168,18 @@ const SubscriptionsPage = () => {
   const selectedPlan =
     displayedPlans.find((p) => p.id === selectedPlanId) || displayedPlans[0] || null;
 
+  const studentReferralApplies =
+    selectedPlan?.isStudent &&
+    studentReferralOffer?.enabled &&
+    studentReferralOffer?.credits > 0 &&
+    !couponState.applied &&
+    Number(studentReferralOffer.price) < Number(selectedPlan.price || 0);
+
   const effectivePrice =
     couponState.applied && couponState.applied.planId === selectedPlan?.id
       ? couponState.applied.price
+      : studentReferralApplies
+      ? Number(studentReferralOffer.price)
       : selectedPlan?.price || 0;
 
   const handleValidateCoupon = async (e) => {
@@ -198,7 +230,7 @@ const SubscriptionsPage = () => {
   };
 
   const handleSubscribe = async () => {
-    if (!selectedPlan || !currentUser) return;
+    if (purchasing || !selectedPlan || !currentUser || appConfig.subscriptionsEnabled === false) return;
     if (couponState.applied?.employeeBenefit && couponState.applied?.code) {
       setPurchasing(true);
       try {
@@ -219,6 +251,10 @@ const SubscriptionsPage = () => {
       } finally {
         setPurchasing(false);
       }
+      return;
+    }
+    if (selectedPlan.isStudent && !studentVerification) {
+      setStudentModalOpen(true);
       return;
     }
     setPurchasing(true);
@@ -313,16 +349,84 @@ const SubscriptionsPage = () => {
         </div>
       )}
 
-      {/* Student Referral Highlight */}
-      {tab === 'student' && appConfig.studentReferral?.enabled && (
-        <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-brand/5 border border-brand/20 text-xs text-[#0F172A]">
-          <div className="w-8 h-8 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0">
-            <FaGraduationCap size={14} />
-          </div>
-          <p className="leading-relaxed">
-            <span className="font-bold">Student referral rate: ₹{appConfig.studentReferral.price}.</span>{' '}
-            Have a friend&apos;s referral code? Apply it below at checkout to unlock the student referral pricing.
-          </p>
+      {/* Student Verification & Student Referral Status */}
+      {tab === 'student' && (
+        <div className="space-y-3">
+          {studentVerification ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-xs text-[#081B33]">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                  <FaCheckCircle size={14} />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-bold text-emerald-950 truncate">
+                    Student verified: {studentVerification.email}
+                  </p>
+                  <p className="text-emerald-800 mt-0.5">
+                    Valid until{' '}
+                    {studentVerification.expiresAt.toLocaleDateString('en-IN', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })}
+                  </p>
+                </div>
+              </div>
+              <span className="px-2.5 py-1 rounded-full bg-white border border-emerald-200 text-[11px] font-bold text-emerald-700 shrink-0">
+                Verified
+              </span>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 rounded-2xl bg-[#07172C] text-white text-xs shadow-soft">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 text-[#7CC4FF] flex items-center justify-center shrink-0">
+                  <FaGraduationCap size={16} />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-display font-bold text-sm text-white">
+                    Verify your college email to unlock Student Plans
+                  </p>
+                  <p className="text-slate-300 mt-0.5">
+                    Quick link verification with your .edu.in or .ac.in address. Lasts 15 days.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStudentModalOpen(true)}
+                className="px-4 py-2 rounded-full bg-white text-[#081B33] hover:bg-[#EAF4FF] text-xs font-bold transition-colors shrink-0"
+              >
+                Verify college email
+              </button>
+            </div>
+          )}
+
+          {studentReferralOffer?.enabled && studentReferralOffer?.credits > 0 ? (
+            <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-brand/5 border border-brand/20 text-xs text-[#0F172A]">
+              <div className="w-8 h-8 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0">
+                <FaGift size={14} />
+              </div>
+              <p className="leading-relaxed">
+                <span className="font-bold">
+                  Student referral credit applied: ₹{studentReferralOffer.price}/month.
+                </span>{' '}
+                You have {studentReferralOffer.credits} referral{' '}
+                {studentReferralOffer.credits === 1 ? 'credit' : 'credits'} ready for your next student pass.
+              </p>
+            </div>
+          ) : (
+            appConfig.studentReferral?.enabled && (
+              <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-brand/5 border border-brand/20 text-xs text-[#0F172A]">
+                <div className="w-8 h-8 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0">
+                  <FaGraduationCap size={14} />
+                </div>
+                <p className="leading-relaxed">
+                  <span className="font-bold">Student referral rate: ₹{appConfig.studentReferral.price}.</span>{' '}
+                  Refer a friend to earn a ₹{appConfig.studentReferral.price} renewal credit on your next Student Plan.
+                </p>
+              </div>
+            )
+          )}
         </div>
       )}
 
@@ -521,35 +625,52 @@ const SubscriptionsPage = () => {
                         </div>
 
                         <ul className={`space-y-2 pt-3 border-t text-xs ${theme.innerRule} ${theme.isDark ? 'text-slate-200' : 'text-[#475569]'}`}>
-                          {plan.kg > 0 && (
+                          {plan.cardLines && plan.cardLines.length > 0 ? (
+                            plan.cardLines.map((line) => (
+                              <li key={line} className="flex items-center gap-2">
+                                <FaCheckCircle className={`${theme.eyebrow} shrink-0`} size={11} />
+                                <span>{line}</span>
+                              </li>
+                            ))
+                          ) : (
+                            <>
+                              {plan.kg > 0 && (
+                                <li className="flex items-center gap-2">
+                                  <FaCheckCircle className={`${theme.eyebrow} shrink-0`} size={11} />
+                                  <span>
+                                    {plan.kg} kg {plan.kgService === 'wash_fold' ? 'Wash & Fold' : 'Wash & Iron'}
+                                  </span>
+                                </li>
+                              )}
+                              {plan.pieces?.dry_cleaning > 0 && (
+                                <li className="flex items-center gap-2">
+                                  <FaCheckCircle className={`${theme.eyebrow} shrink-0`} size={11} />
+                                  <span>{plan.pieces.dry_cleaning} dry cleaning pieces</span>
+                                </li>
+                              )}
+                              {plan.pieces?.shoe_cleaning > 0 && (
+                                <li className="flex items-center gap-2">
+                                  <FaCheckCircle className={`${theme.eyebrow} shrink-0`} size={11} />
+                                  <span>{plan.pieces.shoe_cleaning} shoe cleaning pairs</span>
+                                </li>
+                              )}
+                              <li className="flex items-center gap-2">
+                                <FaCheckCircle className={`${theme.eyebrow} shrink-0`} size={11} />
+                                <span>
+                                  {plan.pickupSummary ||
+                                    (plan.pickupCount > 0
+                                      ? `${plan.pickupCount} pickups per ${plan.pickupPer}`
+                                      : 'Unlimited pickups')}
+                                </span>
+                              </li>
+                            </>
+                          )}
+                          {plan.cardLines?.length > 0 && plan.pickupSummary && (
                             <li className="flex items-center gap-2">
-                              <FaCheckCircle className={`${theme.eyebrow} shrink-0`} size={11} />
-                              <span>
-                                {plan.kg} kg {plan.kgService === 'wash_fold' ? 'Wash & Fold' : 'Wash & Iron'}
-                              </span>
+                              <FaCalendarAlt className={`${theme.eyebrow} shrink-0`} size={11} />
+                              <span>{plan.pickupSummary}</span>
                             </li>
                           )}
-                          {plan.pieces?.dry_cleaning > 0 && (
-                            <li className="flex items-center gap-2">
-                              <FaCheckCircle className={`${theme.eyebrow} shrink-0`} size={11} />
-                              <span>{plan.pieces.dry_cleaning} dry cleaning pieces</span>
-                            </li>
-                          )}
-                          {plan.pieces?.shoe_cleaning > 0 && (
-                            <li className="flex items-center gap-2">
-                              <FaCheckCircle className={`${theme.eyebrow} shrink-0`} size={11} />
-                              <span>{plan.pieces.shoe_cleaning} shoe cleaning pairs</span>
-                            </li>
-                          )}
-                          <li className="flex items-center gap-2">
-                            <FaCheckCircle className={`${theme.eyebrow} shrink-0`} size={11} />
-                            <span>
-                              {plan.pickupSummary ||
-                                (plan.pickupCount > 0
-                                  ? `${plan.pickupCount} pickups per ${plan.pickupPer}`
-                                  : 'Unlimited pickups')}
-                            </span>
-                          </li>
                           {appConfig.familySchedule?.enabled &&
                             `${plan.id} ${plan.label}`.toLowerCase().includes('family') && (
                               <li className={`flex items-center gap-2 font-medium ${theme.eyebrow}`}>
@@ -570,6 +691,15 @@ const SubscriptionsPage = () => {
                             </li>
                           ))}
                         </ul>
+                        {plan.terms && plan.terms.length > 0 && (
+                          <div className={`pt-2 border-t space-y-1 ${theme.innerRule}`}>
+                            {plan.terms.slice(0, 3).map((t) => (
+                              <p key={t} className={`text-[11px] leading-snug ${theme.muted}`}>
+                                · {t}
+                              </p>
+                            ))}
+                          </div>
+                        )}
 
                         {plan.pieces?.iron > 0 && (
                           <div className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold ${theme.pill}`}>
@@ -674,6 +804,8 @@ const SubscriptionsPage = () => {
                 ? 'Activate Employee Benefit (₹0)'
                 : appConfig.subscriptionsEnabled === false
                 ? 'Subscriptions paused'
+                : selectedPlan.isStudent && !studentVerification
+                ? 'Verify college email to subscribe'
                 : purchasing
                 ? 'Starting checkout...'
                 : `Subscribe for ₹${effectivePrice}`}
@@ -681,6 +813,18 @@ const SubscriptionsPage = () => {
           </div>
         </section>
       )}
+
+      <StudentVerificationModal
+        open={studentModalOpen}
+        onClose={() => setStudentModalOpen(false)}
+        onVerified={(verification) => {
+          setOfferData((prev) => ({
+            ...(prev || {}),
+            studentVerification: verification,
+          }));
+          toast.success('Student email verified! You can now subscribe to Student Plans.');
+        }}
+      />
     </div>
   );
 };

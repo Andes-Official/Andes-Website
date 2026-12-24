@@ -5,17 +5,26 @@ import { toast } from 'react-toastify';
 import { useAuth } from '../context/AuthContext';
 import { db } from '../firebase';
 import AddressList from '../components/AddressList';
+import StudentVerificationModal from '../components/StudentVerificationModal';
 import {
   fetchLiveSubscriptionStatus,
+  fetchSubscriptionOffer,
   getActiveSubscriptionSummary,
 } from '../services/subscriptionService';
 import { FcGoogle } from 'react-icons/fc';
-import { FaCheckCircle, FaEdit, FaSave, FaTimes } from 'react-icons/fa';
+import { FaCheckCircle, FaEdit, FaSave, FaTimes, FaGraduationCap, FaApple } from 'react-icons/fa';
 import { TierBadge } from '../components/TierMembershipCard';
 
 const Profile = () => {
-  const { currentUser, linkGoogleAccount, refreshCurrentUser } = useAuth();
+  const {
+    currentUser,
+    linkGoogleAccount,
+    linkAppleAccount,
+    savePrimaryEmail,
+    refreshCurrentUser,
+  } = useAuth();
   const [liveSubStatus, setLiveSubStatus] = useState(null);
+  const [savingPrimaryEmail, setSavingPrimaryEmail] = useState(false);
   const activeSub = useMemo(
     () => getActiveSubscriptionSummary(currentUser, liveSubStatus),
     [currentUser, liveSubStatus]
@@ -46,9 +55,26 @@ const Profile = () => {
   const [linkError, setLinkError] = useState('');
   const [linking, setLinking] = useState(false);
 
+  const [studentVerification, setStudentVerification] = useState(null);
+  const [studentModalOpen, setStudentModalOpen] = useState(false);
+
   useEffect(() => {
     setNameInput(displayName);
   }, [displayName]);
+
+  useEffect(() => {
+    if (!currentUser?.uid) return;
+    let alive = true;
+    fetchSubscriptionOffer(currentUser.uid)
+      .then((res) => {
+        if (alive) setStudentVerification(res?.studentVerification || null);
+      })
+      .catch(() => {});
+
+    return () => {
+      alive = false;
+    };
+  }, [currentUser?.uid]);
 
   const formatDate = (date) => {
     if (!date) return 'N/A';
@@ -117,6 +143,43 @@ const Profile = () => {
     }
   };
 
+  const handleLinkApple = async () => {
+    setLinkError('');
+    setLinkStatus('');
+    setLinking(true);
+    try {
+      const res = await linkAppleAccount();
+      const msg = res?.merged
+        ? 'Existing web account merged and Apple ID linked.'
+        : 'Apple ID linked successfully.';
+      setLinkStatus(msg);
+      toast.success(msg);
+    } catch (err) {
+      if (err?.code === 'auth/popup-closed-by-user') return;
+      const msg =
+        err?.code === 'auth/operation-not-allowed'
+          ? 'Apple Sign-In is not enabled for web yet.'
+          : err?.message || 'Could not link Apple ID.';
+      setLinkError(msg);
+      toast.error(msg);
+    } finally {
+      setLinking(false);
+    }
+  };
+
+  const handleSelectPrimaryEmail = async (email) => {
+    if (!email || email === currentUser?.email || savingPrimaryEmail) return;
+    setSavingPrimaryEmail(true);
+    try {
+      await savePrimaryEmail(email);
+      toast.success(`Primary email updated to ${email}`);
+    } catch (err) {
+      toast.error(err?.message || 'Could not update primary email.');
+    } finally {
+      setSavingPrimaryEmail(false);
+    }
+  };
+
   return (
     <div className="space-y-6 max-w-3xl">
       <Helmet>
@@ -133,17 +196,17 @@ const Profile = () => {
       </div>
 
       {/* Account Card */}
-      <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft overflow-hidden">
-        <div className="p-6 border-b border-[#E2E8F0] bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-4">
+      <section className="bg-[#FDFCFA] rounded-2xl border border-[#E5E1D8] overflow-hidden">
+        <div className="p-6 border-b border-[#E5E1D8] bg-[#F7F5F0]/70 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-brand text-white font-display font-bold text-xl flex items-center justify-center shrink-0">
+            <div className="w-14 h-14 rounded-2xl bg-[#081B33] text-[#FDFCFA] font-display font-bold text-xl flex items-center justify-center shrink-0">
               {(displayName || 'U').charAt(0).toUpperCase()}
             </div>
             <div>
-              <h2 className="font-display text-xl font-bold text-[#0F172A]">
+              <h2 className="font-display text-xl font-bold text-[#081B33]">
                 {displayName || 'Andes Customer'}
               </h2>
-              <p className="text-sm text-[#475569]">
+              <p className="text-sm text-[#526071]">
                 {currentUser?.mobile || currentUser?.email || 'Account active'}
               </p>
             </div>
@@ -235,40 +298,174 @@ const Profile = () => {
             </div>
           </div>
 
-          {/* Email */}
+          {/* Primary Email (with selector when Google & Apple have different emails) */}
           <div>
             <label className="block text-xs font-semibold text-[#475569] mb-1.5">
-              Email address
+              Primary email address
             </label>
             <div className="px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm font-medium text-[#0F172A] flex items-center justify-between gap-2">
               <span className="truncate">{currentUser?.email || 'Not linked'}</span>
               {currentUser?.hasEmailProvider && (
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full shrink-0">
-                  <FaCheckCircle size={10} /> Linked
+                  <FaCheckCircle size={10} /> Primary
                 </span>
               )}
             </div>
+            {Array.isArray(currentUser?.linkedEmails) && currentUser.linkedEmails.length > 1 && (
+              <div className="mt-2.5 p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2">
+                <p className="text-[11px] font-semibold text-[#475569]">
+                  Choose which connected email to use as your primary email:
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {currentUser.linkedEmails.map((em) => {
+                    const isPrimary = em === currentUser.email;
+                    const tag =
+                      em === currentUser.googleEmail && em === currentUser.appleEmail
+                        ? 'Google & Apple'
+                        : em === currentUser.googleEmail
+                        ? 'Google'
+                        : 'Apple';
+                    return (
+                      <button
+                        key={em}
+                        type="button"
+                        disabled={savingPrimaryEmail || isPrimary}
+                        onClick={() => handleSelectPrimaryEmail(em)}
+                        className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+                          isPrimary
+                            ? 'bg-brand text-white border-brand'
+                            : 'bg-white text-[#0F172A] border-[#E2E8F0] hover:border-brand'
+                        }`}
+                      >
+                        {em} <span className="opacity-75">({tag})</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Unified Auth: Google Account Linking */}
-          {currentUser?.needsEmailLink && (
-            <div className="p-4 bg-brand-light/60 border border-brand/20 rounded-xl space-y-3">
-              <p className="text-xs sm:text-sm text-[#0F172A]">
-                Link your Google account so you can also sign in with email and keep your web & mobile history unified.
-              </p>
-              {linkStatus && <p className="text-xs font-semibold text-emerald-700">{linkStatus}</p>}
-              {linkError && <p className="text-xs font-semibold text-red-600">{linkError}</p>}
+          {/* Connected Accounts (Google & Apple — always visible) */}
+          <div>
+            <label className="block text-xs font-semibold text-[#475569] mb-1.5">
+              Connected sign-in accounts
+            </label>
+            {linkStatus && <p className="text-xs font-semibold text-emerald-700 mb-2">{linkStatus}</p>}
+            {linkError && <p className="text-xs font-semibold text-red-600 mb-2">{linkError}</p>}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Google */}
+              <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-white border border-[#E2E8F0] flex items-center justify-center shrink-0">
+                    <FcGoogle className="text-lg" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-[#0F172A]">Google</p>
+                    <p className="text-[11px] text-[#475569] truncate">
+                      {currentUser?.googleLinked
+                        ? currentUser.googleEmail || 'Connected'
+                        : 'Not connected'}
+                    </p>
+                  </div>
+                </div>
+                {currentUser?.googleLinked ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full shrink-0">
+                    <FaCheckCircle size={9} /> Connected
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleLinkGoogle}
+                    disabled={linking}
+                    className="px-3 py-1.5 rounded-lg bg-white border border-[#E2E8F0] hover:border-brand text-xs font-semibold text-[#0F172A] hover:text-brand transition-colors shrink-0 disabled:opacity-50"
+                  >
+                    {linking ? '...' : 'Connect'}
+                  </button>
+                )}
+              </div>
+
+              {/* Apple */}
+              <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-[#081B33] text-white flex items-center justify-center shrink-0">
+                    <FaApple className="text-base" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-[#0F172A]">Apple</p>
+                    <p className="text-[11px] text-[#475569] truncate">
+                      {currentUser?.appleLinked
+                        ? currentUser.appleEmail || 'Connected'
+                        : 'Not connected'}
+                    </p>
+                  </div>
+                </div>
+                {currentUser?.appleLinked ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full shrink-0">
+                    <FaCheckCircle size={9} /> Connected
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleLinkApple}
+                    disabled={linking}
+                    className="px-3 py-1.5 rounded-lg bg-[#081B33] hover:bg-black text-white text-xs font-semibold transition-colors shrink-0 disabled:opacity-50"
+                  >
+                    {linking ? '...' : 'Connect'}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Student Verification Email (separate entity, 15-day re-verify) */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-semibold text-[#475569] inline-flex items-center gap-1.5">
+                <FaGraduationCap className="text-[#0A6FD8]" size={12} />
+                <span>Verified student email</span>
+              </label>
               <button
                 type="button"
-                onClick={handleLinkGoogle}
-                disabled={linking}
-                className="btn-secondary w-full"
+                onClick={() => setStudentModalOpen(true)}
+                className="text-xs font-semibold text-brand hover:underline"
               >
-                <FcGoogle className="text-lg" />
-                <span>{linking ? 'Linking...' : 'Link Google email'}</span>
+                {studentVerification ? 'Re-verify (15-day)' : 'Verify college email'}
               </button>
             </div>
-          )}
+            {studentVerification ? (
+              <div className="px-4 py-3 rounded-xl bg-emerald-50/60 border border-emerald-200/80 text-sm font-medium text-[#0F172A] flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-[#081B33]">
+                    {studentVerification.email}
+                  </p>
+                  <p className="text-[11px] text-emerald-800 mt-0.5">
+                    Valid until{' '}
+                    {studentVerification.expiresAt.toLocaleDateString('en-IN', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })}{' '}
+                    · Renews every 15 days
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-white border border-emerald-200 px-2.5 py-0.5 rounded-full shrink-0">
+                  <FaCheckCircle size={10} /> Verified
+                </span>
+              </div>
+            ) : (
+              <div className="px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569] flex items-center justify-between gap-3">
+                <span>Not verified yet. Verify your college email (.edu.in / .ac.in) to unlock Student Plans.</span>
+                <button
+                  type="button"
+                  onClick={() => setStudentModalOpen(true)}
+                  className="px-3 py-1.5 rounded-lg bg-[#081B33] hover:bg-[#0A6FD8] text-white text-xs font-semibold transition-colors shrink-0"
+                >
+                  Verify
+                </button>
+              </div>
+            )}
+          </div>
 
           {/* Member Since */}
           <div>
@@ -292,6 +489,15 @@ const Profile = () => {
         </div>
         <AddressList selectable={false} />
       </section>
+
+      <StudentVerificationModal
+        open={studentModalOpen}
+        onClose={() => setStudentModalOpen(false)}
+        onVerified={(verification) => {
+          setStudentVerification(verification);
+          toast.success('Student email verified! You can now access Student Plans.');
+        }}
+      />
     </div>
   );
 };

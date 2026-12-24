@@ -5,6 +5,7 @@ import Button from '../components/common/Button';
 import Input from '../components/common/Input';
 import { Helmet } from 'react-helmet-async';
 import { FcGoogle } from 'react-icons/fc';
+import { FaApple } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { applyFriendReferralCode } from '../services/referralService';
 import { trackEvent } from '../utils/analytics';
@@ -30,16 +31,18 @@ const SignUp = () => {
     const [message, setMessage] = useState('');
     const [loading, setLoading] = useState(false);
 
-    const { sendPhoneOtp, verifyPhoneOtp, googleSignIn, currentUser } = useAuth();
+    const { sendPhoneOtp, verifyPhoneOtp, googleSignIn, appleSignIn, currentUser } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
-    const from = location.state?.from?.pathname || '/dashboard';
+    const from =
+        location.state?.from?.pathname ||
+        (typeof location.state?.from === 'string' ? location.state.from : '/dashboard');
 
     useEffect(() => {
-        if (currentUser) {
+        if (currentUser && !loading) {
             navigate(from, { replace: true });
         }
-    }, [currentUser, navigate, from]);
+    }, [currentUser, loading, navigate, from]);
 
     const handleSendOtp = async (e) => {
         e.preventDefault();
@@ -98,7 +101,9 @@ const SignUp = () => {
     };
 
     const handleGoogleSignIn = async () => {
+        if (loading) return;
         setError('');
+        setLoading(true);
         try {
             const user = await googleSignIn();
             const cleanRef = referralCode.trim().toUpperCase();
@@ -112,8 +117,32 @@ const SignUp = () => {
                 }
             }
             navigate(from, { replace: true });
-        } catch {
-            setError('Failed to sign in with Google');
+        } catch (err) {
+            if (err?.code !== 'auth/popup-closed-by-user') {
+                setError(err?.message || 'Failed to sign in with Google');
+            }
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleAppleSignIn = async () => {
+        if (loading) return;
+        setError('');
+        setLoading(true);
+        try {
+            await appleSignIn();
+            navigate(from, { replace: true });
+        } catch (err) {
+            if (err?.code !== 'auth/popup-closed-by-user') {
+                if (err?.code === 'auth/operation-not-allowed') {
+                    setError('Apple Sign-In is not enabled for web yet. Please use Mobile OTP or Google.');
+                } else {
+                    setError(err?.message || 'Failed to sign in with Apple');
+                }
+            }
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -218,15 +247,28 @@ const SignUp = () => {
                     <span className="relative bg-white px-4 text-slate-500">Or</span>
                 </div>
 
-                <Button
-                    variant="secondary"
-                    className="w-full flex items-center justify-center gap-3 py-3"
-                    onClick={handleGoogleSignIn}
-                    type="button"
-                >
-                    <FcGoogle className="text-xl" />
-                    Continue with Google
-                </Button>
+                <div className="space-y-2.5">
+                    <Button
+                        variant="secondary"
+                        className="w-full flex items-center justify-center gap-3 py-3"
+                        onClick={handleGoogleSignIn}
+                        disabled={loading}
+                        type="button"
+                    >
+                        <FcGoogle className="text-xl" />
+                        Continue with Google
+                    </Button>
+
+                    <button
+                        type="button"
+                        onClick={handleAppleSignIn}
+                        disabled={loading}
+                        className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl bg-[#081B33] hover:bg-black text-white font-semibold text-sm transition-colors disabled:opacity-50"
+                    >
+                        <FaApple className="text-lg" />
+                        <span>Continue with Apple</span>
+                    </button>
+                </div>
 
                 <div className="text-center">
                     <p className="text-sm text-slate-600">
