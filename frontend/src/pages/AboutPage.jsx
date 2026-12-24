@@ -19,14 +19,14 @@ const AboutPage = () => {
     ? `${highlightedMember.name} — ${highlightedMember.title} | Andes Laundry`
     : "About Us | Andes Laundry";
   const pageDescription = highlightedMember
-    ? `${highlightedMember.name}, ${highlightedMember.title} at Andes Laundry in Pune. ${highlightedMember.bio}`
-    : "Meet the Pune leadership team behind Andes Laundry: Aryan Gupta, Gaurav Bind, Prathamesh Birajdar, Pranay Singh, and Tanishq Desale.";
+    ? `${highlightedMember.name}, ${highlightedMember.title} at Andes Laundry in Pune.`
+    : "Our leadership team in Pune running daily store operations, logistics, experience, and engineering.";
   const canonicalUrl = highlightedMember
     ? `https://andes.co.in/about/${highlightedMember.slug}`
     : "https://andes.co.in/about";
   const ogImageUrl = highlightedMember
     ? `https://andes.co.in${highlightedMember.ogImage}`
-    : "https://andes.co.in/og/about-team.jpg";
+    : "https://andes.co.in/og/about-team.jpg?v=2";
 
   return (
     <div className="bg-white min-h-screen font-sans text-[#081B33]">

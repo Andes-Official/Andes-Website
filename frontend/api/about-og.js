@@ -3,8 +3,8 @@ const CANONICAL_ORIGIN = 'https://andes.co.in';
 const DEFAULT_META = {
   title: 'The People Behind Andes | Andes Laundry',
   description:
-    'Meet the Pune leadership team behind Andes Laundry: Aryan Gupta, Gaurav Bind, Prathamesh Birajdar, Pranay Singh, and Tanishq Desale.',
-  ogImage: `${CANONICAL_ORIGIN}/og/about-team.jpg`,
+    'Our leadership team in Pune running daily store operations, logistics, experience, and engineering.',
+  ogImage: `${CANONICAL_ORIGIN}/og/about-team.jpg?v=2`,
   ogImageAlt: 'The leadership team behind Andes Laundry in Pune',
   url: `${CANONICAL_ORIGIN}/about`,
   ogType: 'website',
@@ -17,9 +17,8 @@ const TEAM = [
     role: 'Chief Executive Officer',
     shortRole: 'CEO',
     aliases: ['aryan', 'aryan-gupta', 'aryangupta', 'ceo'],
-    ogImage: `${CANONICAL_ORIGIN}/og/team-aryan.jpg`,
-    description:
-      'Aryan Gupta, Chief Executive Officer at Andes Laundry in Pune. Leading vision, partnerships, and daily execution.',
+    ogImage: `${CANONICAL_ORIGIN}/og/team-aryan.jpg?v=2`,
+    description: 'Aryan Gupta, Chief Executive Officer at Andes Laundry in Pune.',
   },
   {
     slug: 'gaurav',
@@ -27,9 +26,8 @@ const TEAM = [
     role: 'Chief Technology Officer',
     shortRole: 'CTO',
     aliases: ['gaurav', 'gaurav-bind', 'gauravbind', 'cto'],
-    ogImage: `${CANONICAL_ORIGIN}/og/team-gaurav.jpg`,
-    description:
-      'Gaurav Bind, Chief Technology Officer at Andes Laundry in Pune. Building the apps, web platform, and store systems behind Andes.',
+    ogImage: `${CANONICAL_ORIGIN}/og/team-gaurav.jpg?v=2`,
+    description: 'Gaurav Bind, Chief Technology Officer at Andes Laundry in Pune.',
   },
   {
     slug: 'prathamesh',
@@ -43,9 +41,8 @@ const TEAM = [
       'prathmesh-birajdar',
       'coo',
     ],
-    ogImage: `${CANONICAL_ORIGIN}/og/team-prathamesh.jpg`,
-    description:
-      'Prathamesh Birajdar, Chief Operating Officer at Andes Laundry in Pune. Running dark-store operations, quality control, and logistics.',
+    ogImage: `${CANONICAL_ORIGIN}/og/team-prathamesh.jpg?v=2`,
+    description: 'Prathamesh Birajdar, Chief Operating Officer at Andes Laundry in Pune.',
   },
   {
     slug: 'pranay',
@@ -53,9 +50,8 @@ const TEAM = [
     role: 'Chief Financial Officer',
     shortRole: 'CFO',
     aliases: ['pranay', 'pranay-singh', 'pranaysingh', 'cfo'],
-    ogImage: `${CANONICAL_ORIGIN}/og/team-pranay.jpg`,
-    description:
-      'Pranay Singh, Chief Financial Officer at Andes Laundry in Pune. Steering unit economics, pricing discipline, and sustainable growth.',
+    ogImage: `${CANONICAL_ORIGIN}/og/team-pranay.jpg?v=2`,
+    description: 'Pranay Singh, Chief Financial Officer at Andes Laundry in Pune.',
   },
   {
     slug: 'tanishq',
@@ -63,9 +59,8 @@ const TEAM = [
     role: 'Chief Experience Officer',
     shortRole: 'CXO',
     aliases: ['tanishq', 'tanishq-desale', 'tanishqdesale', 'cxo'],
-    ogImage: `${CANONICAL_ORIGIN}/og/team-tanishq.jpg`,
-    description:
-      'Tanishq Desale, Chief Experience Officer at Andes Laundry in Pune. Shaping doorstep service, customer care, and every touchpoint.',
+    ogImage: `${CANONICAL_ORIGIN}/og/team-tanishq.jpg?v=2`,
+    description: 'Tanishq Desale, Chief Experience Officer at Andes Laundry in Pune.',
   },
 ];
 
@@ -157,6 +152,7 @@ function injectOgMeta(html, meta) {
 
   out = replaceMeta(out, 'name', 'title', meta.title);
   out = replaceMeta(out, 'name', 'description', meta.description);
+  out = replaceMeta(out, 'name', 'theme-color', '#081B33');
   out = replaceMeta(out, 'property', 'og:type', meta.ogType);
   out = replaceMeta(out, 'property', 'og:url', meta.url);
   out = replaceMeta(out, 'property', 'og:title', meta.title);
@@ -186,7 +182,7 @@ function buildFallbackHtml(meta) {
   <title>${escHtml(meta.title)}</title>
   <meta name="title" content="${escHtml(meta.title)}" />
   <meta name="description" content="${escHtml(meta.description)}" />
-  <meta name="theme-color" content="#0A6FD8" />
+  <meta name="theme-color" content="#081B33" />
   <meta property="og:site_name" content="Andes Laundry" />
   <meta property="og:type" content="${escHtml(meta.ogType)}" />
   <meta property="og:url" content="${safeUrl}" />
