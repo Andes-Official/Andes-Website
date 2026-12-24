@@ -36,6 +36,7 @@ export function getWebsiteEnvironment() {
 export const DEFAULT_APP_CONFIG = {
   minimumOrderValue: 149,
   freeDeliveryThreshold: 149,
+  standardTurnaroundHours: 48,
   instantEnabled: true,
   instantPausedMessage:
     'Andes Instant is currently paused due to high demand. Please choose our Regular 24-hour service for now.',
@@ -246,6 +247,18 @@ export async function fetchAppConfig(force = false) {
           freeDeliveryThreshold: numOr(
             d.free_delivery_threshold,
             DEFAULT_APP_CONFIG.freeDeliveryThreshold
+          ),
+          standardTurnaroundHours: Math.min(
+            240,
+            Math.max(
+              6,
+              numOr(
+                d.standard_turnaround_hours ??
+                  d.standardTurnaroundHours ??
+                  d.turnaround_hours,
+                DEFAULT_APP_CONFIG.standardTurnaroundHours
+              )
+            )
           ),
           instantEnabled:
             typeof d.instant_enabled === 'boolean'

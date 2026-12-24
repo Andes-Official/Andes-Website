@@ -440,6 +440,7 @@ const NewServicePage = () => {
               activeMode={activeMode}
               cartMode={cartMode}
               onSwitch={setServiceMode}
+              standardTurnaroundHours={appConfig.standardTurnaroundHours}
             />
           </div>
         </div>
@@ -782,6 +783,7 @@ const NewServicePage = () => {
                   ? Math.min(Number(appConfig.freeDeliveryThreshold ?? 149), Number(activeSubscription.freeDeliveryAbove))
                   : appConfig.freeDeliveryThreshold
               }
+              standardTurnaroundHours={appConfig.standardTurnaroundHours}
               activeSubscription={activeSubscription}
               planCover={planCover}
               planPercent={planPercent}
@@ -897,7 +899,7 @@ const NewServicePage = () => {
   );
 };
 
-const ServiceModeToggle = ({ activeMode, cartMode, onSwitch }) => {
+const ServiceModeToggle = ({ activeMode, cartMode, onSwitch, standardTurnaroundHours = 48 }) => {
   const isLocked = Boolean(cartMode);
 
   return (
@@ -915,7 +917,7 @@ const ServiceModeToggle = ({ activeMode, cartMode, onSwitch }) => {
           } ${isLocked && cartMode !== 'regular' ? 'opacity-45 cursor-not-allowed' : ''}`}
         >
           <FaClock className={activeMode === 'regular' ? 'text-[#7CC4FF]' : 'text-slate-400'} size={11} />
-          <span>Standard · 24h</span>
+          <span>Standard · {Number(standardTurnaroundHours || 48)}h</span>
         </button>
 
         <button

@@ -164,7 +164,42 @@ const SubscriptionsPage = () => {
     };
   }, [searchParams, setSearchParams, currentUser?.uid, refreshCurrentUser]);
 
-  const displayedPlans = tab === 'student' ? plans.student : plans.regular;
+  const displayedPlans = useMemo(() => {
+    if (tab === 'student') return plans.student;
+    if (offerData?.audience === 'society') {
+      if (Array.isArray(offerData.plans) && offerData.plans.length > 0) {
+        return offerData.plans.map((p) => {
+          const orig = Number(p.originalPrice || 0) > Number(p.price || 0) ? Number(p.originalPrice) : Number(p.price || 0);
+          return {
+            ...p,
+            price: Number(p.price || 0),
+            originalPrice: orig,
+            savings: Math.max(0, orig - Number(p.price || 0)),
+            pickupCount: Number(p.pickups?.count || p.pickupCount || 0),
+            pickupsTotal: Number(p.pickups?.total ?? p.pickups?.count ?? p.pickupsTotal ?? 0),
+            pickupPer: p.pickups?.per === 'week' ? 'week' : 'month',
+            validityDays: Number(p.validityDays || 30),
+            highlights: Array.isArray(p.highlights) ? p.highlights : [],
+            cardLines: Array.isArray(p.cardLines) ? p.cardLines : [],
+            terms: Array.isArray(p.terms) ? p.terms : [],
+          };
+        });
+      }
+      return plans.regular.map((p) => {
+        if (Number(p.societyPrice) >= 49) {
+          const orig = Math.max(Number(p.originalPrice || 0), Number(p.price || 0));
+          return {
+            ...p,
+            price: Number(p.societyPrice),
+            originalPrice: orig,
+            savings: Math.max(0, orig - Number(p.societyPrice)),
+          };
+        }
+        return p;
+      });
+    }
+    return plans.regular;
+  }, [tab, plans.regular, plans.student, offerData]);
   const selectedPlan =
     displayedPlans.find((p) => p.id === selectedPlanId) || displayedPlans[0] || null;
 
@@ -470,6 +505,7 @@ const SubscriptionsPage = () => {
         <TierMembershipCard
           variant="hero"
           activeSub={activeSub}
+          standardTurnaroundHours={appConfig.standardTurnaroundHours}
           memberName={currentUser?.name || currentUser?.fullName || ''}
           memberPhone={currentUser?.mobile || currentUser?.phoneNumber || ''}
         />
