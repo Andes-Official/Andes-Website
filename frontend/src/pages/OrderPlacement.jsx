@@ -485,17 +485,23 @@ const OrderPlacement = () => {
         walletDebitId = spendRes.debitId || null;
       }
 
+      const customEnabledPerks = Array.isArray(activeSubscription.orderPerks)
+        ? activeSubscription.orderPerks.filter((p) => p && p.enabled !== false && p.key)
+        : [];
+      const customPerkFlags = Object.fromEntries(customEnabledPerks.map((p) => [p.key, true]));
       const activePassPerkFields = activeSubscription.active && (
         activeSubscription.separateWash ||
         activeSubscription.freeSteamIroningUpgrade ||
         activeSubscription.prioritySlots ||
         activeSubscription.ecoFriendly ||
         activeSubscription.support24x7 ||
-        activeSubscription.guarantee120Min
+        activeSubscription.guarantee120Min ||
+        customEnabledPerks.length > 0
       )
         ? {
             activePassLabel: activeSubscription.label || 'Andes Pass',
             passPerks: {
+              ...customPerkFlags,
               ...(activeSubscription.separateWash ? { separateWash: true } : {}),
               ...(activeSubscription.freeSteamIroningUpgrade ? { freeSteamIroningUpgrade: true } : {}),
               ...(activeSubscription.prioritySlots ? { prioritySlots: true } : {}),
@@ -506,6 +512,10 @@ const OrderPlacement = () => {
                 ? { freeDeliveryAbove: Number(activeSubscription.freeDeliveryAbove) }
                 : {}),
             },
+            ...(customEnabledPerks.length > 0
+              ? { orderPerkLabels: customEnabledPerks.map((p) => p.label) }
+              : {}),
+            ...customPerkFlags,
             ...(activeSubscription.separateWash ? { separateWash: true } : {}),
             ...(activeSubscription.freeSteamIroningUpgrade ? { freeSteamIroningUpgrade: true } : {}),
             ...(activeSubscription.prioritySlots ? { prioritySlots: true } : {}),

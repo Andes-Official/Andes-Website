@@ -62,6 +62,34 @@ function cleanPerkCards(val, max = 8) {
     .slice(0, max);
 }
 
+function cleanHex(val) {
+  const s = cleanOptText(val, 16);
+  return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(s) ? s : '';
+}
+
+function cleanTextList(val, max = 6, maxLen = 50) {
+  if (!Array.isArray(val)) return [];
+  return val.map((x) => cleanOptText(x, maxLen)).filter(Boolean).slice(0, max);
+}
+
+function cleanOrderPerks(val, max = 12) {
+  if (!Array.isArray(val)) return [];
+  return val
+    .map((item) => {
+      if (!item || typeof item !== 'object') return null;
+      const label = cleanOptText(item.label, 80);
+      const rawKey = String(item.key || label || '')
+        .trim()
+        .replace(/[^a-zA-Z0-9_]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+        .slice(0, 40);
+      if (!label || !rawKey) return null;
+      return { key: rawKey, label, enabled: item.enabled !== false };
+    })
+    .filter(Boolean)
+    .slice(0, max);
+}
+
 function extractPassPerks(...sources) {
   let freeDeliveryAbove = null;
   for (const src of sources) {
@@ -79,21 +107,47 @@ function extractPassPerks(...sources) {
       }
     }
   }
+  const pickOrderPerks = () => {
+    for (const src of sources) {
+      if (src && typeof src === 'object' && Array.isArray(src.orderPerks)) {
+        return cleanOrderPerks(src.orderPerks, 12);
+      }
+    }
+    return [];
+  };
+  const orderPerks = pickOrderPerks();
   const pickBool = (key) =>
-    sources.some((src) => src && typeof src === 'object' && src[key] === true);
+    sources.some((src) => src && typeof src === 'object' && src[key] === true) ||
+    orderPerks.some((p) => p.enabled && p.key.toLowerCase() === key.toLowerCase());
   const pickText = (key, max = 120) => {
     for (const src of sources) {
-      const t = src && typeof src === 'object' ? cleanOptText(src[key], max) : '';
-      if (t) return t;
+      if (src && typeof src === 'object' && Object.prototype.hasOwnProperty.call(src, key) && typeof src[key] === 'string') {
+        return cleanOptText(src[key], max);
+      }
     }
-    return '';
+    return undefined;
   };
-  const pickCards = (key, max = 8) => {
+  const pickTrustBadges = () => {
+    for (const src of sources) {
+      if (src && typeof src === 'object' && Array.isArray(src.trustBadges)) {
+        return cleanTextList(src.trustBadges, 6, 50);
+      }
+    }
+    return undefined;
+  };
+  const pickCards = (key, max = 12) => {
     for (const src of sources) {
       const arr = src && typeof src === 'object' ? cleanPerkCards(src[key], max) : [];
       if (arr.length > 0) return arr;
     }
     return [];
+  };
+  const pickHex = (key) => {
+    for (const src of sources) {
+      const h = src && typeof src === 'object' ? cleanHex(src[key]) : '';
+      if (h) return h;
+    }
+    return '';
   };
   return {
     freeDeliveryAbove,
@@ -103,13 +157,25 @@ function extractPassPerks(...sources) {
     ecoFriendly: pickBool('ecoFriendly'),
     support24x7: pickBool('support24x7'),
     guarantee120Min: pickBool('guarantee120Min'),
-    promoTag: pickText('promoTag', 48),
-    offerLabel: pickText('offerLabel', 60),
-    calloutText: pickText('calloutText', 80),
-    savingsText: pickText('savingsText', 80),
-    ctaLabel: pickText('ctaLabel', 48),
-    featuredBenefits: pickCards('featuredBenefits', 6),
-    vipPerks: pickCards('vipPerks', 8),
+    orderPerks,
+    eyebrowText: pickText('eyebrowText', 40),
+    passPillText: pickText('passPillText', 24),
+    validityStripText: pickText('validityStripText', 100),
+    featuredSectionTitle: pickText('featuredSectionTitle', 50),
+    vipSectionTitle: pickText('vipSectionTitle', 60),
+    vipRightLabel: pickText('vipRightLabel', 50),
+    trustBadges: pickTrustBadges(),
+    trustRightTag: pickText('trustRightTag', 50),
+    heroBgStart: pickHex('heroBgStart'),
+    heroBgEnd: pickHex('heroBgEnd'),
+    accentColor: pickHex('accentColor'),
+    promoTag: pickText('promoTag', 60) ?? '',
+    offerLabel: pickText('offerLabel', 60) ?? '',
+    calloutText: pickText('calloutText', 60) ?? '',
+    savingsText: pickText('savingsText', 60) ?? '',
+    ctaLabel: pickText('ctaLabel', 40) ?? '',
+    featuredBenefits: pickCards('featuredBenefits', 10),
+    vipPerks: pickCards('vipPerks', 12),
   };
 }
 
@@ -490,6 +556,18 @@ export function getActiveSubscriptionSummary(user, liveStatus = null) {
       ecoFriendly: false,
       support24x7: false,
       guarantee120Min: false,
+      orderPerks: [],
+      eyebrowText: undefined,
+      passPillText: undefined,
+      validityStripText: undefined,
+      featuredSectionTitle: undefined,
+      vipSectionTitle: undefined,
+      vipRightLabel: undefined,
+      trustBadges: undefined,
+      trustRightTag: undefined,
+      heroBgStart: '',
+      heroBgEnd: '',
+      accentColor: '',
       promoTag: '',
       offerLabel: '',
       calloutText: '',
