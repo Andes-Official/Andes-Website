@@ -11,6 +11,7 @@ import {
   fetchAppConfig,
   DEFAULT_APP_CONFIG,
   getEffectiveCashbackConfig,
+  resolveEffectiveDeliveryTerms,
 } from '../services/appConfigService';
 import { toast } from 'react-toastify';
 import {
@@ -403,6 +404,18 @@ const NewServicePage = () => {
     Number(effectiveCashback.minOrder || 0),
     Number(appConfig.minimumOrderValue || 149)
   );
+  const deliveryTerms = useMemo(
+    () =>
+      resolveEffectiveDeliveryTerms({
+        appConfig,
+        activeSubscription,
+        userDoc: currentUser,
+        itemTotal: totalPrice,
+        cartMode: activeMode,
+        planCover,
+      }),
+    [appConfig, activeSubscription, currentUser, totalPrice, activeMode, planCover]
+  );
   const mobileBagSubtotal = Math.max(
     0,
     totalPrice - Number(planCover?.estimatedCoverAmount || 0) - Number(planPercent?.discount || 0)
@@ -429,7 +442,12 @@ const NewServicePage = () => {
               </h1>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-[#526071] font-medium">
                 <span className="inline-flex items-center gap-1.5">
-                  <FaTruck className="text-[#0A6FD8]" size={11} /> Free pickup &amp; drop on ₹{appConfig.freeDeliveryThreshold}+
+                  <FaTruck className="text-[#0A6FD8]" size={11} />{' '}
+                  {deliveryTerms.freeDeliveryThreshold <= 0
+                    ? 'Free pickup & drop'
+                    : deliveryTerms.freeDeliveryThreshold < 100000
+                      ? `Free pickup & drop on ₹${deliveryTerms.freeDeliveryThreshold}+${deliveryTerms.deliveryFee > 0 ? ` · ₹${deliveryTerms.deliveryFee} below` : ''}`
+                      : `₹${deliveryTerms.deliveryFee} pickup & drop`}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <FaShieldAlt className="text-emerald-600" size={11} /> Live Pune store pricing
@@ -785,13 +803,9 @@ const NewServicePage = () => {
               </div>
             )}
             <CartSidebar
-              freeDeliveryThreshold={
-                activeSubscription.active &&
-                activeSubscription.freeDeliveryAbove !== null &&
-                activeSubscription.freeDeliveryAbove !== undefined
-                  ? Math.min(Number(appConfig.freeDeliveryThreshold ?? 149), Number(activeSubscription.freeDeliveryAbove))
-                  : appConfig.freeDeliveryThreshold
-              }
+              freeDeliveryThreshold={deliveryTerms.freeDeliveryThreshold}
+              deliveryFee={deliveryTerms.deliveryFee}
+              minOrderValue={deliveryTerms.minOrderValue}
               standardTurnaroundHours={appConfig.standardTurnaroundHours}
               activeSubscription={activeSubscription}
               planCover={planCover}

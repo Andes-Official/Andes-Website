@@ -35,7 +35,26 @@ export function getWebsiteEnvironment() {
 
 export const DEFAULT_APP_CONFIG = {
   minimumOrderValue: 149,
-  freeDeliveryThreshold: 149,
+  freeDeliveryThreshold: 300,
+  deliveryPolicy: {
+    version: 1,
+    mode: 'threshold',
+    minOrderValue: 149,
+    deliveryFee: 30,
+    freeDeliveryAbove: 300,
+    strikeDeliveryFee: 30,
+    slabs: [
+      { minOrder: 0, fee: 30 },
+      { minOrder: 300, fee: 0 },
+    ],
+    subscriberMinOrderValue: 0,
+    passFreeDeliveryAbove: 149,
+    passDeliveryFee: 30,
+    passPlanOrderFreeDelivery: true,
+    instantFollowsPolicy: true,
+    instantDeliveryFee: 30,
+    instantFreeDeliveryAbove: 300,
+  },
   standardTurnaroundHours: 48,
   instantEnabled: true,
   instantPausedMessage:
@@ -177,6 +196,251 @@ function parseCategoriesVisible(raw) {
   return out;
 }
 
+function parseDeliveryPolicyClient(raw, fallbackMov = 149, fallbackFee = 30) {
+  const base = DEFAULT_APP_CONFIG.deliveryPolicy;
+  if (!raw || typeof raw !== 'object') {
+    return {
+      ...base,
+      minOrderValue: Math.max(0, numOr(fallbackMov, 149)),
+      deliveryFee: Math.max(0, numOr(fallbackFee, 30)),
+      freeDeliveryAbove: base.freeDeliveryAbove,
+      slabs: [
+        { minOrder: 0, fee: Math.max(0, numOr(fallbackFee, 30)) },
+        { minOrder: base.freeDeliveryAbove, fee: 0 },
+      ],
+      passDeliveryFee: Math.max(0, numOr(fallbackFee, 30)),
+      instantDeliveryFee: Math.max(0, numOr(fallbackFee, 30)),
+    };
+  }
+  const deliveryFee = Math.min(500, Math.max(0, numOr(raw.deliveryFee, fallbackFee)));
+  const freeDeliveryAbove = Math.min(50000, Math.max(0, numOr(raw.freeDeliveryAbove, base.freeDeliveryAbove)));
+  const slabs = Array.isArray(raw.slabs) && raw.slabs.length > 0
+    ? raw.slabs
+        .map((s) => ({
+          minOrder: Math.min(50000, Math.max(0, numOr(s?.minOrder, 0))),
+          fee: Math.min(500, Math.max(0, numOr(s?.fee, 0))),
+        }))
+        .sort((a, b) => a.minOrder - b.minOrder || a.fee - b.fee)
+        .slice(0, 10)
+    : [{ minOrder: 0, fee: deliveryFee }, { minOrder: freeDeliveryAbove, fee: 0 }];
+  return {
+    version: 1,
+    mode: ['threshold', 'slabs', 'always_free'].includes(raw.mode) ? raw.mode : 'threshold',
+    minOrderValue: Math.min(10000, Math.max(0, numOr(raw.minOrderValue, fallbackMov))),
+    deliveryFee,
+    freeDeliveryAbove,
+    strikeDeliveryFee: raw.strikeDeliveryFee != null && Number.isFinite(Number(raw.strikeDeliveryFee))
+      ? Math.min(500, Math.max(0, Number(raw.strikeDeliveryFee)))
+      : deliveryFee,
+    slabs,
+    subscriberMinOrderValue: Math.min(10000, Math.max(0, numOr(raw.subscriberMinOrderValue, 0))),
+    passFreeDeliveryAbove: Math.min(50000, Math.max(0, numOr(raw.passFreeDeliveryAbove, base.passFreeDeliveryAbove))),
+    passDeliveryFee: Math.min(500, Math.max(0, numOr(raw.passDeliveryFee, deliveryFee))),
+    passPlanOrderFreeDelivery: raw.passPlanOrderFreeDelivery !== false,
+    instantFollowsPolicy: raw.instantFollowsPolicy !== false,
+    instantDeliveryFee: Math.min(500, Math.max(0, numOr(raw.instantDeliveryFee, deliveryFee))),
+    instantFreeDeliveryAbove: Math.min(50000, Math.max(0, numOr(raw.instantFreeDeliveryAbove, freeDeliveryAbove))),
+  };
+}
+
+export function resolveEffectiveDeliveryTerms({
+  appConfig = DEFAULT_APP_CONFIG,
+  feeConfig = null,
+  activeSubscription = null,
+  userDoc = null,
+  itemTotal = 0,
+  cartMode = 'regular',
+  planCover = null,
+  appliedCoupon = null,
+} = {}) {
+  const baseFee = Number.isFinite(Number(feeConfig?.deliveryFee)) ? Number(feeConfig.deliveryFee) : 30;
+  const policy = appConfig?.deliveryPolicy
+    ? parseDeliveryPolicyClient(appConfig.deliveryPolicy, appConfig.minimumOrderValue, baseFee)
+    : parseDeliveryPolicyClient(null, appConfig?.minimumOrderValue ?? 149, baseFee);
+  const total = Number.isFinite(Number(itemTotal)) ? Number(itemTotal) : 0;
+  const isInstant = cartMode === 'instant';
+  const strikeDeliveryFee = policy.strikeDeliveryFee ?? feeConfig?.showStrikethroughWhenDeliveryFee ?? policy.deliveryFee;
+
+  if (activeSubscription?.active && activeSubscription?.unlimited) {
+    return {
+      minOrderValue: 0,
+      deliveryFee: 0,
+      freeDeliveryThreshold: 0,
+      strikeDeliveryFee,
+      deliveryFreeLabel: 'Free pickup & delivery (Employee Benefit)',
+      planPickupsExhausted: false,
+      hasUserOverride: false,
+      mode: 'unlimited',
+    };
+  }
+
+  const rawOv = userDoc?.deliveryFeeOverride;
+  if (rawOv && rawOv.enabled === true && ['free', 'custom_flat', 'custom_threshold'].includes(rawOv.mode)) {
+    const mov = rawOv.minOrderValue != null && rawOv.minOrderValue !== ''
+      ? Math.max(0, Number(rawOv.minOrderValue))
+      : (activeSubscription?.active ? policy.subscriberMinOrderValue : policy.minOrderValue);
+    if (rawOv.mode === 'free') {
+      return {
+        minOrderValue: mov,
+        deliveryFee: 0,
+        freeDeliveryThreshold: 0,
+        strikeDeliveryFee,
+        deliveryFreeLabel: 'Free Delivery (Account perk)',
+        planPickupsExhausted: false,
+        hasUserOverride: true,
+        mode: 'override_free',
+      };
+    }
+    const ovFee = rawOv.fee != null && rawOv.fee !== '' ? Math.max(0, Number(rawOv.fee)) : policy.deliveryFee;
+    const ovThresh = rawOv.freeAbove != null && rawOv.freeAbove !== '' ? Math.max(0, Number(rawOv.freeAbove)) : null;
+    if (rawOv.mode === 'custom_flat') {
+      const isFree = ovThresh !== null && total >= ovThresh;
+      return {
+        minOrderValue: mov,
+        deliveryFee: isFree ? 0 : ovFee,
+        freeDeliveryThreshold: ovThresh ?? 1e9,
+        strikeDeliveryFee,
+        deliveryFreeLabel: isFree ? `Free Delivery (Account ≥₹${ovThresh})` : '',
+        planPickupsExhausted: false,
+        hasUserOverride: true,
+        mode: 'override_flat',
+      };
+    }
+    const effThresh = ovThresh ?? policy.freeDeliveryAbove;
+    const isFree = total >= effThresh;
+    return {
+      minOrderValue: mov,
+      deliveryFee: isFree ? 0 : ovFee,
+      freeDeliveryThreshold: effThresh,
+      strikeDeliveryFee,
+      deliveryFreeLabel: isFree ? `Free Delivery (Account ≥₹${effThresh})` : '',
+      planPickupsExhausted: false,
+      hasUserOverride: true,
+      mode: 'override_threshold',
+    };
+  }
+
+  const planPickupsExhausted =
+    Boolean(planCover?.usesPlan) &&
+    !isInstant &&
+    activeSubscription?.pickupsLeft === 0 &&
+    Number(activeSubscription?.extraPickupFee || 0) > 0;
+
+  if (planPickupsExhausted) {
+    return {
+      minOrderValue: policy.subscriberMinOrderValue,
+      deliveryFee: Number(activeSubscription.extraPickupFee),
+      freeDeliveryThreshold: policy.passFreeDeliveryAbove,
+      strikeDeliveryFee,
+      deliveryFreeLabel: '',
+      planPickupsExhausted: true,
+      hasUserOverride: false,
+      mode: 'extra_pickup',
+    };
+  }
+
+  if (activeSubscription?.active) {
+    const planFree = activeSubscription.freeDeliveryAbove;
+    const passThresh = planFree !== null && planFree !== undefined && planFree !== ''
+      ? Math.min(policy.freeDeliveryAbove, Math.max(0, Number(planFree)))
+      : Math.min(policy.freeDeliveryAbove, policy.passFreeDeliveryAbove);
+    if (policy.mode === 'always_free' || (planCover?.usesPlan && policy.passPlanOrderFreeDelivery && !isInstant)) {
+      return {
+        minOrderValue: policy.subscriberMinOrderValue,
+        deliveryFee: 0,
+        freeDeliveryThreshold: 0,
+        strikeDeliveryFee,
+        deliveryFreeLabel: policy.mode === 'always_free' ? 'Free Delivery' : 'Free pickup & delivery (your plan)',
+        planPickupsExhausted: false,
+        hasUserOverride: false,
+        mode: 'pass_free',
+      };
+    }
+    const free = total >= passThresh || Boolean(appliedCoupon?.freeDelivery);
+    return {
+      minOrderValue: policy.subscriberMinOrderValue,
+      deliveryFee: free ? 0 : policy.passDeliveryFee,
+      freeDeliveryThreshold: passThresh,
+      strikeDeliveryFee,
+      deliveryFreeLabel: appliedCoupon?.freeDelivery && total < passThresh
+        ? `Free Delivery (Coupon ${appliedCoupon.code || ''})`
+        : passThresh <= 0
+          ? 'Free Delivery (Pass)'
+          : `Free Delivery (Pass ≥₹${passThresh})`,
+      planPickupsExhausted: false,
+      hasUserOverride: false,
+      mode: 'pass',
+    };
+  }
+
+  if (policy.mode === 'always_free') {
+    return {
+      minOrderValue: policy.minOrderValue,
+      deliveryFee: 0,
+      freeDeliveryThreshold: 0,
+      strikeDeliveryFee,
+      deliveryFreeLabel: 'Free Delivery',
+      planPickupsExhausted: false,
+      hasUserOverride: false,
+      mode: 'always_free',
+    };
+  }
+
+  if (isInstant && !policy.instantFollowsPolicy) {
+    const free = total >= policy.instantFreeDeliveryAbove;
+    return {
+      minOrderValue: policy.minOrderValue,
+      deliveryFee: free ? 0 : policy.instantDeliveryFee,
+      freeDeliveryThreshold: policy.instantFreeDeliveryAbove,
+      strikeDeliveryFee,
+      deliveryFreeLabel: free ? `Free Delivery (Order ≥₹${policy.instantFreeDeliveryAbove})` : '',
+      planPickupsExhausted: false,
+      hasUserOverride: false,
+      mode: 'instant',
+    };
+  }
+
+  if (policy.mode === 'slabs' && policy.slabs.length > 0) {
+    let matched = policy.slabs[0];
+    for (const slab of policy.slabs) {
+      if (total >= slab.minOrder) matched = slab;
+    }
+    const zeroSlab = policy.slabs.find((s) => s.fee <= 0);
+    const zeroMin = zeroSlab ? zeroSlab.minOrder : 1e9;
+    const isCouponFree = Boolean(appliedCoupon?.freeDelivery) && !isInstant;
+    const free = matched.fee <= 0 || isCouponFree;
+    return {
+      minOrderValue: policy.minOrderValue,
+      deliveryFee: free ? 0 : matched.fee,
+      freeDeliveryThreshold: zeroMin,
+      strikeDeliveryFee,
+      deliveryFreeLabel: isCouponFree && matched.fee > 0
+        ? `Free Delivery (Coupon ${appliedCoupon.code || ''})`
+        : matched.fee <= 0
+          ? (zeroMin > 0 ? `Free Delivery (Order ≥₹${zeroMin})` : 'Free Delivery')
+          : '',
+      planPickupsExhausted: false,
+      hasUserOverride: false,
+      mode: 'slabs',
+    };
+  }
+
+  const isCouponFree = Boolean(appliedCoupon?.freeDelivery) && !isInstant;
+  const free = total >= policy.freeDeliveryAbove || isCouponFree;
+  return {
+    minOrderValue: policy.minOrderValue,
+    deliveryFee: free ? 0 : policy.deliveryFee,
+    freeDeliveryThreshold: policy.freeDeliveryAbove,
+    strikeDeliveryFee,
+    deliveryFreeLabel: isCouponFree && total < policy.freeDeliveryAbove
+      ? `Free Delivery (Coupon ${appliedCoupon.code || ''})`
+      : `Free Delivery (Order ≥₹${policy.freeDeliveryAbove})`,
+    planPickupsExhausted: false,
+    hasUserOverride: false,
+    mode: 'threshold',
+  };
+}
+
 function parseCashback(raw) {
   if (!raw || typeof raw !== 'object') return DEFAULT_APP_CONFIG.cashback;
   return {
@@ -308,13 +572,17 @@ export async function fetchAppConfig(force = false) {
         const configAreas = Array.isArray(d.active_delivery_areas) && d.active_delivery_areas.length > 0
           ? d.active_delivery_areas.map((a) => String(a || '').trim()).filter(Boolean)
           : layoutAreas;
+        const deliveryPolicy = parseDeliveryPolicyClient(
+          d.delivery_fee_policy,
+          numOr(d.minimum_order_value, DEFAULT_APP_CONFIG.minimumOrderValue),
+          30
+        );
         cachedConfig = {
           ...DEFAULT_APP_CONFIG,
-          minimumOrderValue: numOr(d.minimum_order_value, DEFAULT_APP_CONFIG.minimumOrderValue),
-          freeDeliveryThreshold: numOr(
-            d.free_delivery_threshold,
-            DEFAULT_APP_CONFIG.freeDeliveryThreshold
-          ),
+          minimumOrderValue: deliveryPolicy.minOrderValue,
+          freeDeliveryThreshold:
+            deliveryPolicy.mode === 'always_free' ? 0 : deliveryPolicy.freeDeliveryAbove,
+          deliveryPolicy,
           standardTurnaroundHours: Math.min(
             240,
             Math.max(

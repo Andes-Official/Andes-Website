@@ -48,7 +48,7 @@ const buildGuestReply = (rawText) => {
 
   if (/\b(price|prices|rate|rates|cost|charge|charges|kg|kilo|how much|tariff)\b/.test(q)) {
     return {
-      text: 'Live Pune store rates:\n• Wash & Fold: ₹59/kg\n• Wash & Iron: ₹89/kg\n• Steam Iron: ₹10/piece\n• Dry Cleaning: from ₹49/piece (Blazers ₹249, Sarees ₹149)\n• Shoe Care: from ₹199/pair\n\nMinimum order & free pickup/drop is ₹149+.',
+      text: 'Live Pune store rates:\n• Wash & Fold: ₹59/kg\n• Wash & Iron: ₹89/kg\n• Steam Iron: ₹10/piece\n• Dry Cleaning: from ₹49/piece (Blazers ₹249, Sarees ₹149)\n• Shoe Care: from ₹199/pair\n\nMinimum order is ₹149. Delivery is ₹30 on ₹149–₹299, free at ₹300+ (or ₹149+ with any Andes Pass).',
       action: { label: 'View full rate card →', to: '/services' },
     };
   }

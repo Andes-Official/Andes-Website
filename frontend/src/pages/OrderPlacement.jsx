@@ -15,6 +15,7 @@ import {
   checkAddressServiceability,
   computeCashback,
   getEffectiveCashbackConfig,
+  resolveEffectiveDeliveryTerms,
 } from '../services/appConfigService';
 import { isIroningOnlyItem } from '../utils/serviceDetails';
 import { subscribeToUserAddresses } from '../services/addressService';
@@ -216,8 +217,7 @@ const OrderPlacement = () => {
     [cart, regularPlans, activeSubscription, cartMode]
   );
 
-  // Fee & threshold calculations synced with store_settings/config (mobile parity)
-  const minOrderValue = appConfig.minimumOrderValue ?? MIN_ORDER_VALUE;
+  // Fee & threshold calculations synced dynamically with store_settings/config + per-user overrides
   const riderTipPresets = appConfig.riderTipOptions ?? [10, 20, 30];
   const riderTipMax = appConfig.riderTipMax ?? 200;
   const isUnlimitedBenefit = Boolean(activeSubscription.active && activeSubscription.unlimited);
@@ -226,27 +226,24 @@ const OrderPlacement = () => {
     : isInstant
     ? feeConfig.instantConvenienceFee
     : feeConfig.regularConvenienceFee;
-  const baseFreeDeliveryThreshold =
-    appConfig.freeDeliveryThreshold ?? feeConfig.freeDeliveryMinOrder ?? 149;
-  const freeDeliveryThreshold =
-    activeSubscription.active &&
-    activeSubscription.freeDeliveryAbove !== null &&
-    activeSubscription.freeDeliveryAbove !== undefined
-      ? Math.min(Number(baseFreeDeliveryThreshold), Number(activeSubscription.freeDeliveryAbove))
-      : baseFreeDeliveryThreshold;
-  const planPickupsExhausted =
-    !isUnlimitedBenefit &&
-    planCover.usesPlan &&
-    !isInstant &&
-    activeSubscription.pickupsLeft === 0 &&
-    Number(activeSubscription.extraPickupFee || 0) > 0;
-  const deliveryFee = isUnlimitedBenefit
-    ? 0
-    : planPickupsExhausted
-    ? Number(activeSubscription.extraPickupFee)
-    : planCover.usesPlan || appliedCoupon?.freeDelivery || totalPrice >= freeDeliveryThreshold
-    ? 0
-    : feeConfig.deliveryFee;
+  const deliveryTerms = useMemo(
+    () =>
+      resolveEffectiveDeliveryTerms({
+        appConfig,
+        feeConfig,
+        activeSubscription,
+        userDoc: currentUser,
+        itemTotal: totalPrice,
+        cartMode,
+        planCover,
+        appliedCoupon,
+      }),
+    [appConfig, feeConfig, activeSubscription, currentUser, totalPrice, cartMode, planCover, appliedCoupon]
+  );
+  const minOrderValue = deliveryTerms.minOrderValue;
+  const freeDeliveryThreshold = deliveryTerms.freeDeliveryThreshold;
+  const planPickupsExhausted = deliveryTerms.planPickupsExhausted;
+  const deliveryFee = deliveryTerms.deliveryFee;
 
   const itemTotalAfterPlan = isUnlimitedBenefit
     ? 0
@@ -292,7 +289,7 @@ const OrderPlacement = () => {
 
   const finalTotal = Math.max(0, subtotalBeforeWallet - walletApplied);
   const isBelowMOV =
-    !isUnlimitedBenefit && !isPlanCart && !planCover.fullyCovered && totalPrice < minOrderValue;
+    !isUnlimitedBenefit && !isPlanCart && !planCover.fullyCovered && minOrderValue > 0 && totalPrice < minOrderValue;
   const hasIroningItems = useMemo(() => cart.some((item) => isIroningOnlyItem(item)), [cart]);
   const serviceability = useMemo(
     () => checkAddressServiceability(selectedAddress, appConfig),
@@ -681,6 +678,9 @@ const OrderPlacement = () => {
             riderTipMax={riderTipMax}
             convenienceFee={convenienceFee}
             deliveryFee={deliveryFee}
+            deliveryFreeLabel={deliveryTerms.deliveryFreeLabel}
+            freeDeliveryThreshold={freeDeliveryThreshold}
+            strikeDeliveryFee={deliveryTerms.strikeDeliveryFee}
             planPickupsExhausted={planPickupsExhausted}
             dateOptions={dateOptions}
             selectedDateIso={selectedDateIso}

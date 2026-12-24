@@ -21,7 +21,9 @@ import {
 } from 'react-icons/fa';
 
 const CartSidebar = ({
-  freeDeliveryThreshold = 149,
+  freeDeliveryThreshold = 300,
+  deliveryFee = 30,
+  minOrderValue = 149,
   standardTurnaroundHours = 48,
   activeSubscription = null,
   planCover = null,
@@ -39,7 +41,8 @@ const CartSidebar = ({
     updateQuantity,
   } = useOrder();
 
-  const freeDeliveryMin = Math.max(0, Number(freeDeliveryThreshold || 149));
+  const freeDeliveryMin = Math.max(0, Number(freeDeliveryThreshold ?? 300));
+  const showAlwaysFree = freeDeliveryMin <= 0;
   const passDiscount = Number(planCover?.estimatedCoverAmount || 0);
   const planPercentDiscount = Number(planPercent?.discount || 0);
   const netSubtotal = Math.max(0, totalPrice - passDiscount - planPercentDiscount);
@@ -81,7 +84,11 @@ const CartSidebar = ({
           </div>
           <p className="text-sm font-bold text-[#0B2545]">Start building your bag</p>
           <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-            Add per-kg wash loads or per-piece garments. Free pickup &amp; delivery on orders ₹{freeDeliveryMin}+.
+            {showAlwaysFree
+              ? 'Always free pickup & delivery on your account.'
+              : freeDeliveryMin < 100000
+                ? `Min. order ₹${minOrderValue}. ${deliveryFee > 0 ? `₹${deliveryFee} delivery below ₹${freeDeliveryMin}, free above.` : `Free pickup & delivery on orders ₹${freeDeliveryMin}+.`}`
+                : `Add per-kg wash loads or per-piece garments to continue.`}
           </p>
         </div>
       </div>
