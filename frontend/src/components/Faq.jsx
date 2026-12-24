@@ -15,7 +15,7 @@ const FAQS = [
   {
     question: "How do pickup and delivery OTP handovers work?",
     answer:
-      "Once a rider is assigned, a private 6-digit OTP appears inside My Orders on both andes.co.in and the Andes mobile app, as well as on WhatsApp. Share it with your rider at the door.",
+      "Once a rider is assigned, a private 6-digit OTP appears inside My Orders on both the Andes app and andes.co.in. Share it with your rider at the door.",
   },
   {
     question: "Do my Andes Wallet balance and monthly plans work on the website?",

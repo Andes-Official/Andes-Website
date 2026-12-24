@@ -6,6 +6,7 @@ import {
   planAllowanceFor,
   planPiecesLeftLive,
 } from '../services/subscriptionService';
+import { getTierTheme } from '../utils/tierTheme';
 
 const ServiceDetailsModal = ({
   service,
@@ -32,6 +33,7 @@ const ServiceDetailsModal = ({
     ? planPiecesLeftLive(allowance, activeSubscription, cart, cartBillingMode)
     : 0;
   const hasPlanLeft = allowance ? liveLeft > 0 : false;
+  const tierTheme = activeSubscription?.active ? getTierTheme(activeSubscription) : null;
 
   return (
     <div
@@ -131,17 +133,20 @@ const ServiceDetailsModal = ({
                     onAdd(service, { asPlan: true });
                     onClose();
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 h-11 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition-colors shadow-sm whitespace-nowrap"
+                  className={`inline-flex items-center justify-center gap-1.5 h-11 px-4 rounded-full text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
+                    tierTheme?.subButton || 'bg-[#081B33] hover:bg-[#0A6FD8] text-white'
+                  }`}
                 >
-                  <span>Add to subs · ₹0</span>
+                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${tierTheme?.badgeDot || 'bg-[#7CC4FF]'}`} />
+                  <span>Use pass · ₹0</span>
                 </button>
               ) : (
                 <button
                   type="button"
                   disabled
-                  className="inline-flex items-center justify-center h-11 px-4 rounded-full bg-slate-100 text-slate-400 text-xs sm:text-sm font-semibold cursor-not-allowed whitespace-nowrap"
+                  className="inline-flex items-center justify-center h-11 px-4 rounded-full bg-[#F7F5F0] border border-[#E5E1D8] text-[#84919F] text-xs sm:text-sm font-semibold cursor-not-allowed whitespace-nowrap"
                 >
-                  Subs: none left
+                  Pass limit reached
                 </button>
               )}
               <button
@@ -150,7 +155,7 @@ const ServiceDetailsModal = ({
                   onAdd(service, { asPlan: false });
                   onClose();
                 }}
-                className="inline-flex items-center justify-center gap-1.5 h-11 px-4 rounded-full border border-[#081B33]/25 bg-white hover:bg-[#081B33] hover:text-white text-[#081B33] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-1.5 h-11 px-4 rounded-full border border-[#D8E1EC] bg-[#FDFCFA] hover:bg-[#081B33] hover:text-white hover:border-[#081B33] text-[#081B33] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap"
               >
                 <span>Add to cart · ₹{service.price}</span>
               </button>

@@ -71,6 +71,10 @@ export const TIER_THEMES = {
     softValue: 'text-[#082449]',
     softRule: 'border-[#CFE2F8]',
     softCtaSecondary: 'bg-white hover:bg-[#F5FAFF] text-[#082449] border-[#BDD8F7]',
+    subButton: 'bg-[#0B2D5C] hover:bg-[#0A6FD8] text-[#FDE68A] border border-[#F5C542]/40 shadow-xs',
+    subStepper: 'bg-[#0B2D5C] text-[#FDE68A] ring-1 ring-[#F5C542]/40',
+    subPrice: 'text-[#0A5EC2]',
+    subMobileTag: 'bg-[#F5C542]/20 text-[#FDE68A] border border-[#F5C542]/35',
   },
   starter: {
     key: 'starter',
@@ -107,6 +111,10 @@ export const TIER_THEMES = {
     softValue: 'text-[#081B33]',
     softRule: 'border-[#E6E2D8]',
     softCtaSecondary: 'bg-white hover:bg-[#F7F5F0] text-[#081B33] border-[#D8E1EC]',
+    subButton: 'bg-[#081B33] hover:bg-[#0A6FD8] text-white border border-[#0A6FD8]/30 shadow-xs',
+    subStepper: 'bg-[#0A6FD8] text-white',
+    subPrice: 'text-[#0A6FD8]',
+    subMobileTag: 'bg-[#7CC4FF]/20 text-[#BAE0FF] border border-[#7CC4FF]/30',
   },
   student: {
     key: 'student',
@@ -143,6 +151,10 @@ export const TIER_THEMES = {
     softValue: 'text-[#0C1D3A]',
     softRule: 'border-[#DFDDD5]',
     softCtaSecondary: 'bg-white hover:bg-[#F3F5FA] text-[#16315C] border-[#C9D3E3]',
+    subButton: 'bg-[#1D3E73] hover:bg-[#132B52] text-white border border-[#1D3E73]/40 shadow-xs',
+    subStepper: 'bg-[#1D3E73] text-white',
+    subPrice: 'text-[#1D3E73]',
+    subMobileTag: 'bg-[#93C5FD]/20 text-[#DBEAFE] border border-[#93C5FD]/30',
   },
   plus: {
     key: 'plus',
@@ -179,6 +191,10 @@ export const TIER_THEMES = {
     softValue: 'text-[#081B33]',
     softRule: 'border-[#D4E3F4]',
     softCtaSecondary: 'bg-white hover:bg-[#F7FAFE] text-[#081B33] border-[#BDD6F2]',
+    subButton: 'bg-[#0B2545] hover:bg-[#0A5EC2] text-white border border-[#0A5EC2]/40 shadow-xs',
+    subStepper: 'bg-[#0A5EC2] text-white',
+    subPrice: 'text-[#0A5EC2]',
+    subMobileTag: 'bg-[#7CC4FF]/20 text-[#BAE0FF] border border-[#7CC4FF]/30',
   },
   premium: {
     key: 'premium',
@@ -215,6 +231,10 @@ export const TIER_THEMES = {
     softValue: 'text-[#14253D]',
     softRule: 'border-[#ECE4D1]',
     softCtaSecondary: 'bg-white hover:bg-[#FAF6ED] text-[#14253D] border-[#DFD2B5]',
+    subButton: 'bg-[#14253D] hover:bg-[#1E3556] text-[#F5EAD3] border border-[#C5B089]/45 shadow-xs',
+    subStepper: 'bg-[#14253D] text-[#F5EAD3] ring-1 ring-[#C5B089]/45',
+    subPrice: 'text-[#84682E]',
+    subMobileTag: 'bg-[#C5B089]/20 text-[#E8DAC0] border border-[#C5B089]/35',
   },
   employee: {
     key: 'employee',
@@ -251,6 +271,10 @@ export const TIER_THEMES = {
     softValue: 'text-[#F7F5F0]',
     softRule: 'border-white/10',
     softCtaSecondary: 'bg-transparent hover:bg-white/10 text-[#F7F5F0] border-white/20',
+    subButton: 'bg-[#0D0F13] hover:bg-[#1A1F28] text-[#E7D4AA] border border-[#D6BE8A]/45 shadow-xs',
+    subStepper: 'bg-[#0D0F13] text-[#E7D4AA] ring-1 ring-[#D6BE8A]/45',
+    subPrice: 'text-[#876B32]',
+    subMobileTag: 'bg-[#D6BE8A]/20 text-[#E7D4AA] border border-[#D6BE8A]/35',
   },
 };
 

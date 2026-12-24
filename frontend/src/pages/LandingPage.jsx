@@ -152,7 +152,7 @@ const GUARANTEES = [
   {
     icon: FaLock,
     title: "6-digit OTP handover",
-    body: "Private pickup and drop codes appear live in your account and on WhatsApp before the rider arrives.",
+    body: "Private pickup and drop codes appear live in the Andes app and your web account before the rider arrives.",
   },
   {
     icon: FaShieldAlt,
