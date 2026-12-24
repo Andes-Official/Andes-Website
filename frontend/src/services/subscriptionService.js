@@ -149,6 +149,13 @@ function extractPassPerks(...sources) {
     }
     return '';
   };
+  const pickCardSize = () => {
+    for (const src of sources) {
+      const v = String(src?.webCardSize || '').trim().toLowerCase();
+      if (v === 'compact' || v === 'standard' || v === 'expanded') return v;
+    }
+    return 'standard';
+  };
   return {
     freeDeliveryAbove,
     freeSteamIroningUpgrade: pickBool('freeSteamIroningUpgrade'),
@@ -176,6 +183,7 @@ function extractPassPerks(...sources) {
     ctaLabel: pickText('ctaLabel', 40) ?? '',
     featuredBenefits: pickCards('featuredBenefits', 10),
     vipPerks: pickCards('vipPerks', 12),
+    webCardSize: pickCardSize(),
   };
 }
 
