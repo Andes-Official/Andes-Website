@@ -141,23 +141,23 @@ const DashboardPassPage = () => {
       {loading ? (
         <div className="h-44 rounded-2xl border border-[#E5E1D8] bg-[#FDFCFA] animate-pulse" />
       ) : activePass.active ? (
-        <section className="rounded-2xl border border-[#E5E1D8] bg-[#FDFCFA] border-l-4 border-l-[#0A6FD8] p-5 sm:p-6 space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
+        <section className="overflow-hidden rounded-2xl border border-[#E5E1D8] bg-[#FDFCFA] shadow-sm">
+          <div className="bg-[#0B1F3A] text-white px-5 py-4 sm:px-6 sm:py-5 flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-display text-xl font-bold text-[#081B33]">
+                <h2 className="font-display text-xl font-bold text-white">
                   {activePass.label || 'Andes Pass'}
                 </h2>
-                <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                <span className="rounded-full bg-emerald-400/15 border border-emerald-400/35 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
                   Active
                 </span>
                 {activePass.recurringEligible && !activePass.inheritedFromEmployeeBenefit && (
-                  <span className="rounded-full bg-[#F1EEE7] px-2.5 py-0.5 text-[10.5px] font-medium text-[#526071]">
+                  <span className="rounded-full bg-white/10 border border-white/15 px-2.5 py-0.5 text-[10.5px] font-medium text-slate-200">
                     Recurring monthly
                   </span>
                 )}
               </div>
-              <p className="text-xs text-[#526071]">
+              <p className="text-xs text-slate-300">
                 {activePass.inheritedFromEmployeeBenefit
                   ? 'All Andes Pass VIP perks are automatically included at ₹0 with your Employee Benefit.'
                   : activePass.expiryDate
@@ -172,66 +172,68 @@ const DashboardPassPage = () => {
             {hasRealSub && (
               <Link
                 to="/dashboard/subscriptions"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#081B33] text-white px-3 py-1.5 text-[11px] font-semibold hover:bg-[#0A6FD8] transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/20 text-white px-3 py-1.5 text-[11px] font-semibold hover:bg-white/20 transition-colors"
               >
-                <FaCrown size={10} className="text-[#C5B089]" />
+                <FaCrown size={10} className="text-[#E8D5B0]" />
                 <span>Active alongside {activeSub.label || 'your Subscription'}</span>
               </Link>
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-4 border-t border-[#E5E1D8]">
-            {activePerkLabels.map((perk) => (
-              <div key={perk} className="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-[#081B33]">
-                <FaCheck size={11} className="text-[#0A6FD8] shrink-0" />
-                <span>{perk}</span>
-              </div>
-            ))}
-          </div>
-
-          {!activePass.inheritedFromEmployeeBenefit && !hasRealSub && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#F6F4EF] border border-[#E5E1D8] px-4 py-3 text-xs">
-              <span className="text-[#526071]">
-                Want prepaid ironing, dry cleaning &amp; up to 20% cashback too? Subscriptions stack cleanly with Andes Pass.
-              </span>
-              <Link to="/dashboard/subscriptions" className="font-semibold text-[#081B33] hover:text-[#0A6FD8] shrink-0">
-                Browse Subscriptions →
-              </Link>
+          <div className="p-5 sm:p-6 space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {activePerkLabels.map((perk) => (
+                <div key={perk} className="flex items-center gap-2 text-xs sm:text-[13px] font-medium text-[#081B33]">
+                  <FaCheck size={11} className="text-[#0A6FD8] shrink-0" />
+                  <span>{perk}</span>
+                </div>
+              ))}
             </div>
-          )}
+
+            {!activePass.inheritedFromEmployeeBenefit && !hasRealSub && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#F6F4EF] border border-[#E5E1D8] px-4 py-3 text-xs">
+                <span className="text-[#526071]">
+                  Want prepaid ironing, dry cleaning &amp; up to 20% cashback too? Subscriptions stack cleanly with Andes Pass.
+                </span>
+                <Link to="/dashboard/subscriptions" className="font-semibold text-[#081B33] hover:text-[#0A6FD8] shrink-0">
+                  Browse Subscriptions →
+                </Link>
+              </div>
+            )}
+          </div>
         </section>
       ) : (
-        <section className="rounded-2xl border border-[#E5E1D8] bg-[#FDFCFA] border-l-4 border-l-[#0A6FD8] p-5 sm:p-6 space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-4">
+        <section className="overflow-hidden rounded-2xl border border-[#E5E1D8] bg-[#FDFCFA] shadow-sm">
+          <div className="bg-[#0B1F3A] text-white px-5 py-5 sm:px-6 flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1.5 max-w-xl">
-              <span className="inline-block font-mono text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#0A6FD8]">
+              <span className="inline-block font-mono text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#E8D5B0]">
                 {passCatalog.promoTag || 'ANDES PASS'}
               </span>
-              <h2 className="font-display text-2xl font-bold text-[#081B33]">
+              <h2 className="font-display text-2xl font-bold text-white">
                 {passCatalog.label || 'Andes Pass'}
               </h2>
-              <p className="text-sm text-[#526071]">
+              <p className="text-sm text-slate-300">
                 {passCatalog.subtitle || 'VIP laundry perks on every order'}
-                {hasRealSub ? ` — stacks right alongside your ${activeSub.label || 'Subscription'}.` : '.'}
+                {hasRealSub ? ` · stacks right alongside your ${activeSub.label || 'Subscription'}.` : '.'}
               </p>
             </div>
 
             <div className="text-left sm:text-right">
               <div className="flex items-baseline gap-2 sm:justify-end">
-                <span className="font-display text-3xl font-extrabold tabular-nums text-[#081B33]">
+                <span className="font-display text-3xl font-extrabold tabular-nums text-white">
                   ₹{passCatalog.price}
                 </span>
                 {passCatalog.originalPrice > passCatalog.price && (
-                  <span className="text-base text-[#64748B] line-through tabular-nums">
+                  <span className="text-base text-slate-400 line-through tabular-nums">
                     ₹{passCatalog.originalPrice}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-[#64748B]">for {passCatalog.validityDays} days</p>
+              <p className="text-xs text-slate-300">for {passCatalog.validityDays} days</p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="p-5 sm:p-6 flex flex-wrap items-center gap-3">
             <button
               type="button"
               disabled={buying || passCatalog.active === false}
@@ -257,7 +259,7 @@ const DashboardPassPage = () => {
       )}
 
       {/* Clean Comparison Table */}
-      <section className="rounded-2xl border border-[#E5E1D8] bg-[#FDFCFA] overflow-hidden">
+      <section className="rounded-2xl border border-[#E5E1D8] bg-[#FDFCFA] overflow-hidden shadow-xs">
         <div className="px-5 py-4 border-b border-[#E5E1D8]">
           <h2 className="font-display text-base font-bold text-[#081B33]">
             Regular orders vs. Andes Pass
@@ -269,15 +271,15 @@ const DashboardPassPage = () => {
               <tr>
                 <th className="px-5 py-3">Feature</th>
                 <th className="px-5 py-3">Regular Users</th>
-                <th className="px-5 py-3 text-[#0A6FD8]">Andes Pass</th>
+                <th className="px-5 py-3 bg-[#0B1F3A] text-[#E8D5B0]">Andes Pass</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E5E1D8]">
               {(passCatalog.comparisonRows || []).map((row) => (
                 <tr key={row.feature} className="align-top">
                   <td className="px-5 py-3.5 font-semibold text-[#081B33]">{row.feature}</td>
-                  <td className="px-5 py-3.5 text-[#526071]">{row.regular}</td>
-                  <td className="px-5 py-3.5 font-semibold text-[#081B33]">{row.pass}</td>
+                  <td className="px-5 py-3.5 text-[#64748B]">{row.regular}</td>
+                  <td className="px-5 py-3.5 font-semibold text-[#081B33] bg-[#EFF6FF]/75">{row.pass}</td>
                 </tr>
               ))}
             </tbody>
