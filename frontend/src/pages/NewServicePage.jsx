@@ -43,6 +43,7 @@ import {
 import NewServiceCard from '../components/NewServiceCard';
 import GroupedServiceCard from '../components/GroupedServiceCard';
 import { groupServicesForDisplay } from '../utils/serviceGroups';
+import { getTierTheme } from '../utils/tierTheme';
 import BottomNav from '../components/BottomNav';
 
 const MOBILE_INITIAL_LIMIT = 8;
@@ -295,6 +296,7 @@ const NewServicePage = () => {
     () => getActiveSubscriptionSummary(currentUser, liveSubStatus),
     [currentUser, liveSubStatus]
   );
+  const activeTierTheme = activeSubscription.active ? getTierTheme(activeSubscription) : null;
   const planCover = useMemo(
     () => computePlanCoverEstimate(activeSubscription, cart, activeMode, cartBillingMode),
     [activeSubscription, cart, activeMode, cartBillingMode]
@@ -892,7 +894,7 @@ const NewServicePage = () => {
                   {totalItems} {totalItems === 1 ? 'item' : 'items'} · {isInstant ? '4h Instant' : 'Standard'}
                 </span>
                 {isPlanCart && !activeSubscription?.unlimited && (
-                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
+                  <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${activeTierTheme?.subMobileTag || 'bg-white/15 text-sky-200 border border-white/20'}`}>
                     Pass order
                   </span>
                 )}

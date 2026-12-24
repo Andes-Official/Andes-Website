@@ -328,7 +328,7 @@ const GroupedServiceCard = ({
           <div className="flex items-baseline gap-1 flex-wrap">
             {showFreePrice ? (
               <>
-                <span className="font-display font-extrabold text-base text-emerald-700 tabular-nums">
+                <span className={`font-display font-extrabold text-base tabular-nums ${tierTheme?.subPrice || 'text-[#0A5EC2]'}`}>
                   ₹0
                 </span>
                 <span className="text-[11px] text-slate-400 line-through tabular-nums">
@@ -383,8 +383,8 @@ const GroupedServiceCard = ({
 
         {quantity > 0 ? (
           <div
-            className={`inline-flex items-center rounded-full text-white h-8 sm:h-9 px-1 shadow-xs shrink-0 ${
-              isPlanLine ? 'bg-emerald-700' : 'bg-[#081B33]'
+            className={`inline-flex items-center rounded-full h-8 sm:h-9 px-1 shadow-xs shrink-0 ${
+              isPlanLine ? (tierTheme?.subStepper || 'bg-[#0B2545] text-white') : 'bg-[#081B33] text-white'
             }`}
           >
             <button
@@ -415,23 +415,26 @@ const GroupedServiceCard = ({
               <button
                 type="button"
                 onClick={() => handleAddToCart(true)}
-                className="inline-flex items-center justify-center px-3 h-7 sm:h-8 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] whitespace-nowrap transition-colors active:scale-[0.97]"
+                className={`inline-flex items-center justify-center gap-1.5 px-3 h-7 sm:h-8 rounded-full font-semibold text-[11px] whitespace-nowrap transition-colors active:scale-[0.97] ${
+                  tierTheme?.subButton || 'bg-[#081B33] hover:bg-[#0A6FD8] text-white'
+                }`}
               >
-                Add to subs · ₹0
+                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${tierTheme?.badgeDot || 'bg-[#7CC4FF]'}`} />
+                <span>Use pass · ₹0</span>
               </button>
             ) : (
               <button
                 type="button"
                 disabled
-                className="inline-flex items-center justify-center px-3 h-7 sm:h-8 rounded-full bg-slate-100 text-slate-400 font-semibold text-[11px] whitespace-nowrap cursor-not-allowed"
+                className="inline-flex items-center justify-center px-3 h-7 sm:h-8 rounded-full bg-[#F7F5F0] border border-[#E5E1D8] text-[#84919F] font-semibold text-[11px] whitespace-nowrap cursor-not-allowed"
               >
-                Subs: none left
+                Pass limit reached
               </button>
             )}
             <button
               type="button"
               onClick={() => handleAddToCart(false)}
-              className="inline-flex items-center justify-center px-3 h-7 sm:h-8 rounded-full border border-[#081B33]/25 bg-white hover:bg-[#081B33] hover:text-white text-[#081B33] font-semibold text-[11px] whitespace-nowrap transition-colors active:scale-[0.97]"
+              className="inline-flex items-center justify-center px-3 h-7 sm:h-8 rounded-full border border-[#D8E1EC] bg-[#FDFCFA] hover:bg-[#081B33] hover:text-white hover:border-[#081B33] text-[#081B33] font-semibold text-[11px] whitespace-nowrap transition-colors active:scale-[0.97]"
             >
               Add · ₹{currentPrice}
             </button>

@@ -48,6 +48,7 @@ const CartSidebar = ({
   const netSubtotal = Math.max(0, totalPrice - passDiscount - planPercentDiscount);
   const isUnlimited = Boolean(activeSubscription?.active && activeSubscription?.unlimited);
   const showPlanBadge = isPlanCart && !isUnlimited;
+  const tierTheme = activeSubscription?.active ? getTierTheme(activeSubscription) : null;
 
   const handleIncrease = (item) => {
     if (showPlanBadge) {
@@ -106,8 +107,9 @@ const CartSidebar = ({
         </div>
         <div className="flex items-center gap-1.5">
           {showPlanBadge && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">
-              Subscription order
+            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${tierTheme?.cardTag || 'bg-[#EEF5FC] border-[#C9DDF3] text-[#084A94]'}`}>
+              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${tierTheme?.badgeDot || 'bg-[#0A6FD8]'}`} />
+              <span>Pass order</span>
             </span>
           )}
           {cartMode === 'instant' ? (
@@ -166,7 +168,7 @@ const CartSidebar = ({
                 <p className="text-xs text-slate-500 mt-0.5">
                   ₹{item.price}/{item.unit}
                   {breakdown?.coveredQty > 0 && (
-                    <span className="ml-1.5 text-[11px] font-semibold text-emerald-700">
+                    <span className={`ml-1.5 text-[11px] font-semibold ${tierTheme?.subPrice || 'text-[#0A5EC2]'}`}>
                       · {breakdown.coveredQty} free with plan
                       {breakdown.extraQty > 0 ? ` + ${breakdown.extraQty} × ₹${item.price}` : ''}
                     </span>
@@ -199,7 +201,7 @@ const CartSidebar = ({
                 <div className="text-right">
                   <span
                     className={`text-sm font-extrabold tabular-nums ${
-                      lineNet === 0 ? 'text-emerald-700' : 'text-[#0B2545]'
+                      lineNet === 0 ? (tierTheme?.subPrice || 'text-[#0A5EC2]') : 'text-[#0B2545]'
                     }`}
                   >
                     ₹{lineNet.toFixed(0)}
@@ -266,7 +268,7 @@ const CartSidebar = ({
           );
         })()}
         {planPercentDiscount > 0 && (
-          <div className="flex justify-between items-center text-xs font-semibold text-emerald-700">
+          <div className={`flex justify-between items-center text-xs font-semibold ${tierTheme?.subPrice || 'text-[#0A5EC2]'}`}>
             <span>{planPercent.label || `Plan discount (${planPercent.percent}% off)`}</span>
             <span className="tabular-nums">-₹{planPercentDiscount.toFixed(0)}</span>
           </div>
