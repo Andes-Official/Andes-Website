@@ -1,6 +1,7 @@
 import React from 'react';
 import { useOrder } from '../context/OrderContext';
 import { Link } from 'react-router-dom';
+import { getTierTheme } from '../utils/tierTheme';
 import { toast } from 'react-toastify';
 import {
   planAllowanceFor,
@@ -106,7 +107,7 @@ const CartSidebar = ({
               <FaBolt size={9} /> 4h Instant
             </span>
           ) : (
-            <span className="text-[11px] font-semibold text-slate-500">24h Standard</span>
+            <span className="text-[11px] font-semibold text-slate-500">48h Standard</span>
           )}
         </div>
       </div>
@@ -156,8 +157,8 @@ const CartSidebar = ({
                   ₹{item.price}/{item.unit}
                   {breakdown?.coveredQty > 0 && (
                     <span className="ml-1.5 text-[11px] font-semibold text-emerald-700">
-                      · {breakdown.coveredQty} covered
-                      {breakdown.extraQty > 0 ? `, ${breakdown.extraQty} extra` : ''}
+                      · {breakdown.coveredQty} free with plan
+                      {breakdown.extraQty > 0 ? ` + ${breakdown.extraQty} × ₹${item.price}` : ''}
                     </span>
                   )}
                 </p>
@@ -237,25 +238,23 @@ const CartSidebar = ({
 
       {/* Subtotal + Checkout */}
       <div className="border-t border-slate-100 mt-4 pt-4 space-y-3">
-        {passDiscount > 0 && (
-          activeSubscription?.unlimited ? (
-            <div className="flex justify-between items-center rounded-xl bg-gradient-to-r from-[#071528] to-[#0E263D] border border-[#E8C97E]/35 px-3 py-2 text-xs font-semibold text-[#F4D993]">
-              <span className="inline-flex items-center gap-1.5">
-                <FaCrown size={10} className="text-[#E8C97E]" />
-                <span>{activeSubscription?.label || 'Employee Benefit'} · ∞ Unlimited</span>
+        {passDiscount > 0 && (() => {
+          const t = getTierTheme(activeSubscription);
+          return (
+            <div className={`flex justify-between items-center rounded-xl border px-3 py-2 text-xs font-semibold ${t.checkoutSurface}`}>
+              <span className="inline-flex items-center gap-2 min-w-0">
+                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${t.badgeDot}`} />
+                <span className="truncate">
+                  {activeSubscription?.label || `${t.shortName} Pass`}
+                  {activeSubscription?.unlimited ? ' · Unlimited' : ' cover'}
+                </span>
               </span>
-              <span className="tabular-nums text-white">-₹{passDiscount.toFixed(0)}</span>
-            </div>
-          ) : (
-            <div className="flex justify-between items-center text-xs font-semibold text-emerald-700">
-              <span className="inline-flex items-center gap-1">
-                <FaCrown size={10} />
-                <span>{activeSubscription?.label || 'Pass'} cover</span>
+              <span className={`tabular-nums shrink-0 ${t.checkoutValue}`}>
+                -₹{passDiscount.toFixed(0)}
               </span>
-              <span className="tabular-nums">-₹{passDiscount.toFixed(0)}</span>
             </div>
-          )
-        )}
+          );
+        })()}
         {planPercentDiscount > 0 && (
           <div className="flex justify-between items-center text-xs font-semibold text-emerald-700">
             <span>{planPercent.label || `Plan discount (${planPercent.percent}% off)`}</span>

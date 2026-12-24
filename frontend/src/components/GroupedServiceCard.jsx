@@ -11,6 +11,7 @@ import {
   planRoomFor,
   PIECE_LABELS,
 } from '../services/subscriptionService';
+import { getTierTheme } from '../utils/tierTheme';
 
 const GroupedServiceCard = ({
   group,
@@ -92,6 +93,7 @@ const GroupedServiceCard = ({
     : 0;
   const hasPlanLeft = allowance ? liveLeft > 0 : false;
   const coveredFreeNow = passCover.eligible && passCover.remainingAfterCart > 0;
+  const tierTheme = passCover.eligible ? getTierTheme(activeSubscription) : null;
   const showFreePrice = passCover.unlimited || (coveredFreeNow && cartBillingMode !== 'paid');
   const isPlanLine = cartBillingMode === 'plan' && !isUnlimited;
 
@@ -304,6 +306,11 @@ const GroupedServiceCard = ({
                 <span className={`tabular-nums font-bold ${active ? 'text-[#0A6FD8]' : 'text-[#081B33]'}`}>
                   ₹{variant.price}
                 </span>
+                {variant.service?.original > variant.price && (
+                  <span className="text-[10px] text-slate-400 line-through tabular-nums">
+                    ₹{variant.service.original}
+                  </span>
+                )}
                 {vQty > 0 && (
                   <span className="px-1.5 py-0.2 rounded-full bg-[#0A6FD8] text-white text-[9px] font-bold tabular-nums">
                     ×{vQty}
@@ -342,16 +349,22 @@ const GroupedServiceCard = ({
               </>
             )}
           </div>
-          <p className="text-[10px] text-[#64748B] truncate">
-            {passCover.eligible ? (
+          <p className="text-[10px] text-[#64748B] truncate mt-0.5">
+            {passCover.eligible && tierTheme ? (
               passCover.unlimited ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#081B33] text-[#F4D993] border border-[#E8C97E]/40 px-2 py-0.5 text-[9.5px] font-bold">
-                  <FaCrown size={8} className="text-[#E8C97E]" />
-                  <span>Unlimited · Employee Benefit</span>
+                <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[9.5px] font-semibold ${tierTheme.cardTag}`}>
+                  <span className={`w-1 h-1 rounded-full ${tierTheme.badgeDot}`} />
+                  <span>Unlimited · {activeSubscription?.label || 'Employee Benefit'}</span>
+                </span>
+              ) : coveredFreeNow ? (
+                <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[9.5px] font-semibold ${tierTheme.cardTag}`}>
+                  <span className={`w-1 h-1 rounded-full ${tierTheme.badgeDot}`} />
+                  <span>
+                    {tierTheme.shortName} · {passCover.remainingAfterCart} left
+                  </span>
                 </span>
               ) : (
-                <span className="text-emerald-700 font-semibold inline-flex items-center gap-1">
-                  <FaCrown size={8} />
+                <span className="text-[#526071] font-medium">
                   {hasPlanLeft
                     ? allowance === 'kg'
                       ? `${liveLeft.toFixed(1)} kg left`

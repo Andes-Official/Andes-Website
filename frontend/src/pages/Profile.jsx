@@ -11,7 +11,7 @@ import {
 } from '../services/subscriptionService';
 import { FcGoogle } from 'react-icons/fc';
 import { FaCheckCircle, FaEdit, FaSave, FaTimes } from 'react-icons/fa';
-import { EmployeeBenefitBadge } from '../components/EmployeeBenefitCard';
+import { TierBadge } from '../components/TierMembershipCard';
 
 const Profile = () => {
   const { currentUser, linkGoogleAccount, refreshCurrentUser } = useAuth();
@@ -150,18 +150,9 @@ const Profile = () => {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {activeSub.active && activeSub.unlimited ? (
-              <EmployeeBenefitBadge label={activeSub.label || 'Employee Benefit'} />
-            ) : activeSub.active && (
-              <span className="text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full">
-                {activeSub.label || 'Active Plan'}
-                {activeSub.expiryDate
-                  ? ` • till ${activeSub.expiryDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`
-                  : ''}
-              </span>
-            )}
+            {activeSub.active && <TierBadge activeSub={activeSub} />}
             {currentUser?.isMitwpu && (
-              <span className="text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 px-3 py-1 rounded-full">
+              <span className="text-xs font-semibold bg-[#EDF2FA] text-[#1D3E73] border border-[#C5D3EA] px-3 py-1 rounded-full">
                 Hostel Resident
               </span>
             )}

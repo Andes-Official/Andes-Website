@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import EmployeeBenefitCard from '../components/EmployeeBenefitCard';
+import TierMembershipCard from '../components/TierMembershipCard';
 import { Helmet } from 'react-helmet-async';
 import { useAuth } from '../context/AuthContext';
 import { subscribeToUserOrders } from '../services/orderService';
@@ -138,25 +138,31 @@ const Dashboard = () => {
       </Helmet>
 
       {/* Top Welcome Header (NO leftover mt-[80px]!) */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-1">
         <div>
-          <p className="text-xs font-medium text-[#475569]">
+          <p className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-[#64748B]">
             {new Date().toLocaleDateString('en-IN', {
               weekday: 'long',
               day: 'numeric',
               month: 'long',
             })}
           </p>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A] mt-0.5">
-            {greeting}, {firstName}
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#081B33] tracking-[-0.03em] mt-1">
+            {greeting}, <span className="font-serif-accent italic font-normal">{firstName}</span>
           </h1>
         </div>
         <div className="flex items-center gap-2.5">
-          <Link to="/services" className="btn-primary">
+          <Link
+            to="/services"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#081B33] hover:bg-[#0A6FD8] text-[#FDFCFA] text-sm font-semibold transition-colors"
+          >
             <FaPlus size={11} />
-            <span>Schedule pickup</span>
+            <span>{activeSubscription.unlimited ? 'Schedule ₹0 pickup' : 'Schedule pickup'}</span>
           </Link>
-          <Link to="/dashboard/orders" className="btn-secondary">
+          <Link
+            to="/dashboard/orders"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#FDFCFA] hover:bg-white text-[#081B33] border border-[#E5E1D8] text-sm font-semibold transition-colors"
+          >
             <span>Track orders</span>
           </Link>
         </div>
@@ -164,143 +170,104 @@ const Dashboard = () => {
 
       {/* Admin WhatsApp tool (preserved for admin email) */}
       {isAdmin && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 text-emerald-900">
-            <FaWhatsapp size={18} />
+        <div className="p-4 bg-[#FDFCFA] border border-[#E5E1D8] rounded-2xl flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 text-[#081B33]">
+            <FaWhatsapp size={17} className="text-emerald-700" />
             <span className="font-semibold text-sm">WhatsApp Admin Tool</span>
           </div>
           <button
             type="button"
             onClick={() => setShowWhatsAppTool(true)}
-            className="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition-colors"
+            className="px-3.5 py-2 rounded-xl bg-[#081B33] text-white text-xs font-semibold hover:bg-[#0A6FD8] transition-colors"
           >
             Open tool
           </button>
         </div>
       )}
 
-      {/* Active Subscription Banner */}
-      {activeSubscription.active && activeSubscription.unlimited ? (
-        <EmployeeBenefitCard
+      {/* Active Subscription Banner (Rank-Matched across all 5 tiers) */}
+      {activeSubscription.active && (
+        <TierMembershipCard
           variant="banner"
           activeSub={activeSubscription}
           memberName={currentUser?.name || currentUser?.fullName || ''}
           memberPhone={currentUser?.mobile || currentUser?.phoneNumber || ''}
         />
-      ) : activeSubscription.active && (
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-brand-light text-brand flex items-center justify-center shrink-0">
-              <FaCrown size={18} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <p className="font-display font-bold text-base text-[#0F172A]">
-                  {activeSubscription.label || 'Active Andes plan'}
-                </p>
-                <span className="text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">
-                  {activeSubscription.usedUp ? 'Used up' : 'Active'}
-                </span>
-                {typeof activeSubscription.pickupsLeft === 'number' && (
-                  <span className="text-[11px] font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">
-                    {activeSubscription.pickupsLeft} pickup{activeSubscription.pickupsLeft === 1 ? '' : 's'} left
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-[#475569] mt-0.5">
-                {formatSubscriptionAllowance(activeSubscription)}
-                {!activeSubscription.unlimited && activeSubscription.expiryDate
-                  ? ` • Valid till ${activeSubscription.expiryDate.toLocaleDateString('en-IN', {
-                      day: 'numeric',
-                      month: 'short',
-                    })}`
-                  : ''}
-              </p>
-            </div>
-          </div>
-          <Link
-            to="/dashboard/subscriptions"
-            className="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1 shrink-0"
-          >
-            <span>Manage plan</span>
-            <FaArrowRight size={10} />
-          </Link>
-        </div>
       )}
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* KPI Strip — Architectural Paper Ledger */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
         <Link
           to="/dashboard/orders"
-          className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-soft hover:border-brand/40 transition-colors flex items-start justify-between gap-2"
+          className="bg-[#FDFCFA] p-5 rounded-2xl border border-[#E5E1D8] hover:border-[#081B33]/35 transition-colors flex flex-col justify-between gap-3"
         >
-          <div>
-            <p className="text-xs font-medium text-[#475569]">Active orders</p>
-            {ordersLoading ? (
-              <div className="h-7 w-12 bg-slate-100 rounded mt-2 animate-pulse" />
-            ) : (
-              <p className="font-display text-2xl font-bold text-[#0F172A] mt-1">
-                {stats.active}
-              </p>
-            )}
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#64748B]">
+              Active
+            </span>
+            <FaClock size={12} className="text-[#8B96A3]" />
           </div>
-          <div className="w-10 h-10 rounded-xl bg-brand-light text-brand flex items-center justify-center shrink-0">
-            <FaClock size={15} />
-          </div>
+          {ordersLoading ? (
+            <div className="h-8 w-12 bg-[#ECE8DF] rounded animate-pulse" />
+          ) : (
+            <p className="font-display text-3xl font-bold text-[#081B33] tabular-nums tracking-tight">
+              {stats.active}
+            </p>
+          )}
         </Link>
 
         <Link
           to="/dashboard/orders"
-          className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-soft hover:border-brand/40 transition-colors flex items-start justify-between gap-2"
+          className="bg-[#FDFCFA] p-5 rounded-2xl border border-[#E5E1D8] hover:border-[#081B33]/35 transition-colors flex flex-col justify-between gap-3"
         >
-          <div>
-            <p className="text-xs font-medium text-[#475569]">Completed</p>
-            {ordersLoading ? (
-              <div className="h-7 w-12 bg-slate-100 rounded mt-2 animate-pulse" />
-            ) : (
-              <p className="font-display text-2xl font-bold text-[#0F172A] mt-1">
-                {stats.completed}
-              </p>
-            )}
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#64748B]">
+              Completed
+            </span>
+            <FaCheckCircle size={12} className="text-[#8B96A3]" />
           </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-            <FaCheckCircle size={15} />
-          </div>
+          {ordersLoading ? (
+            <div className="h-8 w-12 bg-[#ECE8DF] rounded animate-pulse" />
+          ) : (
+            <p className="font-display text-3xl font-bold text-[#081B33] tabular-nums tracking-tight">
+              {stats.completed}
+            </p>
+          )}
         </Link>
 
         <Link
           to="/dashboard/wallet"
-          className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-soft hover:border-brand/40 transition-colors flex items-start justify-between gap-2"
+          className="bg-[#FDFCFA] p-5 rounded-2xl border border-[#E5E1D8] hover:border-[#081B33]/35 transition-colors flex flex-col justify-between gap-3"
         >
-          <div>
-            <p className="text-xs font-medium text-[#475569]">Andes Wallet</p>
-            {wallet.loading ? (
-              <div className="h-7 w-16 bg-slate-100 rounded mt-2 animate-pulse" />
-            ) : (
-              <p className="font-display text-2xl font-bold text-[#0F172A] mt-1">
-                ₹{wallet.spendable.toFixed(0)}
-              </p>
-            )}
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#64748B]">
+              Wallet
+            </span>
+            <FaWallet size={12} className="text-[#8B96A3]" />
           </div>
-          <div className="w-10 h-10 rounded-xl bg-brand-light text-brand flex items-center justify-center shrink-0">
-            <FaWallet size={15} />
-          </div>
+          {wallet.loading ? (
+            <div className="h-8 w-16 bg-[#ECE8DF] rounded animate-pulse" />
+          ) : (
+            <p className="font-display text-3xl font-bold text-[#081B33] tabular-nums tracking-tight">
+              ₹{wallet.spendable.toFixed(0)}
+            </p>
+          )}
         </Link>
 
-        <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-soft flex items-start justify-between gap-2">
-          <div>
-            <p className="text-xs font-medium text-[#475569]">Total spent</p>
-            {ordersLoading ? (
-              <div className="h-7 w-16 bg-slate-100 rounded mt-2 animate-pulse" />
-            ) : (
-              <p className="font-display text-2xl font-bold text-[#0F172A] mt-1">
-                ₹{stats.totalSpent.toFixed(0)}
-              </p>
-            )}
+        <div className="bg-[#FDFCFA] p-5 rounded-2xl border border-[#E5E1D8] flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#64748B]">
+              Total spent
+            </span>
+            <span className="font-mono text-xs font-semibold text-[#8B96A3]">INR</span>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-slate-100 text-[#475569] flex items-center justify-center shrink-0 font-bold">
-            ₹
-          </div>
+          {ordersLoading ? (
+            <div className="h-8 w-16 bg-[#ECE8DF] rounded animate-pulse" />
+          ) : (
+            <p className="font-display text-3xl font-bold text-[#081B33] tabular-nums tracking-tight">
+              ₹{stats.totalSpent.toFixed(0)}
+            </p>
+          )}
         </div>
       </div>
 
@@ -309,10 +276,10 @@ const Dashboard = () => {
         {/* Recent Orders */}
         <section className="lg:col-span-8 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-bold text-[#0F172A]">Recent orders</h2>
+            <h2 className="font-display text-lg font-bold text-[#081B33]">Recent orders</h2>
             <Link
               to="/dashboard/orders"
-              className="text-xs font-semibold text-brand hover:underline"
+              className="text-xs font-semibold text-[#081B33] hover:text-[#0A6FD8] underline underline-offset-4"
             >
               View all orders
             </Link>
@@ -323,33 +290,36 @@ const Dashboard = () => {
               {[1, 2].map((n) => (
                 <div
                   key={n}
-                  className="bg-white rounded-2xl border border-[#E2E8F0] p-5 space-y-3 animate-pulse"
+                  className="bg-[#FDFCFA] rounded-2xl border border-[#E5E1D8] p-5 space-y-3 animate-pulse"
                 >
                   <div className="flex justify-between">
-                    <div className="h-4 w-32 bg-slate-100 rounded" />
-                    <div className="h-6 w-20 bg-slate-100 rounded-full" />
+                    <div className="h-4 w-32 bg-[#ECE8DF] rounded" />
+                    <div className="h-6 w-20 bg-[#ECE8DF] rounded-full" />
                   </div>
-                  <div className="h-3 w-48 bg-slate-100 rounded" />
+                  <div className="h-3 w-48 bg-[#ECE8DF] rounded" />
                 </div>
               ))}
             </div>
           ) : recentOrders.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-8 text-center">
-              <div className="w-12 h-12 rounded-xl bg-brand-light text-brand flex items-center justify-center mx-auto mb-3">
-                <FaBoxOpen size={18} />
+            <div className="bg-[#FDFCFA] rounded-2xl border border-[#E5E1D8] p-9 text-center">
+              <div className="w-11 h-11 rounded-xl bg-[#F3F0E9] text-[#081B33] flex items-center justify-center mx-auto mb-3">
+                <FaBoxOpen size={17} />
               </div>
-              <h3 className="font-display font-bold text-base text-[#0F172A]">
+              <h3 className="font-display font-bold text-base text-[#081B33]">
                 No orders yet
               </h3>
-              <p className="text-sm text-[#475569] mt-1 mb-5">
+              <p className="text-sm text-[#526071] mt-1 mb-5">
                 Schedule your first doorstep pickup in Pune and track it live right here.
               </p>
-              <Link to="/services" className="btn-primary">
-                Browse services & book
+              <Link
+                to="/services"
+                className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-[#081B33] hover:bg-[#0A6FD8] text-[#FDFCFA] text-sm font-semibold transition-colors"
+              >
+                Browse services &amp; book
               </Link>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="bg-[#FDFCFA] rounded-2xl border border-[#E5E1D8] divide-y divide-[#ECE8DF] overflow-hidden">
               {recentOrders.map((order) => {
                 const serviceNames = Object.keys(order.services || {}).map((k) =>
                   k.replace(/_(regular|instant|premium)$/i, '')
@@ -366,34 +336,34 @@ const Dashboard = () => {
                     key={order.id}
                     to="/dashboard/orders"
                     state={{ autoTrackOrderId: order.id }}
-                    className="block bg-white rounded-2xl border border-[#E2E8F0] shadow-soft hover:border-brand/40 transition-all p-5"
+                    className="block hover:bg-[#F7F5F0]/70 transition-colors p-5"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-semibold text-[#475569]">
+                          <span className="font-mono text-[11px] font-semibold text-[#526071]">
                             #{String(order.id).slice(-8).toUpperCase()}
                           </span>
-                          <span className="text-xs text-slate-300">•</span>
-                          <span className="text-xs text-[#475569]">{dateLabel}</span>
+                          <span className="text-xs text-[#CBD2D9]">·</span>
+                          <span className="text-xs text-[#526071]">{dateLabel}</span>
                         </div>
-                        <p className="font-display font-bold text-base text-[#0F172A] mt-1 truncate">
+                        <p className="font-display font-bold text-base text-[#081B33] mt-1 truncate">
                           {serviceNames.length > 0 ? serviceNames.join(', ') : 'Laundry order'}
                         </p>
-                        <p className="text-xs text-[#475569] mt-1 truncate">
-                          {order.pickupTime || 'Scheduled pickup'} • {order.totalItems || 1} items
+                        <p className="text-xs text-[#526071] mt-1 truncate">
+                          {order.pickupTime || 'Scheduled pickup'} · {order.totalItems || 1} items
                         </p>
                       </div>
 
                       <div className="text-right shrink-0 space-y-1.5">
                         <span
-                          className={`inline-block text-[11px] font-semibold px-2.5 py-1 rounded-full border ${getStatusBadgeClass(
+                          className={`inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${getStatusBadgeClass(
                             order.status
                           )}`}
                         >
                           {formatOrderStatus(order.status)}
                         </span>
-                        <p className="font-display font-bold text-base text-[#0F172A]">
+                        <p className="font-display font-bold text-base text-[#081B33] tabular-nums">
                           ₹{Number(order.totalCost ?? order.originalTotalCost ?? 0).toFixed(0)}
                         </p>
                       </div>
@@ -407,73 +377,79 @@ const Dashboard = () => {
 
         {/* Right Column: Quick Access Cards */}
         <aside className="lg:col-span-4 space-y-3">
-          <h2 className="font-display text-lg font-bold text-[#0F172A]">Quick actions</h2>
+          <h2 className="font-display text-lg font-bold text-[#081B33]">Quick actions</h2>
 
-          <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft divide-y divide-slate-100 overflow-hidden">
+          <div className="bg-[#FDFCFA] rounded-2xl border border-[#E5E1D8] divide-y divide-[#ECE8DF] overflow-hidden">
             <Link
               to="/dashboard/offers"
-              className="flex items-center justify-between p-4 hover:bg-slate-50 transition-colors"
+              className="flex items-center justify-between p-4 hover:bg-[#F7F5F0]/70 transition-colors"
             >
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-brand-light text-brand flex items-center justify-center">
-                  <FaTags size={14} />
+                <div className="w-9 h-9 rounded-xl bg-[#F3F0E9] text-[#081B33] flex items-center justify-center">
+                  <FaTags size={13} />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-[#0F172A]">Offers & referrals</p>
-                  <p className="text-xs text-[#475569]">Share your code & earn wallet credit</p>
+                  <p className="text-sm font-semibold text-[#081B33]">Offers &amp; referrals</p>
+                  <p className="text-xs text-[#526071]">Share your code &amp; earn wallet credit</p>
                 </div>
               </div>
-              <FaArrowRight className="text-slate-300 text-xs" />
+              <FaArrowRight className="text-[#9AA5B1] text-xs" />
             </Link>
 
             <Link
               to="/dashboard/subscriptions"
-              className="flex items-center justify-between p-4 hover:bg-slate-50 transition-colors"
+              className="flex items-center justify-between p-4 hover:bg-[#F7F5F0]/70 transition-colors"
             >
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-                  <FaCrown size={14} />
+                <div className="w-9 h-9 rounded-xl bg-[#F3F0E9] text-[#081B33] flex items-center justify-center">
+                  <FaCrown size={13} />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-[#0F172A]">Monthly laundry plans</p>
-                  <p className="text-xs text-[#475569]">Save more on recurring washes</p>
+                  <p className="text-sm font-semibold text-[#081B33]">
+                    {activeSubscription.active ? 'Your membership pass' : 'Monthly laundry plans'}
+                  </p>
+                  <p className="text-xs text-[#526071]">
+                    {activeSubscription.unlimited
+                      ? 'Unlimited team benefits'
+                      : 'Starter, Plus & Premium tiers'}
+                  </p>
                 </div>
               </div>
-              <FaArrowRight className="text-slate-300 text-xs" />
+              <FaArrowRight className="text-[#9AA5B1] text-xs" />
             </Link>
 
             {showHostel && (
               <Link
                 to="/dashboard/hostel"
-                className="flex items-center justify-between p-4 hover:bg-slate-50 transition-colors"
+                className="flex items-center justify-between p-4 hover:bg-[#F7F5F0]/70 transition-colors"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                    <FaBuilding size={14} />
+                  <div className="w-9 h-9 rounded-xl bg-[#F3F0E9] text-[#081B33] flex items-center justify-center">
+                    <FaBuilding size={13} />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-[#0F172A]">Hostel pickup</p>
-                    <p className="text-xs text-[#475569]">MITWPU / Tribe resident laundry</p>
+                    <p className="text-sm font-semibold text-[#081B33]">Hostel pickup</p>
+                    <p className="text-xs text-[#526071]">MITWPU / Tribe resident laundry</p>
                   </div>
                 </div>
-                <FaArrowRight className="text-slate-300 text-xs" />
+                <FaArrowRight className="text-[#9AA5B1] text-xs" />
               </Link>
             )}
 
             <Link
               to="/dashboard/complaints"
-              className="flex items-center justify-between p-4 hover:bg-slate-50 transition-colors"
+              className="flex items-center justify-between p-4 hover:bg-[#F7F5F0]/70 transition-colors"
             >
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-slate-100 text-[#475569] flex items-center justify-center">
-                  <FaLifeRing size={14} />
+                <div className="w-9 h-9 rounded-xl bg-[#F3F0E9] text-[#081B33] flex items-center justify-center">
+                  <FaLifeRing size={13} />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-[#0F172A]">Help & complaints</p>
-                  <p className="text-xs text-[#475569]">Raise or track support requests</p>
+                  <p className="text-sm font-semibold text-[#081B33]">Help &amp; support</p>
+                  <p className="text-xs text-[#526071]">Raise or track support requests</p>
                 </div>
               </div>
-              <FaArrowRight className="text-slate-300 text-xs" />
+              <FaArrowRight className="text-[#9AA5B1] text-xs" />
             </Link>
           </div>
         </aside>

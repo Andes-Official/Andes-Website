@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useAuth } from '../context/AuthContext';
 import { useOrder } from '../context/OrderContext';
+import { getActiveSubscriptionSummary } from '../services/subscriptionService';
+import { getTierTheme } from '../utils/tierTheme';
 import AndesLogo from './AndesLogo';
 import ConfirmModal from './common/ConfirmModal';
 import { HolidayNavButton } from './holiday/HolidayToggle';
@@ -41,6 +43,8 @@ const DashboardLayout = () => {
   const showHostelTab = isHostelResident(currentUser);
   const displayName = currentUser?.name || currentUser?.fullName || currentUser?.displayName || 'Customer';
   const contactLine = currentUser?.mobile || currentUser?.email || '';
+  const activeSub = useMemo(() => getActiveSubscriptionSummary(currentUser), [currentUser]);
+  const tierTheme = activeSub.active ? getTierTheme(activeSub) : null;
 
   // Offset Intercom launcher on mobile so it never overlaps the bottom navigation bar
   useEffect(() => {
@@ -83,33 +87,33 @@ const DashboardLayout = () => {
   };
 
   return (
-    <div className="holiday-winter-section min-h-[100dvh] bg-[#F8FAFC] text-[#0F172A] font-sans flex">
+    <div className="holiday-winter-section min-h-[100dvh] bg-[#F7F5F0] text-[#081B33] font-sans flex">
       <Helmet>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
       {/* Mobile Sidebar Overlay */}
       {drawerOpen && (
         <div
-          className="fixed inset-0 bg-slate-900/40 z-40 lg:hidden"
+          className="fixed inset-0 bg-[#081B33]/40 backdrop-blur-[1px] z-40 lg:hidden"
           onClick={() => setDrawerOpen(false)}
         />
       )}
 
       {/* Desktop & Drawer Sidebar */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 h-[100dvh] w-64 bg-white border-r border-[#E2E8F0] flex flex-col z-50 transition-transform duration-200 ${
+        className={`fixed lg:sticky top-0 left-0 h-[100dvh] w-64 bg-[#FDFCFA] border-r border-[#E5E1D8] flex flex-col z-50 transition-transform duration-200 ${
           drawerOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
         {/* Brand Header with real Andes logo */}
-        <div className="h-16 px-5 border-b border-[#E2E8F0] flex items-center justify-between shrink-0">
+        <div className="relative h-16 px-5 border-b border-[#E5E1D8] flex items-center justify-between shrink-0">
           <Link
             to="/"
             onClick={() => setDrawerOpen(false)}
             className="flex items-center gap-2.5"
           >
-            <AndesLogo withWhiteBg interactive alt="Andes Laundry" className="h-8 w-8 rounded-lg border border-[#E2E8F0] p-1" />
-            <span className="font-display font-bold text-lg text-[#0F172A] tracking-tight">
+            <AndesLogo withWhiteBg interactive alt="Andes Laundry" className="h-8 w-8 rounded-lg border border-[#E5E1D8] p-1" />
+            <span className="font-display font-bold text-lg text-[#081B33] tracking-tight">
               Andes
             </span>
           </Link>
@@ -117,31 +121,48 @@ const DashboardLayout = () => {
             type="button"
             onClick={() => setDrawerOpen(false)}
             aria-label="Close menu"
-            className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+            className="lg:hidden p-1.5 rounded-lg text-[#526071] hover:text-[#081B33] hover:bg-[#F1EEE7]"
           >
             <FaTimes size={15} />
           </button>
         </div>
 
-        {/* User pill + Quick CTA */}
-        <div className="p-4 space-y-3 border-b border-[#E2E8F0]">
-          <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
-            <div className="w-9 h-9 rounded-full bg-brand-light text-brand font-display font-bold text-sm flex items-center justify-center shrink-0">
-              {displayName.charAt(0).toUpperCase()}
+        {/* User identity + Rank indicator + Quick CTA */}
+        <div className="p-4 space-y-3 border-b border-[#E5E1D8]">
+          <div className="p-3 rounded-xl bg-[#F7F5F0] border border-[#E5E1D8] space-y-2.5">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-full bg-[#081B33] text-[#FDFCFA] font-display font-bold text-sm flex items-center justify-center shrink-0">
+                {displayName.charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-[#081B33] truncate">{displayName}</p>
+                <p className="text-[11.5px] text-[#526071] truncate">{contactLine}</p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-[#0F172A] truncate">{displayName}</p>
-              <p className="text-xs text-[#475569] truncate">{contactLine}</p>
-            </div>
+            {tierTheme && (
+              <Link
+                to="/dashboard/subscriptions"
+                onClick={() => setDrawerOpen(false)}
+                className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-[10.5px] font-semibold transition-opacity hover:opacity-90 ${tierTheme.badge}`}
+              >
+                <span className="inline-flex items-center gap-1.5 truncate">
+                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${tierTheme.badgeDot}`} />
+                  <span className="truncate">{activeSub.label || tierTheme.shortName}</span>
+                </span>
+                <span className="font-mono text-[9.5px] uppercase tracking-wider opacity-80 shrink-0">
+                  {activeSub.unlimited ? 'Unlimited' : tierTheme.shortName}
+                </span>
+              </Link>
+            )}
           </div>
 
           <Link
             to="/services"
             onClick={() => setDrawerOpen(false)}
-            className="btn-primary w-full py-2.5 text-sm"
+            className="relative inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-[#081B33] hover:bg-[#0A6FD8] text-[#FDFCFA] font-semibold text-sm transition-colors"
           >
             <FaPlus size={11} />
-            <span>Book pickup</span>
+            <span>{activeSub.unlimited ? 'Book ₹0 pickup' : 'Book pickup'}</span>
           </Link>
         </div>
 
@@ -157,11 +178,11 @@ const DashboardLayout = () => {
                 onClick={() => setDrawerOpen(false)}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                   active
-                    ? 'bg-brand-light text-brand font-semibold'
-                    : 'text-[#475569] hover:bg-slate-50 hover:text-[#0F172A]'
+                    ? 'bg-[#081B33] text-[#FDFCFA] font-semibold'
+                    : 'text-[#526071] hover:bg-[#F3F0E9] hover:text-[#081B33]'
                 }`}
               >
-                <Icon size={15} className={active ? 'text-brand' : 'text-slate-400'} />
+                <Icon size={14} className={active ? 'text-[#FDFCFA]' : 'text-[#7C8896]'} />
                 <span className="truncate">{item.label}</span>
               </Link>
             );
@@ -169,17 +190,17 @@ const DashboardLayout = () => {
         </nav>
 
         {/* Footer */}
-        <div className="p-3 border-t border-[#E2E8F0] space-y-1">
+        <div className="p-3 border-t border-[#E5E1D8] space-y-1">
           {totalItems > 0 && (
             <Link
               to="/order"
               onClick={() => setDrawerOpen(false)}
-              className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-brand-light/60 text-brand text-xs font-semibold hover:bg-brand-light transition-colors"
+              className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#F3F0E9] text-[#081B33] text-xs font-semibold hover:bg-[#EAE5DB] transition-colors"
             >
               <span className="inline-flex items-center gap-2">
                 <FaShoppingBag size={12} /> View active cart
               </span>
-              <span className="bg-brand text-white px-2 py-0.5 rounded-full text-[11px]">
+              <span className="bg-[#081B33] text-white px-2 py-0.5 rounded-full text-[11px] tabular-nums">
                 {totalItems}
               </span>
             </Link>
@@ -187,7 +208,7 @@ const DashboardLayout = () => {
           <button
             type="button"
             onClick={() => setLogoutModalOpen(true)}
-            className="flex items-center gap-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-medium text-red-600 hover:bg-red-50 transition-colors"
+            className="flex items-center gap-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-medium text-rose-700 hover:bg-rose-50 transition-colors"
           >
             <FaSignOutAlt size={14} />
             <span>Sign out</span>

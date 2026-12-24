@@ -1,9 +1,11 @@
-import React, { useEffect, useLayoutEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useLocation, Link, useNavigate } from "react-router-dom";
 import AndesLogo from "./AndesLogo";
 import { useAuth } from "../context/AuthContext";
 import { useOrder } from "../context/OrderContext";
 import { subscribeToWallet } from "../services/walletService";
+import { getActiveSubscriptionSummary } from "../services/subscriptionService";
+import { getTierTheme } from "../utils/tierTheme";
 import {
   FaShoppingBag,
   FaUserCircle,
@@ -36,6 +38,8 @@ const Navbar = () => {
   const { currentUser, logout } = useAuth();
   const { totalItems, totalPrice } = useOrder();
   const { holidayEnabled } = useHoliday();
+  const activeSub = useMemo(() => getActiveSubscriptionSummary(currentUser), [currentUser]);
+  const tierTheme = activeSub.active ? getTierTheme(activeSub) : null;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -188,6 +192,16 @@ const Navbar = () => {
 
             {currentUser ? (
               <>
+                {tierTheme && (
+                  <Link
+                    to="/dashboard/subscriptions"
+                    title={activeSub.label || tierTheme.shortName}
+                    className={`hidden xl:inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full border text-xs font-semibold transition-opacity hover:opacity-90 ${tierTheme.badge}`}
+                  >
+                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${tierTheme.badgeDot}`} />
+                    <span>{activeSub.unlimited ? "Team · Unlimited" : tierTheme.shortName}</span>
+                  </Link>
+                )}
                 <Link
                   to="/dashboard/wallet"
                   title="Andes Wallet"

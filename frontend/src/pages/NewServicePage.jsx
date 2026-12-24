@@ -5,7 +5,7 @@ import ServiceFilters from '../components/NewServiceFilters';
 import { useServiceCatalog, toCartItem } from '../utils/serviceCatalog';
 import CartSidebar from '../components/CartSidebar';
 import ServiceDetailsModal from '../components/ServiceDetailsModal';
-import EmployeeBenefitCard from '../components/EmployeeBenefitCard';
+import TierMembershipCard from '../components/TierMembershipCard';
 import ConfirmModal from '../components/common/ConfirmModal';
 import {
   fetchAppConfig,
@@ -487,9 +487,9 @@ const NewServicePage = () => {
 
       {/* Main 2-Column Catalog + Sticky Bag */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-8">
-        {activeSubscription.active && activeSubscription.unlimited && (
+        {activeSubscription.active && (
           <div className="mb-4 lg:hidden">
-            <EmployeeBenefitCard variant="compact" activeSub={activeSubscription} />
+            <TierMembershipCard variant="compact" activeSub={activeSubscription} />
           </div>
         )}
         {isInstant && (
@@ -729,46 +729,8 @@ const NewServicePage = () => {
 
           {/* Sticky Bag Sidebar (4 cols) */}
           <div className="hidden lg:block lg:col-span-4 space-y-4">
-            {activeSubscription.active && activeSubscription.unlimited ? (
-              <EmployeeBenefitCard variant="sidebar" activeSub={activeSubscription} />
-            ) : activeSubscription.active ? (
-              <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3.5 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-display text-sm font-bold text-emerald-950">
-                    <FaCrown size={12} className="text-emerald-600" />
-                    <span>{activeSubscription.label} active</span>
-                  </span>
-                  <Link
-                    to="/dashboard/subscriptions"
-                    className="text-[11px] font-semibold text-emerald-700 hover:underline"
-                  >
-                    Manage
-                  </Link>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {activeSubscription.unlimited ? (
-                    <span className="text-[11px] font-semibold bg-white border border-emerald-200 text-emerald-800 px-2.5 py-0.5 rounded-full">
-                      Included · ₹0 on all items
-                    </span>
-                  ) : (
-                    <>
-                      {activeSubscription.planKg > 0 && (
-                        <span className="text-[11px] font-semibold bg-white border border-emerald-200 text-emerald-800 px-2 py-0.5 rounded-full">
-                          {activeSubscription.remainingKg.toFixed(1)} kg left
-                        </span>
-                      )}
-                      {PIECE_KEYS.filter((k) => (activeSubscription.pieces?.[k] || 0) > 0).map((k) => (
-                        <span
-                          key={k}
-                          className="text-[11px] font-semibold bg-white border border-emerald-200 text-emerald-800 px-2 py-0.5 rounded-full"
-                        >
-                          {activeSubscription.piecesLeft?.[k] ?? 0} {PIECE_LABELS[k]} left
-                        </span>
-                      ))}
-                    </>
-                  )}
-                </div>
-              </div>
+            {activeSubscription.active ? (
+              <TierMembershipCard variant="sidebar" activeSub={activeSubscription} />
             ) : (
               appConfig.subscriptionsEnabled !== false && (
                 <Link
@@ -813,7 +775,13 @@ const NewServicePage = () => {
               </div>
             )}
             <CartSidebar
-              freeDeliveryThreshold={appConfig.freeDeliveryThreshold}
+              freeDeliveryThreshold={
+                activeSubscription.active &&
+                activeSubscription.freeDeliveryAbove !== null &&
+                activeSubscription.freeDeliveryAbove !== undefined
+                  ? Math.min(Number(appConfig.freeDeliveryThreshold ?? 149), Number(activeSubscription.freeDeliveryAbove))
+                  : appConfig.freeDeliveryThreshold
+              }
               activeSubscription={activeSubscription}
               planCover={planCover}
               planPercent={planPercent}

@@ -227,8 +227,14 @@ const OrderPlacement = () => {
     : isInstant
     ? feeConfig.instantConvenienceFee
     : feeConfig.regularConvenienceFee;
-  const freeDeliveryThreshold =
+  const baseFreeDeliveryThreshold =
     appConfig.freeDeliveryThreshold ?? feeConfig.freeDeliveryMinOrder ?? 149;
+  const freeDeliveryThreshold =
+    activeSubscription.active &&
+    activeSubscription.freeDeliveryAbove !== null &&
+    activeSubscription.freeDeliveryAbove !== undefined
+      ? Math.min(Number(baseFreeDeliveryThreshold), Number(activeSubscription.freeDeliveryAbove))
+      : baseFreeDeliveryThreshold;
   const planPickupsExhausted =
     !isUnlimitedBenefit &&
     planCover.usesPlan &&
@@ -479,6 +485,39 @@ const OrderPlacement = () => {
         walletDebitId = spendRes.debitId || null;
       }
 
+      const activePassPerkFields = activeSubscription.active && (
+        activeSubscription.separateWash ||
+        activeSubscription.freeSteamIroningUpgrade ||
+        activeSubscription.prioritySlots ||
+        activeSubscription.ecoFriendly ||
+        activeSubscription.support24x7 ||
+        activeSubscription.guarantee120Min
+      )
+        ? {
+            activePassLabel: activeSubscription.label || 'Andes Pass',
+            passPerks: {
+              ...(activeSubscription.separateWash ? { separateWash: true } : {}),
+              ...(activeSubscription.freeSteamIroningUpgrade ? { freeSteamIroningUpgrade: true } : {}),
+              ...(activeSubscription.prioritySlots ? { prioritySlots: true } : {}),
+              ...(activeSubscription.ecoFriendly ? { ecoFriendly: true } : {}),
+              ...(activeSubscription.support24x7 ? { support24x7: true } : {}),
+              ...(activeSubscription.guarantee120Min ? { guarantee120Min: true } : {}),
+              ...(activeSubscription.freeDeliveryAbove !== null && activeSubscription.freeDeliveryAbove !== undefined
+                ? { freeDeliveryAbove: Number(activeSubscription.freeDeliveryAbove) }
+                : {}),
+            },
+            ...(activeSubscription.separateWash ? { separateWash: true } : {}),
+            ...(activeSubscription.freeSteamIroningUpgrade ? { freeSteamIroningUpgrade: true } : {}),
+            ...(activeSubscription.prioritySlots ? { prioritySlots: true } : {}),
+            ...(activeSubscription.ecoFriendly ? { ecoFriendly: true } : {}),
+            ...(activeSubscription.support24x7 ? { support24x7: true } : {}),
+            ...(activeSubscription.guarantee120Min ? { guarantee120Min: true } : {}),
+          }
+        : {};
+      const mergedSubOrderFields = subscriptionOrderFields || Object.keys(activePassPerkFields).length > 0
+        ? { ...(subscriptionOrderFields || {}), ...activePassPerkFields }
+        : null;
+
       const created = await placeOrder({
         deliverySlot: pickupTimeStr,
         pickupDate: selectedDayObj?.iso,
@@ -502,7 +541,7 @@ const OrderPlacement = () => {
         proceedWithIroningAnyway: hasIroningItems ? proceedWithIroningAnyway : false,
         specialInstructions: String(specialInstructions || '').trim(),
         highDemandAreaHit: Boolean(serviceability.highDemandHit),
-        subscriptionOrderFields,
+        subscriptionOrderFields: mergedSubOrderFields,
       });
 
       navigate('/order-confirmation', {

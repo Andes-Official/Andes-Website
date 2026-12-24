@@ -11,6 +11,7 @@ import {
   planRoomFor,
   PIECE_LABELS,
 } from '../services/subscriptionService';
+import { getTierTheme } from '../utils/tierTheme';
 
 const NewServiceCard = ({
   service,
@@ -50,6 +51,7 @@ const NewServiceCard = ({
     : 0;
   const hasPlanLeft = allowance ? liveLeft > 0 : false;
   const coveredFreeNow = passCover.eligible && passCover.remainingAfterCart > 0;
+  const tierTheme = passCover.eligible ? getTierTheme(activeSubscription) : null;
   const showFreePrice = passCover.unlimited || (coveredFreeNow && cartBillingMode !== 'paid');
   const isPlanLine = cartBillingMode === 'plan' && !isUnlimited;
 
@@ -234,23 +236,27 @@ const NewServiceCard = ({
                 </>
               )}
             </div>
-            {passCover.eligible && (
-              <p className="text-[10px] font-semibold inline-flex items-center gap-1 mt-0.5">
+            {passCover.eligible && tierTheme && (
+              <p className="text-[10px] font-semibold inline-flex items-center gap-1 mt-1">
                 {passCover.unlimited ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#081B33] text-[#F4D993] border border-[#E8C97E]/40 px-2 py-0.5 text-[9.5px] font-bold">
-                    <FaCrown size={8} className="text-[#E8C97E]" />
-                    <span>Unlimited · Employee Benefit</span>
+                  <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[9.5px] font-semibold ${tierTheme.cardTag}`}>
+                    <span className={`w-1 h-1 rounded-full ${tierTheme.badgeDot}`} />
+                    <span>Unlimited · {activeSubscription?.label || 'Employee Benefit'}</span>
+                  </span>
+                ) : coveredFreeNow ? (
+                  <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[9.5px] font-semibold ${tierTheme.cardTag}`}>
+                    <span className={`w-1 h-1 rounded-full ${tierTheme.badgeDot}`} />
+                    <span>
+                      {tierTheme.shortName} · {passCover.remainingAfterCart} left
+                    </span>
                   </span>
                 ) : (
-                  <span className="text-emerald-700 inline-flex items-center gap-1">
-                    <FaCrown size={8} />
-                    <span>
-                      {hasPlanLeft
-                        ? allowance === 'kg'
-                          ? `${liveLeft.toFixed(1)} kg left`
-                          : `${liveLeft} left`
-                        : `0 left · extra at ₹${currentPrice}`}
-                    </span>
+                  <span className="text-[#526071] text-[10px]">
+                    {hasPlanLeft
+                      ? allowance === 'kg'
+                        ? `${liveLeft.toFixed(1)} kg left`
+                        : `${liveLeft} left`
+                      : `0 left · extra at ₹${currentPrice}`}
                   </span>
                 )}
               </p>

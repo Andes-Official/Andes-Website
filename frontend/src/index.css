@@ -29,19 +29,19 @@
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 bg-brand text-white px-5 py-2.5 rounded-xl font-semibold text-sm hover:bg-brand-dark transition-colors duration-200 shadow-sm active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 bg-[#081B33] text-[#FDFCFA] px-5 py-2.5 rounded-xl font-semibold text-sm hover:bg-[#0A6FD8] transition-colors duration-200 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 bg-white text-[#0F172A] border border-[#E2E8F0] px-5 py-2.5 rounded-xl font-semibold text-sm hover:bg-slate-50 transition-colors duration-200 hover:border-slate-300 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 bg-[#FDFCFA] text-[#081B33] border border-[#E5E1D8] px-5 py-2.5 rounded-xl font-semibold text-sm hover:bg-white transition-colors duration-200 hover:border-[#CFC8BC] active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed;
   }
 
   .input-field {
-    @apply w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-brand focus:ring-4 focus:ring-brand/10 transition-all duration-200 outline-none bg-white text-[#0F172A] placeholder:text-slate-400 text-[16px] sm:text-sm;
+    @apply w-full px-3.5 py-2.5 rounded-xl border border-[#DFD9CE] focus:border-[#081B33] focus:ring-4 focus:ring-[#081B33]/10 transition-all duration-200 outline-none bg-[#FDFCFA] text-[#081B33] placeholder:text-[#8B96A3] text-[16px] sm:text-sm;
   }
 
   .card {
-    @apply bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-6;
+    @apply bg-[#FDFCFA] rounded-2xl border border-[#E5E1D8] p-6;
   }
 }
 

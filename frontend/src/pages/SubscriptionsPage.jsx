@@ -32,7 +32,9 @@ import {
   FaGift,
   FaCalendarAlt,
 } from 'react-icons/fa';
-import EmployeeBenefitCard from '../components/EmployeeBenefitCard';
+import TierMembershipCard from '../components/TierMembershipCard';
+import AndesPassCard from '../components/AndesPassCard';
+import { getTierTheme } from '../utils/tierTheme';
 
 const SubscriptionsPage = () => {
   const { currentUser, refreshCurrentUser } = useAuth();
@@ -359,125 +361,14 @@ const SubscriptionsPage = () => {
         </section>
       )}
 
-      {/* Active Subscription Status Card */}
-      {activeSub.active && activeSub.unlimited ? (
-        <EmployeeBenefitCard
+      {/* Active Subscription Status Card (Rank-Matched across all tiers) */}
+      {activeSub.active && (
+        <TierMembershipCard
           variant="hero"
           activeSub={activeSub}
           memberName={currentUser?.name || currentUser?.fullName || ''}
           memberPhone={currentUser?.mobile || currentUser?.phoneNumber || ''}
         />
-      ) : activeSub.active && (
-        <section className="bg-white rounded-2xl border border-emerald-200 shadow-soft p-6 space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <FaCrown size={20} />
-              </div>
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="font-display text-lg font-bold text-[#0F172A]">
-                    {activeSub.label || (activeSub.unlimited ? 'Employee Benefit' : 'Active subscription')}
-                  </h2>
-                  <span className="text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                    {activeSub.unlimited ? 'Unlimited · ₹0 on all items' : activeSub.usedUp ? 'Used up' : 'Active'}
-                  </span>
-                  {!activeSub.unlimited && typeof activeSub.daysLeft === 'number' && (
-                    <span className="text-xs font-semibold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full">
-                      {activeSub.daysLeft}d left
-                    </span>
-                  )}
-                  {!activeSub.unlimited && typeof activeSub.pickupsLeft === 'number' && (
-                    <span className="text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-0.5 rounded-full">
-                      {activeSub.pickupsLeft} pickup{activeSub.pickupsLeft === 1 ? '' : 's'} left
-                    </span>
-                  )}
-                  {!activeSub.unlimited && activeSub.walletCashbackPercent > 0 && (
-                    <span className="text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full">
-                      {activeSub.walletCashbackPercent}% wallet cashback
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-[#475569] mt-0.5">
-                  {activeSub.unlimited
-                    ? 'Active until revoked by Andes • Every service, fee, and pickup is ₹0'
-                    : (
-                      <>
-                        {activeSub.startDate
-                          ? `Started ${activeSub.startDate.toLocaleDateString('en-IN', {
-                              day: 'numeric',
-                              month: 'short',
-                              year: 'numeric',
-                            })} • `
-                          : ''}
-                        {activeSub.expiryDate
-                          ? `Expires on ${activeSub.expiryDate.toLocaleDateString('en-IN', {
-                              day: 'numeric',
-                              month: 'long',
-                              year: 'numeric',
-                            })}`
-                          : 'Auto-applied on eligible regular wash orders'}
-                      </>
-                    )}
-                </p>
-              </div>
-            </div>
-
-            <Link to="/services" className="btn-primary text-xs">
-              <span>{activeSub.unlimited ? 'Place ₹0 order' : 'Use plan in cart'}</span>
-              <FaArrowRight size={10} />
-            </Link>
-          </div>
-
-          {!activeSub.unlimited && activeSub.planKg > 0 && (
-            <div className="space-y-2 pt-2">
-              <div className="flex justify-between text-xs font-semibold">
-                <span className="text-[#475569]">
-                  Used {activeSub.usedKg.toFixed(1)} kg of {activeSub.planKg} kg
-                </span>
-                <span className="text-emerald-700">
-                  {activeSub.remainingKg.toFixed(1)} kg remaining
-                </span>
-              </div>
-              <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-emerald-500 rounded-full transition-all"
-                  style={{ width: `${usedPct}%` }}
-                />
-              </div>
-            </div>
-          )}
-
-          {!activeSub.unlimited && PIECE_KEYS.some((k) => (activeSub.pieces?.[k] || 0) > 0) && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-              {PIECE_KEYS.filter((k) => (activeSub.pieces?.[k] || 0) > 0).map((k) => {
-                const total = activeSub.pieces[k] || 0;
-                const left = activeSub.piecesLeft?.[k] ?? total;
-                const used = Math.max(0, total - left);
-                const pct = total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0;
-                return (
-                  <div
-                    key={k}
-                    className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3 space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[#0F172A]">{PIECE_LABELS[k]}</span>
-                      <span className="font-bold text-emerald-700 tabular-nums">
-                        {left}/{total} left
-                      </span>
-                    </div>
-                    <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-emerald-500 rounded-full transition-all"
-                        style={{ width: `${100 - pct}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
       )}
 
       {/* Available Plans Grid */}
@@ -531,158 +422,183 @@ const SubscriptionsPage = () => {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {displayedPlans.map((plan) => {
-            const isCurrentActivePlan =
-              activeSub.active &&
-              (activeSub.planId === plan.id ||
-                (activeSub.label &&
-                  activeSub.label.toLowerCase() === plan.label.toLowerCase() &&
-                  !activeSub.planId));
-            const isSelected = activeSub.active
-              ? isCurrentActivePlan
-              : selectedPlan?.id === plan.id;
-            return (
-              <button
-                key={plan.id}
-                type="button"
-                disabled={activeSub.active && !isCurrentActivePlan}
-                onClick={() => {
-                  if (activeSub.active) return;
-                  setSelectedPlanId(plan.id);
-                  setCouponState({ checking: false, applied: null, error: '' });
-                }}
-                className={`text-left bg-white rounded-2xl border p-6 transition-all flex flex-col justify-between gap-5 ${
-                  isCurrentActivePlan
-                    ? 'border-emerald-500 ring-2 ring-emerald-500/20 shadow-soft'
-                    : isSelected
-                    ? 'border-brand ring-2 ring-brand/15 shadow-brand-soft'
-                    : activeSub.active
-                    ? 'border-[#E2E8F0] opacity-60 cursor-not-allowed'
-                    : 'border-[#E2E8F0] shadow-soft hover:border-slate-300'
-                }`}
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-brand bg-brand-light px-2.5 py-1 rounded-lg">
-                      {plan.validityDays} days
-                    </span>
-                    {isCurrentActivePlan ? (
-                      <span className="text-[11px] font-bold bg-emerald-600 text-white px-2.5 py-0.5 rounded-full">
-                        Your active plan
-                      </span>
-                    ) : (
-                      plan.badge && (
-                        <span className="text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 rounded-full">
-                          {plan.badge}
-                        </span>
-                      )
-                    )}
-                  </div>
+        <div className="space-y-6">
+          {displayedPlans
+            .filter((p) => p.kind === 'perks')
+            .map((passPlan) => {
+              const isCurrentActivePass =
+                activeSub.active && activeSub.planId === passPlan.id;
+              return (
+                <AndesPassCard
+                  key={passPlan.id}
+                  plan={passPlan}
+                  isCurrentActive={isCurrentActivePass}
+                  isSelected={!activeSub.active && selectedPlan?.id === passPlan.id}
+                  disabled={activeSub.active && !isCurrentActivePass}
+                  onSelect={(p) => {
+                    if (activeSub.active) return;
+                    setSelectedPlanId(p.id);
+                    setCouponState({ checking: false, applied: null, error: '' });
+                  }}
+                />
+              );
+            })}
 
-                  <div>
-                    <h3 className="font-display text-xl font-bold text-[#0F172A]">{plan.label}</h3>
-                    <p className="text-xs text-[#475569] mt-0.5">{plan.subtitle}</p>
-                  </div>
+          {displayedPlans.some((p) => p.kind !== 'perks') && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {displayedPlans
+                .filter((p) => p.kind !== 'perks')
+                .map((plan) => {
+                  const theme = getTierTheme(plan);
+                  const isCurrentActivePlan =
+                    activeSub.active &&
+                    (activeSub.planId === plan.id ||
+                      (activeSub.label &&
+                        activeSub.label.toLowerCase() === plan.label.toLowerCase() &&
+                        !activeSub.planId));
+                  const isSelected = activeSub.active
+                    ? isCurrentActivePlan
+                    : selectedPlan?.id === plan.id;
+                  return (
+                    <button
+                      key={plan.id}
+                      type="button"
+                      disabled={activeSub.active && !isCurrentActivePlan}
+                      onClick={() => {
+                        if (activeSub.active) return;
+                        setSelectedPlanId(plan.id);
+                        setCouponState({ checking: false, applied: null, error: '' });
+                      }}
+                      className={`relative overflow-hidden text-left rounded-2xl border pl-6 pr-5 sm:pr-6 py-6 transition-all flex flex-col justify-between gap-5 ${theme.surface} ${
+                        isCurrentActivePlan
+                          ? theme.activeRing
+                          : isSelected
+                          ? theme.isDark
+                            ? 'ring-2 ring-[#C5B089]/60'
+                            : 'ring-2 ring-[#081B33]/25'
+                          : activeSub.active
+                          ? 'opacity-65 cursor-not-allowed'
+                          : 'hover:opacity-95'
+                      }`}
+                    >
+                      <span aria-hidden="true" className={`absolute left-0 top-0 bottom-0 w-1 ${theme.accentSpine}`} />
 
-                  <div className="flex items-baseline gap-2 pt-1">
-                    <span className="font-display text-3xl font-bold text-[#0F172A]">
-                      ₹{plan.price}
-                    </span>
-                    {plan.originalPrice > plan.price && (
-                      <span className="text-sm text-slate-400 line-through">
-                        ₹{plan.originalPrice}
-                      </span>
-                    )}
-                  </div>
+                      <div className="space-y-3.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={`font-mono text-[10px] font-semibold uppercase tracking-[0.18em] ${theme.eyebrow}`}>
+                            {theme.code}
+                          </span>
+                          {isCurrentActivePlan ? (
+                            <span className={`text-[10.5px] font-semibold border px-2.5 py-0.5 rounded-full ${theme.pill}`}>
+                              Active pass
+                            </span>
+                          ) : plan.badge ? (
+                            <span className={`text-[10.5px] font-semibold border px-2.5 py-0.5 rounded-full ${theme.pill}`}>
+                              {plan.badge}
+                            </span>
+                          ) : (
+                            <span className={`text-[11px] font-medium ${theme.muted}`}>
+                              {plan.validityDays} days
+                            </span>
+                          )}
+                        </div>
 
-                  <ul className="space-y-2 pt-2 border-t border-slate-100 text-xs text-[#475569]">
-                    {plan.kg > 0 && (
-                      <li className="flex items-center gap-2">
-                        <FaCheckCircle className="text-emerald-600 shrink-0" />
-                        <span>
-                          {plan.kg} kg {plan.kgService === 'wash_fold' ? 'Wash & Fold' : 'Wash & Iron'}
-                        </span>
-                      </li>
-                    )}
-                    {plan.pieces?.dry_cleaning > 0 && (
-                      <li className="flex items-center gap-2">
-                        <FaCheckCircle className="text-emerald-600 shrink-0" />
-                        <span>{plan.pieces.dry_cleaning} dry cleaning pieces</span>
-                      </li>
-                    )}
-                    {plan.pieces?.shoe_cleaning > 0 && (
-                      <li className="flex items-center gap-2">
-                        <FaCheckCircle className="text-emerald-600 shrink-0" />
-                        <span>{plan.pieces.shoe_cleaning} shoe cleaning pairs</span>
-                      </li>
-                    )}
-                    <li className="flex items-center gap-2">
-                      <FaCheckCircle className="text-emerald-600 shrink-0" />
-                      <span>
-                        {plan.pickupCount > 0
-                          ? `${plan.pickupCount} pickups per ${plan.pickupPer}`
-                          : 'Unlimited pickups'}
-                      </span>
-                    </li>
-                    {appConfig.familySchedule?.enabled &&
-                      `${plan.id} ${plan.label}`.toLowerCase().includes('family') && (
-                        <li className="flex items-center gap-2 text-[#1D4ED8] font-medium">
-                          <FaCalendarAlt className="text-[#2563EB] shrink-0" />
-                          <span>Fixed Wed pickup &amp; Fri delivery schedule</span>
-                        </li>
-                      )}
-                    {plan.bonusText && (
-                      <li className="flex items-center gap-2 text-brand font-semibold">
-                        <FaCheckCircle className="text-brand shrink-0" />
-                        <span>{plan.bonusText}</span>
-                      </li>
-                    )}
-                    {plan.highlights.map((h) => (
-                      <li key={h} className="flex items-center gap-2">
-                        <FaCheckCircle className="text-emerald-600 shrink-0" />
-                        <span>{h}</span>
-                      </li>
-                    ))}
-                  </ul>
+                        <div>
+                          <h3 className="font-display text-xl font-bold tracking-tight">{plan.label}</h3>
+                          <p className={`text-xs mt-0.5 ${theme.muted}`}>{plan.subtitle}</p>
+                        </div>
 
-                  {plan.pieces?.iron > 0 && (
-                    <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-amber-50 border border-amber-200/80">
-                      <div className="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-                        <FaGift size={11} />
+                        <div className="flex items-baseline gap-2 pt-1">
+                          <span className="font-display text-3xl font-bold tabular-nums">
+                            ₹{plan.price}
+                          </span>
+                          {plan.originalPrice > plan.price && (
+                            <span className="text-sm line-through tabular-nums opacity-55">
+                              ₹{plan.originalPrice}
+                            </span>
+                          )}
+                          <span className={`text-xs ${theme.muted}`}>/ {plan.validityDays}d</span>
+                        </div>
+
+                        <ul className={`space-y-2 pt-3 border-t text-xs ${theme.innerRule} ${theme.isDark ? 'text-slate-200' : 'text-[#475569]'}`}>
+                          {plan.kg > 0 && (
+                            <li className="flex items-center gap-2">
+                              <FaCheckCircle className={`${theme.eyebrow} shrink-0`} size={11} />
+                              <span>
+                                {plan.kg} kg {plan.kgService === 'wash_fold' ? 'Wash & Fold' : 'Wash & Iron'}
+                              </span>
+                            </li>
+                          )}
+                          {plan.pieces?.dry_cleaning > 0 && (
+                            <li className="flex items-center gap-2">
+                              <FaCheckCircle className={`${theme.eyebrow} shrink-0`} size={11} />
+                              <span>{plan.pieces.dry_cleaning} dry cleaning pieces</span>
+                            </li>
+                          )}
+                          {plan.pieces?.shoe_cleaning > 0 && (
+                            <li className="flex items-center gap-2">
+                              <FaCheckCircle className={`${theme.eyebrow} shrink-0`} size={11} />
+                              <span>{plan.pieces.shoe_cleaning} shoe cleaning pairs</span>
+                            </li>
+                          )}
+                          <li className="flex items-center gap-2">
+                            <FaCheckCircle className={`${theme.eyebrow} shrink-0`} size={11} />
+                            <span>
+                              {plan.pickupSummary ||
+                                (plan.pickupCount > 0
+                                  ? `${plan.pickupCount} pickups per ${plan.pickupPer}`
+                                  : 'Unlimited pickups')}
+                            </span>
+                          </li>
+                          {appConfig.familySchedule?.enabled &&
+                            `${plan.id} ${plan.label}`.toLowerCase().includes('family') && (
+                              <li className={`flex items-center gap-2 font-medium ${theme.eyebrow}`}>
+                                <FaCalendarAlt className={`${theme.eyebrow} shrink-0`} size={11} />
+                                <span>Fixed Wed pickup &amp; Fri delivery schedule</span>
+                              </li>
+                            )}
+                          {plan.bonusText && (
+                            <li className={`flex items-center gap-2 font-semibold ${theme.eyebrow}`}>
+                              <FaCheckCircle className={`${theme.eyebrow} shrink-0`} size={11} />
+                              <span>{plan.bonusText}</span>
+                            </li>
+                          )}
+                          {plan.highlights.map((h) => (
+                            <li key={h} className="flex items-center gap-2">
+                              <FaCheckCircle className={`${theme.eyebrow} shrink-0`} size={11} />
+                              <span>{h}</span>
+                            </li>
+                          ))}
+                        </ul>
+
+                        {plan.pieces?.iron > 0 && (
+                          <div className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold ${theme.pill}`}>
+                            <FaGift size={11} className="shrink-0" />
+                            <span>Bonus: {plan.pieces.iron} ironing pieces included</span>
+                          </div>
+                        )}
                       </div>
-                      <div className="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500 text-white">
-                          BONUS
-                        </span>
-                        <span className="text-xs font-semibold text-amber-950">
-                          {plan.pieces.iron} ironing pieces included
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </div>
 
-                <div
-                  className={`w-full py-2.5 rounded-xl text-center text-xs font-semibold ${
-                    isCurrentActivePlan
-                      ? 'bg-emerald-600 text-white'
-                      : isSelected
-                      ? 'bg-brand text-white'
-                      : 'bg-slate-100 text-[#0F172A]'
-                  }`}
-                >
-                  {isCurrentActivePlan
-                    ? 'Active on your account'
-                    : activeSub.active
-                    ? 'Available after current pass ends'
-                    : isSelected
-                    ? 'Selected'
-                    : 'Select plan'}
-                </div>
-              </button>
-            );
-          })}
+                      <div
+                        className={`w-full py-2.5 rounded-xl text-center text-xs font-semibold transition-colors ${
+                          isCurrentActivePlan || isSelected
+                            ? theme.ctaPrimary
+                            : `border ${theme.ctaSecondary}`
+                        }`}
+                      >
+                        {isCurrentActivePlan
+                          ? 'Active on your account'
+                          : activeSub.active
+                          ? 'Available after current pass ends'
+                          : isSelected
+                          ? 'Selected'
+                          : 'Select tier'}
+                      </div>
+                    </button>
+                  );
+                })}
+            </div>
+          )}
         </div>
       ))}
 
@@ -696,7 +612,15 @@ const SubscriptionsPage = () => {
                 {selectedPlan.label} — ₹{effectivePrice}
               </h3>
               <p className="text-xs text-[#475569]">
-                Valid for {selectedPlan.validityDays} days • Instant & Premium lines excluded
+                {selectedPlan.kind === 'perks'
+                  ? `Valid for ${selectedPlan.validityDays} days${
+                      selectedPlan.freeDeliveryAbove !== null && selectedPlan.freeDeliveryAbove !== undefined
+                        ? Number(selectedPlan.freeDeliveryAbove) <= 0
+                          ? ' • Free pickup & delivery on every order'
+                          : ` • Free pickup & delivery above ₹${selectedPlan.freeDeliveryAbove}`
+                        : ''
+                    }`
+                  : `Valid for ${selectedPlan.validityDays} days • Instant & Premium lines excluded`}
               </p>
             </div>
 
