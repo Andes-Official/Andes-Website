@@ -60,7 +60,7 @@ const AndesPassPage = () => {
               </h1>
 
               <p className="text-base sm:text-lg text-[#526071] leading-relaxed max-w-xl">
-                Andes Pass is our everyday perk membership for pay-per-order laundry. Separate from monthly Subscriptions, and built to pay for itself in your very first order.
+                Andes Pass unlocks VIP perks on every pay-per-order wash and pays for itself on your very first order.
               </p>
 
               <div className="flex flex-wrap items-baseline gap-3 pt-1">
@@ -95,7 +95,7 @@ const AndesPassPage = () => {
             </div>
 
             <div className="lg:col-span-5">
-              <div className="relative overflow-hidden rounded-3xl border border-[#E5E1D8] bg-white shadow-sm aspect-[4/5] max-w-sm mx-auto lg:ml-auto">
+              <div className="relative overflow-hidden rounded-3xl border border-[#E5E1D8] bg-[#0B5AD9] shadow-[0_20px_50px_-18px_rgba(8,27,51,0.28)] aspect-[9/16] w-full max-w-[280px] sm:max-w-[300px] mx-auto lg:ml-auto">
                 <video
                   ref={videoRef}
                   src="/media/andes-pass-launch.mp4"
@@ -103,7 +103,7 @@ const AndesPassPage = () => {
                   loop
                   muted
                   playsInline
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-contain"
                 />
                 <button
                   type="button"
@@ -166,10 +166,10 @@ const AndesPassPage = () => {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <div className="space-y-1.5">
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-[-0.03em]">
-              Pass and Subscriptions work separately.
+              Want prepaid monthly laundry too?
             </h2>
             <p className="text-sm text-[#526071]">
-              Pick either one, or stack both together on the same account.
+              Keep Andes Pass for everyday perks, or pair it with a Monthly Subscription anytime.
             </p>
           </div>
 

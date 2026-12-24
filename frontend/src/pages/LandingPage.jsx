@@ -45,6 +45,7 @@ import HomeStealDeals from "../components/HomeStealDeals";
 import CustomerReviews from "../components/CustomerReview";
 import FAQ from "../components/Faq";
 import MonthlyPassesSpotlight from "../components/MonthlyPassesSpotlight";
+import AndesPassSpotlight from "../components/AndesPassSpotlight";
 import AdSlot from "../components/AdSlot";
 import SnowCap from "../components/holiday/SnowCap";
 import { useHoliday, emitSnowPuff } from "../context/HolidayContext";
@@ -1138,6 +1139,8 @@ const LandingPage = () => {
           </div>
         </div>
       </section>
+
+      <AndesPassSpotlight />
 
       {/* ═══════════════════════════════════════════════════════════════════════
           3. HOW ANDES WORKS — Deep Ink Interactive Film Stage

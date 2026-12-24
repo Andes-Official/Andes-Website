@@ -31,7 +31,7 @@ export function resolveTierKey(planOrSub) {
   // Fallback by price/allowance if an older plan has no explicit tier field
   const price = Number(planOrSub.price || planOrSub.amount || 0);
   if (price >= 900) return 'premium';
-  if (price >= 550) return 'plus';
+  if (price >= 450) return 'plus';
   return 'starter';
 }
 
@@ -79,7 +79,7 @@ export const TIER_THEMES = {
   starter: {
     key: 'starter',
     rank: 1,
-    code: 'TIER 01 · STARTER',
+    code: 'STARTER',
     shortName: 'Starter',
     tagline: 'Light, everyday care',
     isDark: false,
@@ -159,7 +159,7 @@ export const TIER_THEMES = {
   plus: {
     key: 'plus',
     rank: 3,
-    code: 'TIER 02 · PLUS',
+    code: 'PLUS · MONTHLY',
     shortName: 'Plus',
     tagline: 'Built for busy weeks',
     isDark: false,
@@ -199,9 +199,9 @@ export const TIER_THEMES = {
   premium: {
     key: 'premium',
     rank: 4,
-    code: 'TIER 03 · PREMIUM',
+    code: 'PREMIUM · MONTHLY',
     shortName: 'Premium',
-    tagline: 'Priority care & 20% off',
+    tagline: 'Priority care & 20% cashback',
     isDark: true,
     surface: 'bg-[#14253D] border-[#C5B089]/25 text-[#F8FAFC]',
     accentSpine: 'bg-[#C2AC84]/80',

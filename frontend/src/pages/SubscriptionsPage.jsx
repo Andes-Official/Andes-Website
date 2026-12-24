@@ -41,7 +41,6 @@ import {
   FaExclamationTriangle,
 } from 'react-icons/fa';
 import TierMembershipCard from '../components/TierMembershipCard';
-import AndesPassCard from '../components/AndesPassCard';
 import { getTierTheme } from '../utils/tierTheme';
 
 const SubscriptionsPage = () => {
@@ -382,7 +381,7 @@ const SubscriptionsPage = () => {
           <p className="text-sm text-[#475569] mt-0.5">
             {activeSub.active && activeSub.unlimited
               ? 'Unlimited complimentary access across every Andes service, web and mobile.'
-              : 'Hold 1 active Subscription at a time (Plus or Premium), plus Andes Pass separately for everyday VIP perks.'}
+              : 'Prepaid monthly dry cleaning & ironing plans with 48-hour turnaround and up to 20% wallet cashback.'}
           </p>
         </div>
 
@@ -569,42 +568,6 @@ const SubscriptionsPage = () => {
         </section>
       )}
 
-      {/* Slim understated Andes Pass strip (separate from Subscriptions) */}
-      {!activeSub.unlimited && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5E1D8] bg-[#FDFCFA] border-l-4 border-l-[#0A6FD8] px-4 py-3 text-xs">
-          {activePass.active ? (
-            <>
-              <div className="flex flex-wrap items-center gap-2 min-w-0">
-                <span className="font-semibold text-[#081B33]">Andes Pass</span>
-                <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                  Active
-                </span>
-                <span className="text-[#526071]">
-                  Free delivery ≥₹{activePass.freeDeliveryAbove ?? 149} · ₹{activePass.steamIroningRate ?? 10}/cloth steam iron · Priority slots &amp; 120-min guarantee
-                </span>
-              </div>
-              <Link to="/dashboard/pass" className="font-semibold text-[#0A6FD8] hover:underline shrink-0">
-                Manage pass →
-              </Link>
-            </>
-          ) : (
-            <>
-              <div className="flex flex-wrap items-center gap-2 min-w-0">
-                <span className="font-semibold text-[#081B33]">
-                  Want VIP perks on pay-per-order?
-                </span>
-                <span className="text-[#526071]">
-                  Get Andes Pass for ₹{passCatalog.price}/mo (regular ₹{passCatalog.originalPrice}) — stacks cleanly alongside any Subscription.
-                </span>
-              </div>
-              <Link to="/dashboard/pass" className="font-semibold text-[#0A6FD8] hover:underline shrink-0">
-                View Andes Pass →
-              </Link>
-            </>
-          )}
-        </div>
-      )}
-
       {/* Active Subscription Status Card (Subscriptions only, never legacy perks Pass) */}
       {hasRealSub && (
         <TierMembershipCard
@@ -668,11 +631,16 @@ const SubscriptionsPage = () => {
         </div>
       ) : (
         <div className="space-y-6">
-          {displayedPlans.some((p) => p.kind !== 'perks') && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {displayedPlans
-                .filter((p) => p.kind !== 'perks')
-                .map((plan) => {
+          {(() => {
+            const nonPerksPlans = displayedPlans.filter((p) => p.kind !== 'perks');
+            if (nonPerksPlans.length === 0) return null;
+            return (
+              <div
+                className={`grid grid-cols-1 gap-5 ${
+                  nonPerksPlans.length === 2 ? 'md:grid-cols-2 max-w-4xl' : 'md:grid-cols-2 lg:grid-cols-3'
+                }`}
+              >
+                {nonPerksPlans.map((plan) => {
                   const theme = getTierTheme(plan);
                   const isCurrentActivePlan =
                     hasRealSub &&
@@ -746,12 +714,20 @@ const SubscriptionsPage = () => {
 
                         <ul className={`space-y-2 pt-3 border-t text-xs ${theme.innerRule} ${theme.isDark ? 'text-slate-200' : 'text-[#475569]'}`}>
                           {plan.cardLines && plan.cardLines.length > 0 ? (
-                            plan.cardLines.map((line) => (
-                              <li key={line} className="flex items-center gap-2">
-                                <FaCheckCircle className={`${theme.eyebrow} shrink-0`} size={11} />
-                                <span>{line}</span>
-                              </li>
-                            ))
+                            <>
+                              {plan.pieces?.dry_cleaning > 0 && (
+                                <li className="flex items-center gap-2 font-semibold">
+                                  <FaCheckCircle className={`${theme.eyebrow} shrink-0`} size={11} />
+                                  <span>Any {plan.pieces.dry_cleaning} dry cleaning pieces</span>
+                                </li>
+                              )}
+                              {plan.cardLines.map((line) => (
+                                <li key={line} className="flex items-center gap-2">
+                                  <FaCheckCircle className={`${theme.eyebrow} shrink-0`} size={11} />
+                                  <span>{line}</span>
+                                </li>
+                              ))}
+                            </>
                           ) : (
                             <>
                               {plan.kg > 0 && (
@@ -785,12 +761,14 @@ const SubscriptionsPage = () => {
                               </li>
                             </>
                           )}
-                          {plan.cardLines?.length > 0 && plan.pickupSummary && (
-                            <li className="flex items-center gap-2">
-                              <FaCalendarAlt className={`${theme.eyebrow} shrink-0`} size={11} />
-                              <span>{plan.pickupSummary}</span>
-                            </li>
-                          )}
+                          {plan.cardLines?.length > 0 &&
+                            plan.pickupSummary &&
+                            !plan.cardLines.some((line) => /pickup/i.test(line)) && (
+                              <li className="flex items-center gap-2">
+                                <FaCalendarAlt className={`${theme.eyebrow} shrink-0`} size={11} />
+                                <span>{plan.pickupSummary}</span>
+                              </li>
+                            )}
                           {appConfig.familySchedule?.enabled &&
                             `${plan.id} ${plan.label}`.toLowerCase().includes('family') && (
                               <li className={`flex items-center gap-2 font-medium ${theme.eyebrow}`}>
@@ -847,8 +825,9 @@ const SubscriptionsPage = () => {
                     </button>
                   );
                 })}
-            </div>
-          )}
+              </div>
+            );
+          })()}
         </div>
       ))}
 
@@ -923,6 +902,42 @@ const SubscriptionsPage = () => {
             </button>
           </div>
         </section>
+      )}
+
+      {/* Slim understated Andes Pass strip positioned below Subscriptions */}
+      {!activeSub.unlimited && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5E1D8] bg-[#FDFCFA] border-l-4 border-l-[#0A6FD8] px-4 py-3 text-xs">
+          {activePass.active ? (
+            <>
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <span className="font-semibold text-[#081B33]">Andes Pass</span>
+                <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                  Active
+                </span>
+                <span className="text-[#526071]">
+                  Free delivery ≥₹{activePass.freeDeliveryAbove ?? 149} · ₹{activePass.steamIroningRate ?? 10}/cloth steam iron · Priority slots &amp; 120-min guarantee
+                </span>
+              </div>
+              <Link to="/dashboard/pass" className="font-semibold text-[#0A6FD8] hover:underline shrink-0">
+                Manage pass →
+              </Link>
+            </>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <span className="font-semibold text-[#081B33]">
+                  Want VIP perks on pay-per-order?
+                </span>
+                <span className="text-[#526071]">
+                  Get Andes Pass for ₹{passCatalog.price}/mo (regular ₹{passCatalog.originalPrice}) — pairs cleanly with any Subscription.
+                </span>
+              </div>
+              <Link to="/dashboard/pass" className="font-semibold text-[#0A6FD8] hover:underline shrink-0">
+                View Andes Pass →
+              </Link>
+            </>
+          )}
+        </div>
       )}
 
       <StudentVerificationModal

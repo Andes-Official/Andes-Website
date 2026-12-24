@@ -126,7 +126,7 @@ const DashboardPassPage = () => {
             Andes Pass
           </h1>
           <p className="text-sm text-[#526071] mt-1">
-            VIP perks on every order. Independent from your monthly Subscription.
+            VIP perks applied automatically on every order.
           </p>
         </div>
         <Link

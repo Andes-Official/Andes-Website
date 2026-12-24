@@ -26,6 +26,7 @@ import {
   FaWhatsapp,
   FaLifeRing,
   FaBuilding,
+  FaStar,
 } from 'react-icons/fa';
 
 const PAST_STATUSES = ['delivered', 'completed', 'cancelled'];
@@ -421,6 +422,24 @@ const Dashboard = () => {
             </Link>
 
             <Link
+              to="/dashboard/pass"
+              className="flex items-center justify-between p-4 hover:bg-[#F7F5F0]/70 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#EEF6FF] text-[#0A6FD8] flex items-center justify-center">
+                  <FaStar size={13} />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-[#081B33]">Andes Pass</p>
+                  <p className="text-xs text-[#526071]">
+                    {activePass.active ? 'VIP perks active' : 'VIP perks on every order'}
+                  </p>
+                </div>
+              </div>
+              <FaArrowRight className="text-[#9AA5B1] text-xs" />
+            </Link>
+
+            <Link
               to="/dashboard/subscriptions"
               className="flex items-center justify-between p-4 hover:bg-[#F7F5F0]/70 transition-colors"
             >
@@ -430,12 +449,12 @@ const Dashboard = () => {
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-[#081B33]">
-                    {activeSubscription.active ? 'Your membership pass' : 'Monthly laundry plans'}
+                    {activeSubscription.active ? 'Your monthly subscription' : 'Monthly laundry plans'}
                   </p>
                   <p className="text-xs text-[#526071]">
                     {activeSubscription.unlimited
                       ? 'Unlimited team benefits'
-                      : 'Starter, Plus & Premium tiers'}
+                      : 'Plus & Premium monthly plans'}
                   </p>
                 </div>
               </div>

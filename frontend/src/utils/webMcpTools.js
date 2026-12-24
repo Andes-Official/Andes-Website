@@ -68,10 +68,10 @@ export function registerAndesWebMcpTools() {
           bedSheetSingle: 35,
           curtainsStartingAt: 149,
         },
-        monthlyPasses: [
-          { name: 'Starter Pass', price: 349, validityDays: 30, dryCleaningPieces: 2, bonusIronPieces: 15 },
-          { name: 'Plus Pass', price: 499, validityDays: 30, dryCleaningPieces: 5, bonusIronPieces: 30 },
-          { name: 'Premium Pass', price: 999, validityDays: 30, dryCleaningPieces: 10, bonusIronPieces: 50 },
+        andesPass: { name: 'Andes Pass', price: 49, regularPrice: 99, validityDays: 30 },
+        monthlySubscriptions: [
+          { name: 'Plus Subscription', price: 499, validityDays: 30, dryCleaningPieces: 2, bonusIronPieces: 15 },
+          { name: 'Premium Subscription', price: 999, validityDays: 30, dryCleaningPieces: 5, bonusIronPieces: 30 },
         ],
         catalogUrl: 'https://andes.co.in/services',
       }),
