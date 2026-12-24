@@ -1,33 +1,50 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
+import { FcGoogle } from 'react-icons/fc';
 import {
+  FaApple,
+  FaArrowsAltH,
+  FaArrowsAltV,
+  FaCheck,
+  FaCircle,
+  FaCropAlt,
+  FaMagic,
+  FaRedo,
+  FaSearchMinus,
+  FaSearchPlus,
+  FaSlidersH,
+  FaSquare,
+  FaSyncAlt,
   FaTimes,
-  FaUpload,
   FaTrashAlt,
   FaUndo,
-  FaRedo,
-  FaArrowsAltH,
-  FaSearchPlus,
-  FaSearchMinus,
-  FaSyncAlt,
-  FaSlidersH,
-  FaCheck,
+  FaUpload,
 } from 'react-icons/fa';
 import {
+  BACKDROP_SWATCHES,
   DEFAULT_PHOTO_FOCUS,
   FILTER_PRESETS,
+  OUTPUT_SIZE_PRESETS,
   buildAvatarFilterCss,
   buildAvatarTransformCss,
+  buildAvatarVignetteStyle,
   isGifFile,
   normalizePhotoFocus,
   removeProfilePhoto,
   renderEditedStaticBlob,
   saveProfilePhotoFocus,
   uploadProfilePhoto,
+  useProviderProfilePhoto,
   validateProfilePhotoFile,
 } from '../services/profilePhotoService';
 
 const ACCEPTED_INPUT = 'image/jpeg,image/png,image/webp,image/gif,image/avif,.gif,.png,.jpg,.jpeg,.webp,.avif';
+
+const TABS = [
+  { id: 'crop', label: 'Crop & Resize', Icon: FaCropAlt },
+  { id: 'filters', label: 'Filters', Icon: FaMagic },
+  { id: 'adjust', label: 'Adjust', Icon: FaSlidersH },
+];
 
 const ProfileAvatarEditorModal = ({ open, onClose, user, initialFile = null, onSaved }) => {
   const fileInputRef = useRef(null);
@@ -36,21 +53,28 @@ const ProfileAvatarEditorModal = ({ open, onClose, user, initialFile = null, onS
   const dragStateRef = useRef({ active: false, startX: 0, startY: 0, originX: 0, originY: 0 });
 
   const [selectedFile, setSelectedFile] = useState(null);
+  const [selectedProvider, setSelectedProvider] = useState(null);
   const [objectUrl, setObjectUrl] = useState('');
   const [fileIsGif, setFileIsGif] = useState(false);
   const [keepGifAnimated, setKeepGifAnimated] = useState(true);
   const [focus, setFocus] = useState({ ...DEFAULT_PHOTO_FOCUS });
+  const [outputSize, setOutputSize] = useState(512);
+  const [apertureShape, setApertureShape] = useState('circle');
+  const [activeTab, setActiveTab] = useState('crop');
   const [draggingStage, setDraggingStage] = useState(false);
   const [dragOverZone, setDragOverZone] = useState(false);
-  const [showToneSliders, setShowToneSliders] = useState(false);
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState(false);
 
   const existingPhotoUrl = user?.profilePhotoUrl || user?.photoURL || '';
   const existingIsGif = Boolean(user?.profilePhotoIsGif);
+  const existingSource = user?.profilePhotoSource || 'none';
   const previousPath = user?.profilePhotoPath || '';
-  const activePreviewUrl = objectUrl || existingPhotoUrl;
-  const activeIsGif = selectedFile ? fileIsGif : existingIsGif;
+  const providerPhotos = Array.isArray(user?.providerPhotos) ? user.providerPhotos : [];
+
+  const activePreviewUrl = objectUrl || selectedProvider?.url || existingPhotoUrl;
+  const activeIsGif = selectedFile ? fileIsGif : selectedProvider ? false : existingIsGif;
+  const willExportStatic = Boolean(selectedFile && (!fileIsGif || !keepGifAnimated));
 
   const loadFile = useCallback(async (file) => {
     try {
@@ -60,11 +84,22 @@ const ProfileAvatarEditorModal = ({ open, onClose, user, initialFile = null, onS
       return;
     }
     const gifDetected = await isGifFile(file);
+    setSelectedProvider(null);
     setSelectedFile(file);
     setFileIsGif(gifDetected);
     setKeepGifAnimated(true);
     setFocus({ ...DEFAULT_PHOTO_FOCUS });
+    setActiveTab('crop');
   }, []);
+
+  const handleSelectProvider = (provider) => {
+    setSelectedFile(null);
+    setFileIsGif(false);
+    setKeepGifAnimated(true);
+    setSelectedProvider(provider);
+    setFocus({ ...DEFAULT_PHOTO_FOCUS });
+    setActiveTab('crop');
+  };
 
   // Manage object URL lifecycle
   useEffect(() => {
@@ -84,7 +119,10 @@ const ProfileAvatarEditorModal = ({ open, onClose, user, initialFile = null, onS
     if (!open) return;
     setDragOverZone(false);
     setDraggingStage(false);
-    setShowToneSliders(false);
+    setActiveTab('crop');
+    setApertureShape('circle');
+    setOutputSize(512);
+    setSelectedProvider(null);
     if (initialFile) {
       loadFile(initialFile);
     } else {
@@ -130,6 +168,28 @@ const ProfileAvatarEditorModal = ({ open, onClose, user, initialFile = null, onS
 
   const updateFocus = (patch) => {
     setFocus((prev) => normalizePhotoFocus({ ...prev, ...patch }));
+  };
+
+  const handleFitWhole = () => {
+    const img = previewImgRef.current;
+    const natW = img?.naturalWidth || 1;
+    const natH = img?.naturalHeight || 1;
+    const ratio = Math.min(natW, natH) / Math.max(natW, natH, 1);
+    const fitScale = Math.max(0.4, Math.min(1, Math.round(ratio * 100) / 100));
+    updateFocus({ x: 0, y: 0, scale: fitScale });
+  };
+
+  const handleResetAdjustments = () => {
+    updateFocus({
+      filter: 'none',
+      brightness: 100,
+      contrast: 100,
+      saturate: 100,
+      sepia: 0,
+      hue: 0,
+      blur: 0,
+      vignette: 0,
+    });
   };
 
   const handleDrop = (e) => {
@@ -204,7 +264,16 @@ const ProfileAvatarEditorModal = ({ open, onClose, user, initialFile = null, onS
     if (!user?.uid || !activePreviewUrl || saving || removing) return;
     setSaving(true);
     try {
-      if (selectedFile) {
+      if (selectedProvider) {
+        await useProviderProfilePhoto({
+          uid: user.uid,
+          providerId: selectedProvider.id,
+          providerPhotoUrl: selectedProvider.url,
+          focus,
+          previousPath,
+        });
+        toast.success(`Switched back to your ${selectedProvider.label} photo.`);
+      } else if (selectedFile) {
         if (fileIsGif && keepGifAnimated) {
           await uploadProfilePhoto({
             uid: user.uid,
@@ -221,7 +290,7 @@ const ProfileAvatarEditorModal = ({ open, onClose, user, initialFile = null, onS
           if (!imgEl || !imgEl.complete) {
             throw new Error('Image is still loading. Try again in a moment.');
           }
-          const { blob, contentType, ext } = await renderEditedStaticBlob(imgEl, focus, 512);
+          const { blob, contentType, ext } = await renderEditedStaticBlob(imgEl, focus, outputSize);
           await uploadProfilePhoto({
             uid: user.uid,
             blob,
@@ -235,7 +304,7 @@ const ProfileAvatarEditorModal = ({ open, onClose, user, initialFile = null, onS
         }
       } else {
         await saveProfilePhotoFocus({ uid: user.uid, focus });
-        toast.success('Profile framing updated.');
+        toast.success('Profile picture updated.');
       }
       await onSaved?.();
       onClose?.();
@@ -263,8 +332,66 @@ const ProfileAvatarEditorModal = ({ open, onClose, user, initialFile = null, onS
     }
   };
 
+  const renderProviderSwitchBar = () => {
+    if (providerPhotos.length === 0) return null;
+    return (
+      <div className="rounded-xl border border-[#E5E1D8] bg-[#F7F5F0]/80 p-2.5 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[11px] font-semibold text-[#526071] px-1">
+          Connected account photo
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {providerPhotos.map((prov) => {
+            const isPreviewingThis = selectedProvider?.id === prov.id;
+            const isSavedActive =
+              !selectedFile &&
+              !selectedProvider &&
+              (existingSource === prov.id || (existingPhotoUrl && existingPhotoUrl === prov.url));
+            const active = isPreviewingThis || isSavedActive;
+            return (
+              <button
+                key={prov.id}
+                type="button"
+                onClick={() => handleSelectProvider(prov)}
+                disabled={isSavedActive}
+                className={`inline-flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full border text-[11px] font-semibold transition-colors ${
+                  active
+                    ? 'bg-[#081B33] text-white border-[#081B33]'
+                    : 'bg-white text-[#081B33] border-[#D8E1EC] hover:border-[#0A6FD8]'
+                } ${isSavedActive ? 'cursor-default' : ''}`}
+              >
+                <img
+                  src={prov.url}
+                  alt={prov.label}
+                  className="w-5 h-5 rounded-full object-cover bg-slate-200 shrink-0"
+                />
+                {prov.id === 'google' ? (
+                  <FcGoogle size={12} className="shrink-0" />
+                ) : (
+                  <FaApple size={12} className="shrink-0" />
+                )}
+                <span>
+                  {isSavedActive
+                    ? `Using ${prov.label}`
+                    : isPreviewingThis
+                    ? `${prov.label} selected`
+                    : `Switch to ${prov.label}`}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
   const filterCss = buildAvatarFilterCss(focus);
   const transformCss = buildAvatarTransformCss(focus);
+  const vignetteCss = buildAvatarVignetteStyle(focus);
+  const saveLabel = saving
+    ? 'Saving...'
+    : selectedProvider
+    ? `Use ${selectedProvider.label} photo`
+    : 'Save photo';
 
   return (
     <div
@@ -275,7 +402,7 @@ const ProfileAvatarEditorModal = ({ open, onClose, user, initialFile = null, onS
       onClick={() => !saving && !removing && onClose?.()}
     >
       <div
-        className="w-full max-w-2xl bg-[#FDFCFA] rounded-2xl border border-[#E5E1D8] shadow-2xl overflow-hidden max-h-[92vh] flex flex-col"
+        className="w-full max-w-3xl bg-[#FDFCFA] rounded-2xl border border-[#E5E1D8] shadow-2xl overflow-hidden max-h-[92vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -285,10 +412,10 @@ const ProfileAvatarEditorModal = ({ open, onClose, user, initialFile = null, onS
         <div className="px-5 py-4 border-b border-[#E5E1D8] bg-[#F7F5F0]/80 flex items-center justify-between shrink-0">
           <div>
             <h3 className="font-display text-lg font-bold text-[#081B33]">
-              Profile picture
+              Profile picture studio
             </h3>
             <p className="text-xs text-[#526071] mt-0.5">
-              Drop an image or animated GIF, paste from clipboard, or adjust framing below.
+              Upload, drop, or paste an image or GIF, edit freely, or switch back to Google/Apple.
             </p>
           </div>
           <button
@@ -316,7 +443,9 @@ const ProfileAvatarEditorModal = ({ open, onClose, user, initialFile = null, onS
         />
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
+          {renderProviderSwitchBar()}
+
           {!activePreviewUrl ? (
             <button
               type="button"
@@ -348,7 +477,8 @@ const ProfileAvatarEditorModal = ({ open, onClose, user, initialFile = null, onS
                   onPointerUp={handleStagePointerUp}
                   onPointerCancel={handleStagePointerUp}
                   onWheel={handleStageWheel}
-                  className={`relative w-56 h-56 sm:w-64 sm:h-64 rounded-2xl overflow-hidden bg-[#081B33] select-none touch-none ${
+                  style={{ backgroundColor: focus.bgColor }}
+                  className={`relative w-56 h-56 sm:w-64 sm:h-64 rounded-2xl overflow-hidden select-none touch-none ${
                     draggingStage ? 'cursor-grabbing' : 'cursor-grab'
                   } ${
                     dragOverZone
@@ -369,18 +499,33 @@ const ProfileAvatarEditorModal = ({ open, onClose, user, initialFile = null, onS
                     }}
                   />
 
-                  {/* Circular aperture guide */}
+                  {vignetteCss && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0"
+                      style={{ background: vignetteCss }}
+                    />
+                  )}
+
+                  {/* Aperture guide (Circle or Square) */}
                   <div
-                    className="pointer-events-none absolute inset-0 rounded-full"
+                    className={`pointer-events-none absolute inset-0 ${
+                      apertureShape === 'circle' ? 'rounded-full' : 'rounded-2xl'
+                    }`}
                     style={{
-                      boxShadow: '0 0 0 9999px rgba(8, 27, 51, 0.56)',
+                      boxShadow:
+                        apertureShape === 'circle'
+                          ? '0 0 0 9999px rgba(8, 27, 51, 0.56)'
+                          : 'inset 0 0 0 2px rgba(255,255,255,0.65)',
                     }}
                   />
-                  <div className="pointer-events-none absolute inset-0 rounded-full border border-white/60" />
+                  {apertureShape === 'circle' && (
+                    <div className="pointer-events-none absolute inset-0 rounded-full border border-white/60" />
+                  )}
 
                   {/* Rule-of-thirds overlay while dragging */}
                   {draggingStage && (
-                    <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3 opacity-35">
+                    <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3 opacity-40">
                       <div className="border-r border-b border-white" />
                       <div className="border-r border-b border-white" />
                       <div className="border-b border-white" />
@@ -405,12 +550,41 @@ const ProfileAvatarEditorModal = ({ open, onClose, user, initialFile = null, onS
                     </div>
                   )}
                 </div>
+
+                {/* Shape Preview Toggle */}
+                <div className="inline-flex rounded-xl border border-[#E5E1D8] bg-[#F7F5F0] p-0.5 text-[11px] font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => setApertureShape('circle')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg transition-colors ${
+                      apertureShape === 'circle'
+                        ? 'bg-white text-[#081B33] shadow-xs'
+                        : 'text-[#526071] hover:text-[#081B33]'
+                    }`}
+                  >
+                    <FaCircle size={8} /> Circle
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setApertureShape('square')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg transition-colors ${
+                      apertureShape === 'square'
+                        ? 'bg-white text-[#081B33] shadow-xs'
+                        : 'text-[#526071] hover:text-[#081B33]'
+                    }`}
+                  >
+                    <FaSquare size={8} /> Square
+                  </button>
+                </div>
+
                 <p className="text-[11px] text-[#526071] text-center">
-                  Drag to reposition · Scroll to zoom · Drop a new file to replace
+                  {selectedProvider
+                    ? `Previewing your ${selectedProvider.label} photo · click ${saveLabel} to apply`
+                    : 'Drag to pan · Scroll to zoom · Drop a new file to replace'}
                 </p>
               </div>
 
-              {/* Editing Controls */}
+              {/* Studio Editing Controls */}
               <div className="space-y-4">
                 {/* Animated GIF toggle */}
                 {selectedFile && fileIsGif && (
@@ -419,8 +593,8 @@ const ProfileAvatarEditorModal = ({ open, onClose, user, initialFile = null, onS
                       <p className="text-xs font-bold text-[#081B33]">Animated GIF detected</p>
                       <p className="text-[11px] text-[#526071]">
                         {keepGifAnimated
-                          ? 'Animation stays live with your framing and filter.'
-                          : 'Exports a single static cropped frame.'}
+                          ? 'Animation stays live with your crop, look, and tone.'
+                          : 'Exports a single static cropped image.'}
                       </p>
                     </div>
                     <button
@@ -437,146 +611,295 @@ const ProfileAvatarEditorModal = ({ open, onClose, user, initialFile = null, onS
                   </div>
                 )}
 
-                {/* Zoom */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#081B33]">Zoom</span>
-                    <span className="tabular-nums text-[#526071] font-medium">
-                      {focus.scale.toFixed(2)}x
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => updateFocus({ scale: focus.scale - 0.15 })}
-                      aria-label="Zoom out"
-                      className="w-8 h-8 rounded-lg border border-[#E5E1D8] bg-white hover:bg-[#F3F0E9] flex items-center justify-center text-[#081B33] shrink-0"
-                    >
-                      <FaSearchMinus size={11} />
-                    </button>
-                    <input
-                      type="range"
-                      min="1"
-                      max="3"
-                      step="0.05"
-                      value={focus.scale}
-                      onChange={(e) => updateFocus({ scale: Number(e.target.value) })}
-                      className="w-full accent-[#081B33]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => updateFocus({ scale: focus.scale + 0.15 })}
-                      aria-label="Zoom in"
-                      className="w-8 h-8 rounded-lg border border-[#E5E1D8] bg-white hover:bg-[#F3F0E9] flex items-center justify-center text-[#081B33] shrink-0"
-                    >
-                      <FaSearchPlus size={11} />
-                    </button>
-                  </div>
+                {/* 3-Tab Studio Selector */}
+                <div className="grid grid-cols-3 rounded-xl border border-[#E5E1D8] bg-[#F7F5F0] p-1 gap-1">
+                  {TABS.map(({ id, label, Icon }) => {
+                    const active = activeTab === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setActiveTab(id)}
+                        className={`inline-flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition-colors ${
+                          active
+                            ? 'bg-white text-[#081B33] shadow-xs'
+                            : 'text-[#526071] hover:text-[#081B33]'
+                        }`}
+                      >
+                        <Icon size={11} />
+                        <span className="truncate">{label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
 
-                {/* Transform actions */}
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => updateFocus({ rotate: focus.rotate - 90 })}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E1D8] bg-white hover:bg-[#F3F0E9] text-xs font-semibold text-[#081B33]"
-                  >
-                    <FaUndo size={10} /> Rotate left
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => updateFocus({ rotate: focus.rotate + 90 })}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E1D8] bg-white hover:bg-[#F3F0E9] text-xs font-semibold text-[#081B33]"
-                  >
-                    <FaRedo size={10} /> Rotate right
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => updateFocus({ flipX: !focus.flipX })}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
-                      focus.flipX
-                        ? 'bg-[#081B33] text-white border-[#081B33]'
-                        : 'border-[#E5E1D8] bg-white hover:bg-[#F3F0E9] text-[#081B33]'
-                    }`}
-                  >
-                    <FaArrowsAltH size={10} /> Flip
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFocus({ ...DEFAULT_PHOTO_FOCUS })}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E1D8] bg-white hover:bg-[#F3F0E9] text-xs font-semibold text-[#526071]"
-                  >
-                    <FaSyncAlt size={10} /> Reset
-                  </button>
-                </div>
-
-                {/* Filter Presets */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[#081B33]">Look</span>
-                    <button
-                      type="button"
-                      onClick={() => setShowToneSliders((v) => !v)}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0A6FD8] hover:underline"
-                    >
-                      <FaSlidersH size={10} />
-                      <span>{showToneSliders ? 'Hide tone' : 'Tone controls'}</span>
-                    </button>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {Object.entries(FILTER_PRESETS).map(([key, preset]) => {
-                      const active = focus.filter === key;
-                      return (
+                {/* TAB 1: CROP & RESIZE */}
+                {activeTab === 'crop' && (
+                  <div className="space-y-4">
+                    {/* Zoom / Resize */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-[#081B33]">Zoom / Resize</span>
+                        <span className="tabular-nums text-[#526071] font-medium">
+                          {focus.scale.toFixed(2)}x
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
                         <button
-                          key={key}
                           type="button"
-                          onClick={() => updateFocus({ filter: key })}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
-                            active
+                          onClick={() => updateFocus({ scale: focus.scale - 0.15 })}
+                          aria-label="Zoom out"
+                          className="w-8 h-8 rounded-lg border border-[#E5E1D8] bg-white hover:bg-[#F3F0E9] flex items-center justify-center text-[#081B33] shrink-0"
+                        >
+                          <FaSearchMinus size={11} />
+                        </button>
+                        <input
+                          type="range"
+                          min="0.4"
+                          max="4"
+                          step="0.05"
+                          value={focus.scale}
+                          onChange={(e) => updateFocus({ scale: Number(e.target.value) })}
+                          className="w-full accent-[#081B33]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => updateFocus({ scale: focus.scale + 0.15 })}
+                          aria-label="Zoom in"
+                          className="w-8 h-8 rounded-lg border border-[#E5E1D8] bg-white hover:bg-[#F3F0E9] flex items-center justify-center text-[#081B33] shrink-0"
+                        >
+                          <FaSearchPlus size={11} />
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 pt-0.5">
+                        <button
+                          type="button"
+                          onClick={handleFitWhole}
+                          className="px-2.5 py-1 rounded-full border border-[#E5E1D8] bg-white hover:bg-[#F3F0E9] text-[11px] font-semibold text-[#081B33]"
+                        >
+                          Fit whole
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateFocus({ scale: 1, x: 0, y: 0 })}
+                          className="px-2.5 py-1 rounded-full border border-[#E5E1D8] bg-white hover:bg-[#F3F0E9] text-[11px] font-semibold text-[#081B33]"
+                        >
+                          Fill (1x)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateFocus({ x: 0, y: 0 })}
+                          className="px-2.5 py-1 rounded-full border border-[#E5E1D8] bg-white hover:bg-[#F3F0E9] text-[11px] font-semibold text-[#081B33]"
+                        >
+                          Center
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Straighten / Rotate */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-[#081B33]">Straighten / Rotate</span>
+                        <span className="tabular-nums text-[#526071] font-medium">
+                          {focus.rotate}°
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="-180"
+                        max="180"
+                        step="1"
+                        value={focus.rotate}
+                        onChange={(e) => updateFocus({ rotate: Number(e.target.value) })}
+                        className="w-full accent-[#081B33]"
+                      />
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => updateFocus({ rotate: focus.rotate - 90 })}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#E5E1D8] bg-white hover:bg-[#F3F0E9] text-[11px] font-semibold text-[#081B33]"
+                        >
+                          <FaUndo size={9} /> -90°
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateFocus({ rotate: focus.rotate + 90 })}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#E5E1D8] bg-white hover:bg-[#F3F0E9] text-[11px] font-semibold text-[#081B33]"
+                        >
+                          <FaRedo size={9} /> +90°
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateFocus({ flipX: !focus.flipX })}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors ${
+                            focus.flipX
                               ? 'bg-[#081B33] text-white border-[#081B33]'
-                              : 'bg-white text-[#475569] border-[#E5E1D8] hover:border-[#081B33]'
+                              : 'border-[#E5E1D8] bg-white hover:bg-[#F3F0E9] text-[#081B33]'
                           }`}
                         >
-                          {active && <FaCheck size={8} />}
-                          {preset.label}
+                          <FaArrowsAltH size={9} /> Flip H
                         </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Tone sliders */}
-                {showToneSliders && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-[#F7F5F0] border border-[#E5E1D8]">
-                    <div className="space-y-1">
-                      <div className="flex justify-between text-[11px]">
-                        <span className="font-semibold text-[#081B33]">Brightness</span>
-                        <span className="tabular-nums text-[#526071]">{focus.brightness}%</span>
+                        <button
+                          type="button"
+                          onClick={() => updateFocus({ flipY: !focus.flipY })}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors ${
+                            focus.flipY
+                              ? 'bg-[#081B33] text-white border-[#081B33]'
+                              : 'border-[#E5E1D8] bg-white hover:bg-[#F3F0E9] text-[#081B33]'
+                          }`}
+                        >
+                          <FaArrowsAltV size={9} /> Flip V
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFocus({ ...DEFAULT_PHOTO_FOCUS })}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#E5E1D8] bg-white hover:bg-[#F3F0E9] text-[11px] font-semibold text-[#526071]"
+                        >
+                          <FaSyncAlt size={9} /> Reset all
+                        </button>
                       </div>
-                      <input
-                        type="range"
-                        min="65"
-                        max="135"
-                        step="1"
-                        value={focus.brightness}
-                        onChange={(e) => updateFocus({ brightness: Number(e.target.value) })}
-                        className="w-full accent-[#081B33]"
-                      />
                     </div>
-                    <div className="space-y-1">
-                      <div className="flex justify-between text-[11px]">
-                        <span className="font-semibold text-[#081B33]">Contrast</span>
-                        <span className="tabular-nums text-[#526071]">{focus.contrast}%</span>
+
+                    {/* Backdrop Color (for PNGs or Fit whole) */}
+                    <div className="space-y-1.5">
+                      <span className="text-xs font-semibold text-[#081B33] block">
+                        Backdrop color
+                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {BACKDROP_SWATCHES.map((hex) => {
+                          const active = focus.bgColor.toLowerCase() === hex.toLowerCase();
+                          return (
+                            <button
+                              key={hex}
+                              type="button"
+                              onClick={() => updateFocus({ bgColor: hex })}
+                              aria-label={`Backdrop ${hex}`}
+                              style={{ backgroundColor: hex }}
+                              className={`w-7 h-7 rounded-full border transition-all ${
+                                active
+                                  ? 'border-[#0A6FD8] ring-2 ring-[#0A6FD8]/40 scale-105'
+                                  : 'border-[#CBD5E1] hover:scale-105'
+                              }`}
+                            />
+                          );
+                        })}
+                        <input
+                          type="color"
+                          value={focus.bgColor}
+                          onChange={(e) => updateFocus({ bgColor: e.target.value })}
+                          aria-label="Custom backdrop color"
+                          className="w-8 h-7 rounded-md border border-[#CBD5E1] bg-white p-0.5 cursor-pointer"
+                        />
                       </div>
-                      <input
-                        type="range"
-                        min="65"
-                        max="135"
-                        step="1"
-                        value={focus.contrast}
-                        onChange={(e) => updateFocus({ contrast: Number(e.target.value) })}
-                        className="w-full accent-[#081B33]"
-                      />
+                    </div>
+
+                    {/* Export Resolution (external static uploads only) */}
+                    {willExportStatic && (
+                      <div className="space-y-1.5 pt-2 border-t border-[#E5E1D8]">
+                        <span className="text-xs font-semibold text-[#081B33] block">
+                          Export resolution
+                        </span>
+                        <div className="grid grid-cols-3 gap-2">
+                          {OUTPUT_SIZE_PRESETS.map((sz) => {
+                            const active = outputSize === sz.value;
+                            return (
+                              <button
+                                key={sz.value}
+                                type="button"
+                                onClick={() => setOutputSize(sz.value)}
+                                className={`rounded-xl border px-2.5 py-1.5 text-center transition-colors ${
+                                  active
+                                    ? 'bg-[#081B33] text-white border-[#081B33]'
+                                    : 'bg-white text-[#081B33] border-[#E5E1D8] hover:border-[#081B33]'
+                                }`}
+                              >
+                                <span className="block text-[11px] font-bold">{sz.label}</span>
+                                <span className="block text-[10px] opacity-75">{sz.hint}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* TAB 2: FILTERS */}
+                {activeTab === 'filters' && (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {Object.entries(FILTER_PRESETS).map(([key, preset]) => {
+                        const active = focus.filter === key;
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => updateFocus({ filter: key })}
+                            className={`rounded-xl border p-1.5 text-center transition-all ${
+                              active
+                                ? 'border-[#081B33] bg-[#081B33] text-white ring-2 ring-[#081B33]/20'
+                                : 'border-[#E5E1D8] bg-white text-[#081B33] hover:border-[#0A6FD8]'
+                            }`}
+                          >
+                            <div className="aspect-square rounded-lg overflow-hidden mb-1.5 bg-[#081B33]">
+                              <img
+                                src={activePreviewUrl}
+                                alt={preset.label}
+                                draggable={false}
+                                className="w-full h-full object-cover"
+                                style={{ filter: preset.css || undefined }}
+                              />
+                            </div>
+                            <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold">
+                              {active && <FaCheck size={8} />}
+                              {preset.label}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* TAB 3: ADJUST */}
+                {activeTab === 'adjust' && (
+                  <div className="space-y-3 p-3.5 rounded-xl bg-[#F7F5F0] border border-[#E5E1D8]">
+                    {[
+                      { key: 'brightness', label: 'Brightness', min: 50, max: 150, step: 1, unit: '%' },
+                      { key: 'contrast', label: 'Contrast', min: 50, max: 150, step: 1, unit: '%' },
+                      { key: 'saturate', label: 'Saturation', min: 0, max: 200, step: 1, unit: '%' },
+                      { key: 'sepia', label: 'Warmth', min: 0, max: 100, step: 1, unit: '%' },
+                      { key: 'hue', label: 'Hue shift', min: -180, max: 180, step: 1, unit: '°' },
+                      { key: 'blur', label: 'Soft blur', min: 0, max: 6, step: 0.2, unit: 'px' },
+                      { key: 'vignette', label: 'Vignette', min: 0, max: 80, step: 1, unit: '%' },
+                    ].map((ctrl) => (
+                      <div key={ctrl.key} className="space-y-1">
+                        <div className="flex justify-between text-[11px]">
+                          <span className="font-semibold text-[#081B33]">{ctrl.label}</span>
+                          <span className="tabular-nums text-[#526071]">
+                            {ctrl.step < 1 ? Number(focus[ctrl.key]).toFixed(1) : focus[ctrl.key]}
+                            {ctrl.unit}
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={ctrl.min}
+                          max={ctrl.max}
+                          step={ctrl.step}
+                          value={focus[ctrl.key]}
+                          onChange={(e) => updateFocus({ [ctrl.key]: Number(e.target.value) })}
+                          className="w-full accent-[#081B33]"
+                        />
+                      </div>
+                    ))}
+                    <div className="pt-1 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={handleResetAdjustments}
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-[#E5E1D8] bg-white hover:bg-[#F3F0E9] text-[11px] font-semibold text-[#526071]"
+                      >
+                        <FaSyncAlt size={9} /> Reset adjustments
+                      </button>
                     </div>
                   </div>
                 )}
@@ -632,7 +955,7 @@ const ProfileAvatarEditorModal = ({ open, onClose, user, initialFile = null, onS
               onClick={handleSave}
               className="px-5 py-2 rounded-xl bg-[#081B33] hover:bg-[#0A6FD8] text-white text-xs font-semibold transition-colors disabled:opacity-50"
             >
-              {saving ? 'Saving...' : 'Save photo'}
+              {saveLabel}
             </button>
           </div>
         </div>

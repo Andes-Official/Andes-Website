@@ -237,6 +237,12 @@ export const AuthProvider = ({ children }) => {
 
         const hasEmailProvider = Boolean(googleLinked || appleLinked || authEmail);
 
+        const googlePhotoURL = googleProvider?.photoURL || '';
+        const applePhotoURL = appleProvider?.photoURL || '';
+        const providerPhotos = [
+            ...(googlePhotoURL ? [{ id: 'google', label: 'Google', url: googlePhotoURL }] : []),
+            ...(applePhotoURL ? [{ id: 'apple', label: 'Apple', url: applePhotoURL }] : []),
+        ];
         const explicitlyRemovedPhoto =
             directData.profilePhotoRemoved === true ||
             (Object.prototype.hasOwnProperty.call(directData, 'profilePhotoUrl') && !directData.profilePhotoUrl);
@@ -246,9 +252,22 @@ export const AuthProvider = ({ children }) => {
               directData.photoURL ||
               legacyData.profilePhotoUrl ||
               legacyData.photoURL ||
-              googleProvider?.photoURL ||
+              googlePhotoURL ||
+              applePhotoURL ||
               user.photoURL ||
               '';
+        const profilePhotoSource = explicitlyRemovedPhoto
+            ? 'none'
+            : directData.profilePhotoSource ||
+              (directData.profilePhotoPath
+                  ? 'custom'
+                  : photoURL && photoURL === googlePhotoURL
+                  ? 'google'
+                  : photoURL && photoURL === applePhotoURL
+                  ? 'apple'
+                  : photoURL
+                  ? 'custom'
+                  : 'none');
 
         const hydrated = {
             ...docData,
@@ -259,6 +278,10 @@ export const AuthProvider = ({ children }) => {
             profilePhotoPath: explicitlyRemovedPhoto ? '' : directData.profilePhotoPath || '',
             profilePhotoIsGif: explicitlyRemovedPhoto ? false : Boolean(directData.profilePhotoIsGif),
             profilePhotoFocus: explicitlyRemovedPhoto ? null : directData.profilePhotoFocus || null,
+            profilePhotoSource,
+            googlePhotoURL,
+            applePhotoURL,
+            providerPhotos,
             googleLinked,
             googleEmail,
             appleLinked,

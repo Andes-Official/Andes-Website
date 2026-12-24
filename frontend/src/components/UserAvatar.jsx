@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   buildAvatarFilterCss,
   buildAvatarTransformCss,
+  buildAvatarVignetteStyle,
   normalizePhotoFocus,
 } from '../services/profilePhotoService';
 
@@ -32,11 +33,13 @@ const UserAvatar = ({
   const normalizedFocus = resolvedFocus ? normalizePhotoFocus(resolvedFocus) : null;
   const filterCss = normalizedFocus ? buildAvatarFilterCss(normalizedFocus) : '';
   const transformCss = normalizedFocus ? buildAvatarTransformCss(normalizedFocus) : undefined;
+  const vignetteCss = normalizedFocus ? buildAvatarVignetteStyle(normalizedFocus) : '';
 
   if (photoSrc && !imgError) {
     return (
       <div
-        className={`relative overflow-hidden bg-[#081B33] shrink-0 select-none ${sizeClass} ${roundedClass} ${className}`}
+        className={`relative overflow-hidden shrink-0 select-none ${sizeClass} ${roundedClass} ${className}`}
+        style={{ backgroundColor: normalizedFocus?.bgColor || '#081B33' }}
       >
         <img
           src={photoSrc}
@@ -50,6 +53,13 @@ const UserAvatar = ({
             transformOrigin: 'center center',
           }}
         />
+        {vignetteCss && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{ background: vignetteCss }}
+          />
+        )}
         {showGifBadge && resolvedIsGif && (
           <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-md bg-[#081B33]/85 text-[#FDFCFA] text-[9px] font-bold tracking-wider uppercase leading-none backdrop-blur-sm">
             GIF
