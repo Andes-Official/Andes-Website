@@ -734,7 +734,7 @@ const PaymentSummaryStep = ({
                       </span>
                     </div>
                     {planCover?.coveredLines?.length > 0 && (
-                      <div className={`text-[11px] space-y-0.5 pt-1.5 border-t ${t.innerRule} ${t.muted}`}>
+                      <div className={`text-[11px] space-y-0.5 pt-1.5 border-t ${t.checkoutRule} ${t.checkoutMuted}`}>
                         {planCover.coveredLines.map((l) => (
                           <div key={`cov-${l.name}`} className="flex justify-between gap-2">
                             <span className="truncate">
@@ -746,12 +746,12 @@ const PaymentSummaryStep = ({
                       </div>
                     )}
                     {activeSubscription?.unlimited ? (
-                      <p className={`text-[11px] ${t.muted}`}>
+                      <p className={`text-[11px] ${t.checkoutMuted}`}>
                         Complimentary team order · all items and fees waived
                       </p>
                     ) : (
                       planCover?.extraLines?.length > 0 && (
-                        <p className={`text-[11px] pt-1 border-t ${t.innerRule} ${t.muted}`}>
+                        <p className={`text-[11px] pt-1 border-t ${t.checkoutRule} ${t.checkoutMuted}`}>
                           Extra items beyond pass allowance are billed at regular rates.
                         </p>
                       )

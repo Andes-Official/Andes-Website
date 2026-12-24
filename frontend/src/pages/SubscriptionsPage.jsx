@@ -596,7 +596,7 @@ const SubscriptionsPage = () => {
                     ? 'ring-2 ring-emerald-500/50'
                     : isSelected
                     ? theme.isDark
-                      ? 'ring-2 ring-white/40'
+                      ? 'ring-2 ring-[#C5B089]/60'
                       : 'ring-2 ring-[#081B33]/25'
                     : 'hover:opacity-95'
                 }`}

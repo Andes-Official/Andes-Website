@@ -145,21 +145,21 @@ const TierMembershipCard = ({
   // ── Variant: compact (mobile Services top strip) ─────────────────────────
   if (variant === 'compact') {
     return (
-      <div className={`relative overflow-hidden rounded-2xl border pl-4 pr-3.5 py-3 ${theme.surface} ${className}`}>
-        <span aria-hidden="true" className={`absolute left-0 top-0 bottom-0 w-[3px] ${theme.accentSpine}`} />
+      <div className={`relative overflow-hidden rounded-2xl border pl-4 pr-3.5 py-3 ${theme.softSurface} ${className}`}>
+        <span aria-hidden="true" className={`absolute left-0 top-0 bottom-0 w-[3px] ${theme.softAccentSpine}`} />
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className={`font-mono text-[9.5px] font-semibold uppercase tracking-[0.16em] ${theme.eyebrow}`}>
+              <span className={`font-mono text-[9.5px] font-semibold uppercase tracking-[0.16em] ${theme.softEyebrow}`}>
                 {theme.code}
               </span>
               <span className="font-display text-xs font-bold tracking-tight truncate">{title}</span>
             </div>
-            <p className={`text-[11px] truncate mt-0.5 ${theme.muted}`}>{summary}</p>
+            <p className={`text-[11px] truncate mt-0.5 ${theme.softMuted}`}>{summary}</p>
           </div>
           <Link
             to="/dashboard/subscriptions"
-            className={`text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 ${theme.eyebrow} hover:underline`}
+            className={`text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 ${theme.softEyebrow} hover:underline`}
           >
             <span>Pass</span>
             <FaArrowRight size={9} />
@@ -181,42 +181,42 @@ const TierMembershipCard = ({
       : ledgerRows.slice(0, 4).map(([l, v]) => [l, v]);
 
     return (
-      <div className={`relative overflow-hidden rounded-2xl border pl-5 pr-4 py-4 space-y-3.5 ${theme.sidebarCard} ${className}`}>
-        <span aria-hidden="true" className={`absolute left-0 top-0 bottom-0 w-[3px] ${theme.accentSpine}`} />
+      <div className={`relative overflow-hidden rounded-2xl border pl-5 pr-4 py-4 space-y-3.5 ${theme.softSurface} ${className}`}>
+        <span aria-hidden="true" className={`absolute left-0 top-0 bottom-0 w-[3px] ${theme.softAccentSpine}`} />
 
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className={`font-mono text-[9.5px] font-semibold uppercase tracking-[0.18em] ${theme.eyebrow}`}>
+            <p className={`font-mono text-[9.5px] font-semibold uppercase tracking-[0.18em] ${theme.softEyebrow}`}>
               {theme.code}
             </p>
             <p className="font-display text-[15px] font-bold tracking-tight truncate mt-0.5">{title}</p>
           </div>
           <Link
             to="/dashboard/subscriptions"
-            className={`text-[11px] font-semibold shrink-0 pt-0.5 ${theme.eyebrow} hover:underline`}
+            className={`text-[11px] font-semibold shrink-0 pt-0.5 ${theme.softEyebrow} hover:underline`}
           >
             Details
           </Link>
         </div>
 
-        <div className={`divide-y ${theme.innerRule} border-t border-b ${theme.innerRule}`}>
+        <div className={`divide-y ${theme.softRule} border-t border-b ${theme.softRule}`}>
           {previewRows.map(([label, val]) => (
             <div key={label} className="flex items-center justify-between gap-2 py-2 text-xs">
-              <span className={`${theme.muted} truncate`}>{label}</span>
-              <span className={`font-semibold tabular-nums shrink-0 ${theme.valueColor}`}>{val}</span>
+              <span className={`${theme.softMuted} truncate`}>{label}</span>
+              <span className={`font-semibold tabular-nums shrink-0 ${theme.softValue}`}>{val}</span>
             </div>
           ))}
         </div>
 
         <div className="flex items-center justify-between text-[11px]">
-          <span className={theme.muted}>
+          <span className={theme.softMuted}>
             {isEmployee
               ? 'Every service billed ₹0'
               : expiryLabel
               ? `Valid till ${expiryLabel}`
               : 'Auto-applied at checkout'}
           </span>
-          <span className={`font-mono text-[10px] uppercase tracking-wider font-semibold ${theme.eyebrow}`}>
+          <span className={`font-mono text-[10px] uppercase tracking-wider font-semibold ${theme.softEyebrow}`}>
             {activeSub.usedUp ? 'Used up' : 'Active'}
           </span>
         </div>
@@ -227,7 +227,7 @@ const TierMembershipCard = ({
   // ── Variant: banner (Dashboard overview strip) ───────────────────────────
   if (variant === 'banner') {
     return (
-      <div className={`relative overflow-hidden rounded-2xl border pl-6 pr-5 sm:pr-6 py-5 ${theme.surface} ${className}`}>
+      <div className={`relative overflow-hidden rounded-2xl border pl-5 pr-4 sm:pr-5 py-4 ${theme.surface} ${className}`}>
         <span aria-hidden="true" className={`absolute left-0 top-0 bottom-0 w-1 ${theme.accentSpine}`} />
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="min-w-0 space-y-1">
@@ -245,8 +245,8 @@ const TierMembershipCard = ({
               )}
             </div>
             <div className="flex items-baseline gap-2.5 flex-wrap">
-              <h2 className="font-display text-xl font-bold tracking-tight">{title}</h2>
-              <span className={`font-serif-accent italic text-lg ${theme.serifAccent}`}>
+              <h2 className="font-display text-lg sm:text-xl font-bold tracking-tight">{title}</h2>
+              <span className={`font-serif-accent italic text-sm sm:text-base ${theme.serifAccent}`}>
                 {theme.tagline}
               </span>
             </div>
@@ -280,24 +280,26 @@ const TierMembershipCard = ({
 
   return (
     <section
-      className={`relative overflow-hidden rounded-[26px] border ${theme.surface} ${
+      className={`relative overflow-hidden ${
+        isEmployee ? 'rounded-[24px]' : 'rounded-2xl'
+      } border ${theme.surface} ${
         isEmployee
           ? 'p-2 sm:p-2.5 shadow-[0_24px_60px_-24px_rgba(8,12,20,0.45)]'
           : isPremium
-          ? 'p-6 sm:p-8 lg:p-9 shadow-[0_20px_50px_-24px_rgba(9,19,36,0.42)]'
-          : 'p-6 sm:p-8 shadow-soft'
+          ? 'p-5 sm:p-7 shadow-[0_12px_32px_-20px_rgba(8,27,51,0.34)]'
+          : 'p-5 sm:p-7 shadow-soft'
       } ${className}`}
     >
-      {/* Top brushed-brass hairline rule for Premium */}
+      {/* Whisper-thin hairline rule for Premium */}
       {isPremium && (
-        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[2px] bg-[#C7A664]/70" />
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[1px] bg-[#C5B089]/40" />
       )}
       {/* Left architectural rank spine for Starter, Student & Plus */}
       {!isEmployee && !isPremium && (
         <span aria-hidden="true" className={`absolute left-0 top-0 bottom-0 w-1 ${theme.accentSpine}`} />
       )}
-      {/* Editorial corner registration ticks for Premium & Employee */}
-      {(isPremium || isEmployee) && (
+      {/* Editorial corner registration ticks for Employee Benefit only */}
+      {isEmployee && (
         <>
           <span aria-hidden="true" className="pointer-events-none absolute top-4 left-4 w-3 h-3 border-t border-l border-[#D6BE8A]/45" />
           <span aria-hidden="true" className="pointer-events-none absolute top-4 right-4 w-3 h-3 border-t border-r border-[#D6BE8A]/45" />
@@ -329,18 +331,24 @@ const TierMembershipCard = ({
 
               <div>
                 <h2 className={`font-display font-bold tracking-[-0.03em] leading-[1.08] ${
-                  isEmployee || isPremium ? 'text-3xl sm:text-[34px]' : 'text-2xl sm:text-[30px]'
+                  isEmployee ? 'text-3xl sm:text-[34px]' : 'text-2xl sm:text-[28px]'
                 }`}>
                   {title}
                 </h2>
-                <p className={`font-serif-accent italic text-xl sm:text-2xl mt-1 ${theme.serifAccent}`}>
+                <p className={`${
+                  isEmployee
+                    ? 'font-serif-accent italic text-xl sm:text-2xl mt-1'
+                    : 'font-serif-accent italic text-base sm:text-lg mt-0.5'
+                } ${theme.serifAccent}`}>
                   {theme.tagline}
                 </p>
               </div>
 
               {/* Rank-specific signature perk callout for Plus & Premium */}
               {(isPremium || isPlus) && (
-                <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 border-y ${theme.innerRule} text-[11.5px] font-medium ${theme.eyebrow}`}>
+                <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 py-2 border-y ${theme.innerRule} text-[11.5px] font-medium ${
+                  isPremium ? 'text-[#DCE4EE]' : theme.muted
+                }`}>
                   {isPremium ? (
                     <>
                       <span>20% off paid orders</span>
@@ -459,7 +467,7 @@ const TierMembershipCard = ({
                     </span>
                   </div>
                   {typeof pct === 'number' && (
-                    <div className={`w-full h-1.5 rounded-full overflow-hidden ${theme.meterTrack}`}>
+                    <div className={`w-full h-1 rounded-full overflow-hidden ${theme.meterTrack}`}>
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${theme.meterFill}`}
                         style={{ width: `${pct}%` }}

@@ -179,18 +179,18 @@ const WalletPage = () => {
         {/* Balance Summary Card (Rank-styled when member holds a tier) */}
         <section
           className={`relative overflow-hidden lg:col-span-5 rounded-2xl border p-6 flex flex-col justify-between space-y-6 ${
-            tierTheme ? tierTheme.surface : 'bg-[#FDFCFA] border-[#E5E1D8] text-[#081B33]'
+            tierTheme ? tierTheme.softSurface : 'bg-[#FDFCFA] border-[#E5E1D8] text-[#081B33]'
           }`}
         >
           {tierTheme && (
-            <span aria-hidden="true" className={`absolute left-0 top-0 bottom-0 w-1 ${tierTheme.accentSpine}`} />
+            <span aria-hidden="true" className={`absolute left-0 top-0 bottom-0 w-1 ${tierTheme.softAccentSpine}`} />
           )}
           <div>
             <div className="flex items-center justify-between gap-2">
-              <span className={`font-mono text-[10px] font-semibold uppercase tracking-[0.18em] ${tierTheme ? tierTheme.eyebrow : 'text-[#64748B]'}`}>
+              <span className={`font-mono text-[10px] font-semibold uppercase tracking-[0.18em] ${tierTheme ? tierTheme.softEyebrow : 'text-[#64748B]'}`}>
                 {tierTheme ? tierTheme.code : 'Available Balance'}
               </span>
-              <FaWallet size={14} className={tierTheme ? tierTheme.eyebrow : 'text-[#64748B]'} />
+              <FaWallet size={14} className={tierTheme ? tierTheme.softEyebrow : 'text-[#64748B]'} />
             </div>
 
             {wallet.loading ? (
@@ -202,7 +202,7 @@ const WalletPage = () => {
             )}
 
             {tierTheme && (
-              <p className={`text-xs mt-2 ${tierTheme.muted}`}>
+              <p className={`text-xs mt-2 ${tierTheme.softMuted}`}>
                 {activeSub.unlimited
                   ? 'Team All-Access active · every order is ₹0'
                   : activeSub.walletCashbackPercent > 0
@@ -218,14 +218,14 @@ const WalletPage = () => {
             )}
           </div>
 
-          <div className={`space-y-3 pt-4 border-t ${tierTheme ? tierTheme.innerRule : 'border-[#E5E1D8]'}`}>
-            <p className={`text-xs leading-relaxed ${tierTheme ? tierTheme.muted : 'text-[#526071]'}`}>
+          <div className={`space-y-3 pt-4 border-t ${tierTheme ? tierTheme.softRule : 'border-[#E5E1D8]'}`}>
+            <p className={`text-xs leading-relaxed ${tierTheme ? tierTheme.softMuted : 'text-[#526071]'}`}>
               Wallet credits come from refunds, referral rewards, cashback, and top-ups. All balance updates are server-verified.
             </p>
             <Link
               to="/services"
               className={`inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl border text-xs font-semibold transition-colors ${
-                tierTheme ? tierTheme.ctaSecondary : 'bg-white hover:bg-[#F7F5F0] text-[#081B33] border-[#E5E1D8]'
+                tierTheme ? tierTheme.softCtaSecondary : 'bg-white hover:bg-[#F7F5F0] text-[#081B33] border-[#E5E1D8]'
               }`}
             >
               <FaShoppingBag size={11} />
