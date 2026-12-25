@@ -3,6 +3,8 @@ import Gaurav from "../assets/Gaurav_Bind.jpeg";
 import Pranay from "../assets/Pranaysingh.jpeg";
 import prathamesh from "../assets/prathmesh.jpeg";
 import Tanishq from "../assets/Tanishq_Desale.jpeg";
+import Satya from "../assets/Satya_Nayak.jpeg";
+import Saichandan from "../assets/Saichandan_Gorli.jpeg";
 
 export const TEAM_MEMBERS = [
   {
@@ -88,7 +90,7 @@ export const SOFTWARE_INTERNS = [
   {
     slug: "satya",
     seed: 606,
-    src: null,
+    src: Satya,
     initials: "SN",
     name: "Satya Siba Nayak",
     title: "Software Intern",
@@ -97,13 +99,13 @@ export const SOFTWARE_INTERNS = [
     aliases: ["satya", "satya-nayak", "satya-siba-nayak"],
     ogImage: "/og/about-team.jpg?v=2",
     bio: "Building web, mobile, and dark-store engineering systems at Andes.",
-    accentFrom: "#0E2A4D",
-    accentTo: "#07172C",
+    imgClassName: "object-center",
+    imgHoverClassName: "group-hover:scale-[1.03]",
   },
   {
     slug: "saichandan",
     seed: 707,
-    src: null,
+    src: Saichandan,
     initials: "SG",
     name: "Saichandan Gorli",
     title: "Software Intern",
@@ -112,8 +114,8 @@ export const SOFTWARE_INTERNS = [
     aliases: ["saichandan", "chandan", "saichandan-gorli", "sai-chandan"],
     ogImage: "/og/about-team.jpg?v=2",
     bio: "Shipping Android, iOS, and backend features across Andes apps.",
-    accentFrom: "#123257",
-    accentTo: "#081B33",
+    imgClassName: "object-center",
+    imgHoverClassName: "group-hover:scale-[1.03]",
   },
 ];
 
