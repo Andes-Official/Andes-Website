@@ -5,7 +5,6 @@ import ServiceFilters from '../components/NewServiceFilters';
 import { useServiceCatalog, toCartItem } from '../utils/serviceCatalog';
 import CartSidebar from '../components/CartSidebar';
 import ServiceDetailsModal from '../components/ServiceDetailsModal';
-import TierMembershipCard from '../components/TierMembershipCard';
 import AndesPassBenefitsCard from '../components/AndesPassBenefitsCard';
 import ConfirmModal from '../components/common/ConfirmModal';
 import {
@@ -478,7 +477,9 @@ const NewServicePage = () => {
                   {deliveryTerms.freeDeliveryThreshold <= 0
                     ? 'Free pickup & drop'
                     : deliveryTerms.freeDeliveryThreshold < 100000
-                      ? `Free pickup & drop on ₹${deliveryTerms.freeDeliveryThreshold}+${deliveryTerms.deliveryFee > 0 ? ` · ₹${deliveryTerms.deliveryFee} below` : ''}`
+                      ? deliveryTerms.freeDeliveryThreshold <= deliveryTerms.minOrderValue
+                        ? `Free pickup & drop on all orders (₹${deliveryTerms.minOrderValue}+ min)`
+                        : `Free pickup & drop on ₹${deliveryTerms.freeDeliveryThreshold}+${deliveryTerms.deliveryFee > 0 ? ` · ₹${deliveryTerms.deliveryFee} below` : ''}`
                       : `₹${deliveryTerms.deliveryFee} pickup & drop`}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
@@ -548,11 +549,14 @@ const NewServicePage = () => {
       {/* Main 2-Column Catalog + Sticky Bag */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-8">
         {(activeSubscription.active || (activePass.active && !activePass.inheritedFromEmployeeBenefit)) && (
-          <div className="mb-4 lg:hidden space-y-2.5">
-            {activeSubscription.active && (
-              <TierMembershipCard variant="compact" activeSub={activeSubscription} />
-            )}
-            <AndesPassBenefitsCard variant="compact" activePass={activePass} />
+          <div className="mb-4 lg:hidden">
+            <AndesPassBenefitsCard
+              variant="compact"
+              activeSubscription={activeSubscription}
+              activePass={activePass}
+              cashbackConfig={effectiveCashback}
+              effectiveCashbackMinOrder={effectiveCashbackMinOrder}
+            />
           </div>
         )}
         {isInstant && (
@@ -795,58 +799,32 @@ const NewServicePage = () => {
           </div>
 
           {/* Sticky Bag Sidebar (4 cols) */}
-          <div className="hidden lg:block lg:col-span-4 space-y-3.5">
-            {activeSubscription.active ? (
-              <>
-                <TierMembershipCard variant="sidebar" activeSub={activeSubscription} />
-                <AndesPassBenefitsCard variant="sidebar" activePass={activePass} />
-              </>
-            ) : (
-              <>
-                <AndesPassBenefitsCard variant="sidebar" activePass={activePass} />
-                {appConfig.subscriptionsEnabled !== false && (
-                <Link
-                  to="/dashboard/subscriptions"
-                  className="block rounded-2xl bg-[#07172C] hover:bg-[#0B2545] text-white px-4 py-3.5 shadow-sm transition-colors group"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#7CC4FF] font-semibold">
-                        <FaCrown size={9} /> Monthly Passes · From ₹{lowestPassPrice}
-                      </p>
-                      <p className="font-display text-sm font-bold leading-snug mt-0.5">
-                        Dry cleaning + bonus ironing included
-                      </p>
-                      <p className="text-[11px] text-slate-300 mt-0.5">
-                        Save up to 35% every month vs pay-per-order
-                      </p>
-                    </div>
-                    <FaArrowRight
-                      size={12}
-                      className="text-[#7CC4FF] group-hover:translate-x-0.5 transition-transform shrink-0"
-                    />
-                  </div>
-                </Link>
-                )}
-              </>
-            )}
-            {effectiveCashback.enabled && !activeSubscription.unlimited && (
-              <div className="rounded-2xl bg-[#0A6FD8] text-white px-4 py-3.5 shadow-sm flex items-center justify-between gap-3">
+          <div className="hidden lg:block lg:col-span-4 lg:sticky lg:top-[142px] space-y-3">
+            {activeSubscription.active || (activePass.active && !activePass.inheritedFromEmployeeBenefit) ? (
+              <AndesPassBenefitsCard
+                variant="sidebar"
+                activeSubscription={activeSubscription}
+                activePass={activePass}
+                cashbackConfig={effectiveCashback}
+                effectiveCashbackMinOrder={effectiveCashbackMinOrder}
+              />
+            ) : effectiveCashback.enabled ? (
+              <div className="rounded-2xl bg-[#0A6FD8] text-white px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="font-display text-sm font-bold leading-snug">
+                  <p className="font-display text-[13px] font-bold leading-snug">
                     Earn {effectiveCashback.percent}% wallet cashback
                   </p>
-                  <p className="text-[11px] text-blue-100 mt-0.5">
+                  <p className="text-[11px] text-blue-100 leading-tight mt-0.5">
                     {effectiveCashback.cap > 0
                       ? `Up to ₹${effectiveCashback.cap} back on paid orders ₹${effectiveCashbackMinOrder}+`
                       : `On paid orders ₹${effectiveCashbackMinOrder}+`}
                   </p>
                 </div>
-                <span className="px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold shrink-0">
-                  {effectiveCashback.fromPlan ? (activeTierTheme?.shortName || 'PLAN').toUpperCase() : 'LIVE'}
+                <span className="px-2 py-0.5 rounded-full bg-white/15 text-[10.5px] font-bold shrink-0">
+                  LIVE
                 </span>
               </div>
-            )}
+            ) : null}
             <CartSidebar
               freeDeliveryThreshold={deliveryTerms.freeDeliveryThreshold}
               deliveryFee={deliveryTerms.deliveryFee}
@@ -859,6 +837,30 @@ const NewServicePage = () => {
               planPercent={planPercent}
               passUpsell={passUpsell}
             />
+            {!activeSubscription.active && appConfig.subscriptionsEnabled !== false && (
+              <Link
+                to="/dashboard/subscriptions"
+                className="block rounded-2xl bg-[#07172C] hover:bg-[#0B2545] text-white px-4 py-3 shadow-sm transition-colors group"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#7CC4FF] font-semibold">
+                      <FaCrown size={9} /> Monthly Passes · From ₹{lowestPassPrice}
+                    </p>
+                    <p className="font-display text-[13.5px] font-bold leading-snug mt-0.5">
+                      Dry cleaning + bonus ironing included
+                    </p>
+                    <p className="text-[11px] text-slate-300 mt-0.5">
+                      Save up to 35% every month vs pay-per-order
+                    </p>
+                  </div>
+                  <FaArrowRight
+                    size={12}
+                    className="text-[#7CC4FF] group-hover:translate-x-0.5 transition-transform shrink-0"
+                  />
+                </div>
+              </Link>
+            )}
           </div>
         </div>
       </main>

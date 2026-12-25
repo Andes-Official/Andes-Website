@@ -418,7 +418,7 @@ const GroupedServiceCard = ({
                   ₹0
                 </span>
                 <span className="text-[11px] text-slate-400 line-through tabular-nums">
-                  ₹{currentPrice}/{service.unit}
+                  ₹{priceInfo.isPassRate ? effectivePaidPrice : currentPrice}/{service.unit}
                 </span>
               </>
             ) : (
@@ -436,10 +436,14 @@ const GroupedServiceCard = ({
             )}
           </div>
           <div className="flex flex-wrap items-center gap-1.5 mt-1">
-            {priceInfo.isPassRate && !showFreePrice && (
+            {priceInfo.isPassRate && (
               <span className="inline-flex items-center gap-1 rounded-full border border-[#B7D6F7] bg-[#EAF4FF] text-[#0A4E9B] px-2 py-0.5 text-[9.5px] font-semibold">
                 <span className="w-1 h-1 rounded-full bg-[#0A6FD8]" />
-                <span>Andes Pass · ₹{effectivePaidPrice}/{service.unit}</span>
+                <span>
+                  {showFreePrice
+                    ? `Pass ₹${effectivePaidPrice}/pc`
+                    : `Andes Pass · ₹${effectivePaidPrice}/${service.unit}`}
+                </span>
               </span>
             )}
             {passCover.eligible && tierTheme ? (

@@ -78,21 +78,23 @@ const CartSidebar = ({
 
   if (totalItems === 0) {
     return (
-      <div className="bg-white rounded-3xl border border-[#E5E1D8] shadow-[0_8px_30px_rgba(8,27,51,0.04)] p-6 sticky top-[148px]">
-        <div className="flex items-center justify-between mb-4">
+      <div className="bg-white rounded-3xl border border-[#E5E1D8] shadow-[0_8px_30px_rgba(8,27,51,0.04)] p-5">
+        <div className="flex items-center justify-between mb-3">
           <h3 className="font-display text-base font-extrabold text-[#0B2545]">Your bag</h3>
           <span className="text-xs font-semibold text-slate-400">0 items</span>
         </div>
-        <div className="text-center py-8 px-2">
-          <div className="bg-[#F4F8FD] rounded-2xl w-14 h-14 mx-auto mb-3.5 flex items-center justify-center text-brand/40">
-            <FaShoppingBag size={20} />
+        <div className="text-center py-5 px-2">
+          <div className="bg-[#F4F8FD] rounded-2xl w-12 h-12 mx-auto mb-3 flex items-center justify-center text-brand/40">
+            <FaShoppingBag size={18} />
           </div>
           <p className="text-sm font-bold text-[#0B2545]">Start building your bag</p>
           <p className="text-xs text-slate-500 mt-1 leading-relaxed">
             {showAlwaysFree
               ? 'Always free pickup & delivery on your account.'
               : freeDeliveryMin < 100000
-                ? `Min. order ₹${minOrderValue}. ${deliveryFee > 0 ? `₹${deliveryFee} delivery below ₹${freeDeliveryMin}, free above.` : `Free pickup & delivery on orders ₹${freeDeliveryMin}+.`}`
+                ? freeDeliveryMin <= minOrderValue
+                  ? `Min. order ₹${minOrderValue} · Free pickup & delivery included.`
+                  : `Min. order ₹${minOrderValue}. ${deliveryFee > 0 ? `₹${deliveryFee} delivery below ₹${freeDeliveryMin}, free above.` : `Free pickup & delivery on orders ₹${freeDeliveryMin}+.`}`
                 : `Add per-kg wash loads or per-piece garments to continue.`}
           </p>
         </div>
@@ -101,7 +103,7 @@ const CartSidebar = ({
   }
 
   return (
-    <div className="bg-white rounded-3xl border border-[#E5E1D8] shadow-[0_12px_32px_rgba(8,27,51,0.07)] p-5 sticky top-[148px]">
+    <div className="bg-white rounded-3xl border border-[#E5E1D8] shadow-[0_12px_32px_rgba(8,27,51,0.07)] p-5">
       <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
         <div className="flex items-center gap-2">
           <h3 className="font-display text-base font-extrabold text-[#0B2545]">Your bag</h3>
