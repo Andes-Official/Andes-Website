@@ -98,12 +98,28 @@ const ContactUs = () => {
   return (
     <div className="holiday-winter-section min-h-screen bg-[#F6F4EF] font-sans text-[#081B33]">
       <Helmet>
-        <title>Contact Us | Andes Laundry</title>
+        <title>Contact Andes &amp; 24/7 Shreya AI | Andes Laundry Pune</title>
         <meta
           name="description"
-          content="Call Shreya, our AI voice assistant on +91 86260 76578, or message the Andes Laundry Pune team for order support and partnerships."
+          content="Call Shreya, our 24/7 AI voice assistant on +91 86260 76578, or reach our Pune team (8 AM – 10 PM) on WhatsApp and care@andes.co.in."
         />
         <link rel="canonical" href="https://andes.co.in/contact" />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://andes.co.in/contact" />
+        <meta property="og:title" content="Contact Andes & 24/7 Shreya AI | Andes Laundry Pune" />
+        <meta
+          property="og:description"
+          content="Call Shreya, our 24/7 AI voice assistant on +91 86260 76578, or reach our Pune team (8 AM – 10 PM) on WhatsApp and care@andes.co.in."
+        />
+        <meta property="og:image" content="https://andes.co.in/og/contact.jpg?v=1" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:url" content="https://andes.co.in/contact" />
+        <meta name="twitter:title" content="Contact Andes & 24/7 Shreya AI | Andes Laundry Pune" />
+        <meta
+          name="twitter:description"
+          content="Call Shreya, our 24/7 AI voice assistant on +91 86260 76578, or reach our Pune team (8 AM – 10 PM) on WhatsApp and care@andes.co.in."
+        />
+        <meta name="twitter:image" content="https://andes.co.in/og/contact.jpg?v=1" />
       </Helmet>
 
       {/* Deep Ink Editorial Hero + Shreya AI Voice Care Spotlight */}

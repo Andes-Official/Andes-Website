@@ -96,12 +96,28 @@ const AndesAssured = () => {
   return (
     <div className="bg-white min-h-screen font-sans text-[#081B33]">
       <Helmet>
-        <title>Andes Assured | Our Garment Care Guarantee</title>
+        <title>Andes Assured — Our Garment Care Guarantee | Andes Laundry</title>
         <meta
           name="description"
-          content="Read the Andes Assured guarantee covering 10x damage protection, free 24-hour re-washes, 5-point garment inspection, and separate-load RO washing in Pune."
+          content="Every order is protected by Andes Assured: up to 10× garment damage cover, free 24-hour re-wash guarantee, 5-point inspection, and 100% separate RO-water drums."
         />
         <link rel="canonical" href="https://andes.co.in/andes-assured" />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://andes.co.in/andes-assured" />
+        <meta property="og:title" content="Andes Assured — Our Garment Care Guarantee | Andes Laundry" />
+        <meta
+          property="og:description"
+          content="Every order is protected by Andes Assured: up to 10× garment damage cover, free 24-hour re-wash guarantee, 5-point inspection, and 100% separate RO-water drums."
+        />
+        <meta property="og:image" content="https://andes.co.in/og/andes-assured.jpg?v=1" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:url" content="https://andes.co.in/andes-assured" />
+        <meta name="twitter:title" content="Andes Assured — Our Garment Care Guarantee | Andes Laundry" />
+        <meta
+          name="twitter:description"
+          content="Every order is protected by Andes Assured: up to 10× garment damage cover, free 24-hour re-wash guarantee, 5-point inspection, and 100% separate RO-water drums."
+        />
+        <meta name="twitter:image" content="https://andes.co.in/og/andes-assured.jpg?v=1" />
       </Helmet>
 
       {/* Deep Ink Editorial Hero */}

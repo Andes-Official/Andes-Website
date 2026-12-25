@@ -104,12 +104,28 @@ const PrivacyPolicy = () => {
     return (
         <>
             <Helmet>
-                <title>ANDES Services - Privacy Policy</title>
+                <title>Privacy Policy | Andes Laundry</title>
                 <meta
                     name="description"
-                    content="Read the Privacy Policy for ANDES Services Pvt. Ltd. — how we collect, use, and protect your personal information."
+                    content="Read the Privacy Policy for ANDES Services Pvt. Ltd. — how we collect, use, and protect your personal and order information."
                 />
                 <link rel="canonical" href="https://andes.co.in/privacypolicy" />
+                <meta property="og:type" content="website" />
+                <meta property="og:url" content="https://andes.co.in/privacypolicy" />
+                <meta property="og:title" content="Privacy Policy | Andes Laundry" />
+                <meta
+                    property="og:description"
+                    content="Read the Privacy Policy for ANDES Services Pvt. Ltd. — how we collect, use, and protect your personal and order information."
+                />
+                <meta property="og:image" content="https://andes.co.in/og/andes-assured.jpg?v=1" />
+                <meta name="twitter:card" content="summary_large_image" />
+                <meta name="twitter:url" content="https://andes.co.in/privacypolicy" />
+                <meta name="twitter:title" content="Privacy Policy | Andes Laundry" />
+                <meta
+                    name="twitter:description"
+                    content="Read the Privacy Policy for ANDES Services Pvt. Ltd. — how we collect, use, and protect your personal and order information."
+                />
+                <meta name="twitter:image" content="https://andes.co.in/og/andes-assured.jpg?v=1" />
             </Helmet>
 
             <div className="min-h-screen bg-[#F6F4EF] font-sans text-[#081B33]">

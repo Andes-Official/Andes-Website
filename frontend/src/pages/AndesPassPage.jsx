@@ -80,12 +80,28 @@ const AndesPassPage = () => {
   return (
     <div className="min-h-screen bg-[#F6F4EF] text-[#081B33] font-sans pb-24 md:pb-0">
       <Helmet>
-        <title>Andes Pass | VIP Laundry Perks on Every Order</title>
+        <title>Andes Pass — VIP Laundry Perks for ₹49 | Andes Laundry</title>
         <meta
           name="description"
-          content="Get Andes Pass for ₹49 during Christmas Week (regular ₹99) for 30 days: free pickup & delivery above ₹149, 100% separate wash, ₹10 steam ironing, priority slots, and 120-min issue resolution."
+          content="Get Andes Pass for ₹49 during Christmas Week (regular ₹99) for 30 days: free pickup & delivery on ₹149+, 100% separate wash, ₹10 steam ironing, priority slots, and 120-min issue resolution."
         />
         <link rel="canonical" href="https://andes.co.in/pass" />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://andes.co.in/pass" />
+        <meta property="og:title" content="Andes Pass — VIP Laundry Perks for ₹49 | Andes Laundry" />
+        <meta
+          property="og:description"
+          content="Get Andes Pass for ₹49 during Christmas Week (regular ₹99) for 30 days: free pickup & delivery on ₹149+, 100% separate wash, ₹10 steam ironing, priority slots, and 120-min issue resolution."
+        />
+        <meta property="og:image" content="https://andes.co.in/og/pass.jpg?v=1" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:url" content="https://andes.co.in/pass" />
+        <meta name="twitter:title" content="Andes Pass — VIP Laundry Perks for ₹49 | Andes Laundry" />
+        <meta
+          name="twitter:description"
+          content="Get Andes Pass for ₹49 during Christmas Week (regular ₹99) for 30 days: free pickup & delivery on ₹149+, 100% separate wash, ₹10 steam ironing, priority slots, and 120-min issue resolution."
+        />
+        <meta name="twitter:image" content="https://andes.co.in/og/pass.jpg?v=1" />
       </Helmet>
 
       {/* Deep Andes Navy Editorial Hero */}
