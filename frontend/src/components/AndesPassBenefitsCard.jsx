@@ -11,13 +11,13 @@ const formatShortDate = (dateVal) => {
   return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 };
 
-const COMPACT_PIECE_LABELS = {
-  iron: 'Iron',
-  ironing: 'Iron',
+const LEDGER_PIECE_LABELS = {
+  iron: 'Ironing',
+  ironing: 'Ironing',
   dry_cleaning: 'Dry Clean',
   shoe_cleaning: 'Shoes',
-  wash_fold: 'W&F',
-  wash_iron: 'W&I',
+  wash_fold: 'Wash',
+  wash_iron: 'Wash',
 };
 
 const buildBalanceCells = (sub) => {
@@ -30,9 +30,10 @@ const buildBalanceCells = (sub) => {
     const remText = Number.isInteger(rem) ? String(rem) : rem.toFixed(1);
     cells.push({
       key: 'kg',
-      value: `${remText}/${total}`,
+      left: remText,
+      total: String(total),
       unit: 'kg',
-      label: sub.kgService === 'wash_fold' ? 'W&F' : 'W&I',
+      label: 'Wash',
     });
   }
 
@@ -43,9 +44,10 @@ const buildBalanceCells = (sub) => {
       const left = Number(sub.piecesLeft?.[k] ?? total);
       cells.push({
         key: k,
-        value: `${left}/${total}`,
+        left: String(left),
+        total: String(total),
         unit: '',
-        label: COMPACT_PIECE_LABELS[k] || PIECE_LABELS[k] || k,
+        label: LEDGER_PIECE_LABELS[k] || PIECE_LABELS[k] || k,
       });
     }
   }
@@ -54,26 +56,14 @@ const buildBalanceCells = (sub) => {
     const tot = Number(sub.pickupsTotal || 0);
     cells.push({
       key: 'pickups',
-      value: tot > 0 ? `${sub.pickupsLeft}/${tot}` : String(sub.pickupsLeft),
+      left: String(sub.pickupsLeft),
+      total: tot > 0 ? String(tot) : '',
       unit: '',
       label: 'Pickups',
     });
   }
 
   return cells;
-};
-
-const buildPassExtraChipLabel = (pass) => {
-  const hasSep = pass?.separateWash !== false;
-  const hasPriority = pass?.prioritySlots !== false;
-  const has120 = pass?.guarantee120Min !== false;
-  if (hasSep && hasPriority) return 'Separate wash · Priority';
-  if (hasSep && has120) return 'Separate wash · 120-min';
-  if (hasPriority && has120) return 'Priority · 120-min';
-  if (hasSep) return 'Separate wash';
-  if (hasPriority) return 'Priority slots';
-  if (has120) return '120-min guarantee';
-  return '';
 };
 
 const buildPassFooterText = (pass, cashbackConfig) => {
@@ -104,14 +94,13 @@ export const ServicesMembershipCard = ({
   const regSteamRate = Number(activePass?.regularSteamIroningRate ?? 15);
   const freeDel = Number(activePass?.freeDeliveryAbove ?? 149);
   const hasSteamPerk = Boolean(hasPass && activePass?.freeSteamIroningUpgrade !== false);
-  const passExtraLabel = hasPass ? buildPassExtraChipLabel(activePass) : '';
   const passExpiryShort = hasPass ? formatShortDate(activePass?.expiryDate) : '';
   const subExpiryShort = hasSub && !isUnlimited ? formatShortDate(activeSubscription?.expiryDate) : '';
   const showCashback = Boolean(
     !isUnlimited && cashbackConfig?.enabled && Number(cashbackConfig.percent) > 0
   );
 
-  // ── Scenario 1: Mobile compact single-strip summary ────────────────────
+  // ── Mobile compact single-strip summary ────────────────────────────────
   if (variant === 'compact') {
     if (isUnlimited) {
       const theme = getTierTheme(activeSubscription);
@@ -120,8 +109,8 @@ export const ServicesMembershipCard = ({
           <span aria-hidden="true" className={`absolute left-0 top-0 bottom-0 w-[3px] ${theme.softAccentSpine}`} />
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="font-display text-xs font-bold tracking-tight truncate">
-                {activeSubscription.label || 'Employee Benefit'} · Unlimited
+              <p className={`font-mono text-[9.5px] font-semibold uppercase tracking-[0.16em] ${theme.softEyebrow}`}>
+                ATELIER · UNLIMITED
               </p>
               <p className={`text-[11px] truncate mt-0.5 ${theme.softMuted}`}>
                 Every service, pickup &amp; fee billed ₹0
@@ -143,38 +132,26 @@ export const ServicesMembershipCard = ({
       const theme = getTierTheme(activeSubscription);
       const cells = buildBalanceCells(activeSubscription);
       const summaryBits = cells.map((c) => {
-        const left = String(c.value).split('/')[0];
-        if (c.key === 'kg') return `${left} kg`;
-        if (c.key === 'dry_cleaning') return `${left} DC`;
-        if (c.key === 'pickups') return `${left} pickup${left === '1' ? '' : 's'}`;
-        return `${left} ${c.label.toLowerCase()}`;
+        if (c.key === 'kg') return `${c.left} kg`;
+        if (c.key === 'dry_cleaning') return `${c.left} DC`;
+        if (c.key === 'pickups') return `${c.left} pickup${c.left === '1' ? '' : 's'}`;
+        if (c.key === 'iron' || c.key === 'ironing') return `${c.left} iron`;
+        return `${c.left} ${c.label.toLowerCase()}`;
       });
       if (hasSteamPerk) summaryBits.push(`₹${steamRate} steam`);
-      if (hasPass && (freeDel <= 0 || freeDel < 300)) {
-        summaryBits.push(freeDel <= 0 ? 'Free del' : `₹${freeDel}+ free del`);
-      } else if (!hasPass && showCashback) {
-        summaryBits.push(`${cashbackConfig.percent}% cashback`);
-      }
+
+      const eyebrowText = hasPass
+        ? `${theme.shortName.toUpperCase()} · + ANDES PASS`
+        : theme.code;
 
       return (
         <div className={`relative overflow-hidden rounded-2xl border pl-4 pr-3.5 py-2.5 ${theme.softSurface} ${className}`}>
           <span aria-hidden="true" className={`absolute left-0 top-0 bottom-0 w-[3px] ${theme.softAccentSpine}`} />
           <div className="flex items-center justify-between gap-2.5">
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="font-display text-xs font-bold tracking-tight truncate">
-                  {activeSubscription.label || `${theme.shortName} Subscription`}
-                </span>
-                {hasPass && (
-                  <Link
-                    to="/dashboard/pass"
-                    className="inline-flex items-center gap-1 rounded-full bg-[#EAF4FF] border border-[#B7D6F7] text-[#0A4E9B] px-1.5 py-0.5 text-[9.5px] font-semibold leading-none shrink-0"
-                  >
-                    <span className="w-1 h-1 rounded-full bg-[#0A6FD8]" />
-                    <span>Pass</span>
-                  </Link>
-                )}
-              </div>
+              <p className={`font-mono text-[9.5px] font-semibold uppercase tracking-[0.16em] truncate ${theme.softEyebrow}`}>
+                {eyebrowText}
+              </p>
               <p className={`text-[11px] truncate mt-0.5 ${theme.softMuted}`}>
                 {summaryBits.length > 0 ? summaryBits.join(' · ') : 'Active benefits ready at checkout'}
               </p>
@@ -193,17 +170,17 @@ export const ServicesMembershipCard = ({
 
     // Pass only (compact)
     const passBits = [];
-    if (hasSteamPerk) passBits.push(`₹${steamRate}/pc steam`);
-    passBits.push(freeDel <= 0 ? 'Free del' : `₹${freeDel}+ free del`);
+    if (hasSteamPerk) passBits.push(`Steam iron ₹${steamRate}/pc`);
+    passBits.push(freeDel <= 0 ? 'Free delivery' : `Free delivery ₹${freeDel}+`);
     if (activePass.separateWash !== false) passBits.push('Separate wash');
     return (
       <div className={`relative overflow-hidden rounded-2xl border border-[#C5DCF6] bg-[#F4F9FF] text-[#081B33] pl-4 pr-3.5 py-2.5 ${className}`}>
         <span aria-hidden="true" className="absolute left-0 top-0 bottom-0 w-[3px] bg-[#0A6FD8]" />
         <div className="flex items-center justify-between gap-2.5">
           <div className="min-w-0">
-            <span className="font-display text-xs font-bold tracking-tight truncate block">
-              {activePass.label || 'Andes Pass'}
-            </span>
+            <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.16em] text-[#0A5EC2]">
+              ANDES PASS
+            </p>
             <p className="text-[11px] text-[#4A617A] truncate mt-0.5">
               {passBits.join(' · ')}
             </p>
@@ -220,37 +197,46 @@ export const ServicesMembershipCard = ({
     );
   }
 
-  // ── Scenario 2: Desktop sidebar — Employee Benefit (unlimited) ─────────
+  // ── Desktop sidebar: Employee Benefit (unlimited) ──────────────────────
   if (isUnlimited) {
     const theme = getTierTheme(activeSubscription);
     return (
-      <div className={`relative overflow-hidden rounded-2xl border pl-4 pr-3.5 py-3 ${theme.softSurface} ${className}`}>
+      <div className={`relative overflow-hidden rounded-2xl border pl-5 pr-4 py-3.5 space-y-2.5 ${theme.softSurface} ${className}`}>
         <span aria-hidden="true" className={`absolute left-0 top-0 bottom-0 w-[3px] ${theme.softAccentSpine}`} />
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${theme.badgeDot}`} />
-            <p className="font-display text-[13.5px] font-bold tracking-tight truncate">
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <p className={`font-mono text-[9.5px] font-semibold uppercase tracking-[0.18em] truncate ${theme.softEyebrow}`}>
+              ATELIER · TEAM ALL-ACCESS
+            </p>
+            <Link
+              to="/dashboard/subscriptions"
+              className={`text-[11px] font-semibold shrink-0 ${theme.softEyebrow} hover:underline`}
+            >
+              Details
+            </Link>
+          </div>
+          <div className="flex items-baseline justify-between gap-2 mt-0.5">
+            <p className="font-display text-[15px] font-bold tracking-tight truncate">
               {activeSubscription.label || 'Employee Benefit'}
             </p>
-            <span className={`font-mono text-[9.5px] uppercase tracking-wider font-semibold shrink-0 ${theme.softEyebrow}`}>
-              · Unlimited
+            <span className={`font-mono text-[10px] uppercase tracking-wider font-semibold shrink-0 ${theme.softEyebrow}`}>
+              Unlimited
             </span>
           </div>
-          <Link
-            to="/dashboard/subscriptions"
-            className={`text-[11px] font-semibold shrink-0 ${theme.softEyebrow} hover:underline`}
-          >
-            Details
-          </Link>
         </div>
-        <p className={`text-[11.5px] mt-1 ${theme.softMuted}`}>
-          Every service, pickup &amp; fee billed ₹0
-        </p>
+        <div className={`flex items-center justify-between gap-2 border-t ${theme.softRule} pt-2.5`}>
+          <p className={`text-[11.5px] truncate ${theme.softMuted}`}>
+            Every service, pickup &amp; fee billed ₹0
+          </p>
+          <span className={`font-mono text-[10px] uppercase tracking-wider font-semibold shrink-0 ${theme.softEyebrow}`}>
+            ACTIVE
+          </span>
+        </div>
       </div>
     );
   }
 
-  // ── Scenario 3: Desktop sidebar — Subscription (alone or + Andes Pass) ─
+  // ── Desktop sidebar: Subscription (alone or + Andes Pass) ──────────────
   if (hasSub) {
     const theme = getTierTheme(activeSubscription);
     const title = activeSubscription.label || `${theme.shortName} Subscription`;
@@ -262,57 +248,84 @@ export const ServicesMembershipCard = ({
         ? 'grid-cols-3'
         : 'grid-cols-4';
 
-    const showPassFreeDel = hasPass && (freeDel <= 0 || freeDel < 300);
+    const footerItems = [];
+    if (hasPass) {
+      if (hasSteamPerk) footerItems.push(`Steam iron ₹${steamRate}`);
+      if (freeDel <= 0 || freeDel < 300) {
+        footerItems.push(freeDel <= 0 ? 'Free delivery' : `Free del. ₹${freeDel}+`);
+      }
+      if (showCashback) {
+        footerItems.push(`${cashbackConfig.percent}% cashback`);
+      } else if (activePass.separateWash !== false) {
+        footerItems.push('Separate wash');
+      }
+    } else if (showCashback) {
+      footerItems.push(`${cashbackConfig.percent}% wallet cashback on ₹${effectiveCashbackMinOrder}+`);
+    } else {
+      footerItems.push('Auto-applied at checkout');
+    }
+    const footerLine = footerItems.join(' · ');
 
     return (
-      <div className={`relative overflow-hidden rounded-2xl border pl-4 pr-3.5 py-3 space-y-2.5 ${theme.softSurface} ${className}`}>
+      <div className={`relative overflow-hidden rounded-2xl border pl-5 pr-4 py-3.5 space-y-3 ${theme.softSurface} ${className}`}>
         <span aria-hidden="true" className={`absolute left-0 top-0 bottom-0 w-[3px] ${theme.softAccentSpine}`} />
 
-        {/* 1-line header */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span className="font-display text-[13.5px] font-bold tracking-tight truncate">
-              {title}
-            </span>
-            {hasPass && (
-              <Link
-                to="/dashboard/pass"
-                title={passExpiryShort ? `Andes Pass · till ${passExpiryShort}` : 'Manage Andes Pass'}
-                className="inline-flex items-center gap-1 rounded-full bg-[#EAF4FF] hover:bg-[#DCEEFF] border border-[#B7D6F7] text-[#0A4E9B] px-1.5 py-0.5 text-[9.5px] font-semibold leading-none shrink-0 transition-colors"
-              >
-                <span className="w-1 h-1 rounded-full bg-[#0A6FD8]" />
-                <span>Pass</span>
-              </Link>
-            )}
-          </div>
-          <div className="flex items-center gap-2 shrink-0 text-[11px]">
-            {subExpiryShort && (
-              <span className={`${theme.softMuted} tabular-nums`}>
-                till {subExpiryShort}
+        {/* Clean 2-line header */}
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0 font-mono text-[9.5px] font-semibold uppercase tracking-[0.16em]">
+              <span className={`shrink-0 ${theme.softEyebrow}`}>
+                {hasPass ? theme.shortName : theme.code}
               </span>
-            )}
+              {hasPass && (
+                <>
+                  <span className="opacity-40">·</span>
+                  <Link
+                    to="/dashboard/pass"
+                    title={passExpiryShort ? `Andes Pass · till ${passExpiryShort}` : 'Manage Andes Pass'}
+                    className="text-[#0A5EC2] hover:underline truncate"
+                  >
+                    + ANDES PASS
+                  </Link>
+                </>
+              )}
+            </div>
             <Link
               to="/dashboard/subscriptions"
-              className={`font-semibold ${theme.softEyebrow} hover:underline`}
+              className={`text-[11px] font-semibold shrink-0 ${theme.softEyebrow} hover:underline`}
             >
               Details
             </Link>
           </div>
+          <div className="flex items-baseline justify-between gap-2 mt-0.5">
+            <p className="font-display text-[15px] font-bold tracking-tight truncate">
+              {title}
+            </p>
+            {subExpiryShort && (
+              <span className={`text-[11px] shrink-0 tabular-nums ${theme.softMuted}`}>
+                Till {subExpiryShort}
+              </span>
+            )}
+          </div>
         </div>
 
-        {/* 1-row balance grid */}
+        {/* Hairline balance strip directly on surface */}
         {cells.length > 0 && (
-          <div className={`grid ${gridColsClass} gap-1.5`}>
+          <div className={`grid ${gridColsClass} divide-x ${theme.softRule} border-y ${theme.softRule} py-2.5`}>
             {cells.map((cell) => (
-              <div
-                key={cell.key}
-                className="rounded-xl bg-white/80 border border-black/[0.06] px-2 py-1.5 text-center min-w-0"
-              >
-                <p className={`font-display text-[12.5px] font-bold leading-tight tabular-nums truncate ${theme.softValue}`}>
-                  {cell.value}
-                  {cell.unit ? <span className="text-[10px] font-semibold ml-0.5">{cell.unit}</span> : null}
+              <div key={cell.key} className="px-2 first:pl-0 last:pr-0 text-center min-w-0">
+                <p className="leading-none truncate">
+                  <span className={`font-display text-[15px] font-bold tabular-nums ${theme.softValue}`}>
+                    {cell.left}
+                  </span>
+                  {cell.total && (
+                    <span className={`text-[11px] font-medium tabular-nums ${theme.softMuted}`}>
+                      /{cell.total}
+                      {cell.unit ? ` ${cell.unit}` : ''}
+                    </span>
+                  )}
                 </p>
-                <p className={`text-[10px] leading-tight truncate mt-0.5 ${theme.softMuted}`}>
+                <p className={`text-[11px] leading-tight truncate mt-0.5 ${theme.softMuted}`}>
                   {cell.label}
                 </p>
               </div>
@@ -320,39 +333,26 @@ export const ServicesMembershipCard = ({
           </div>
         )}
 
-        {/* Single deduplicated perk chip row */}
-        {(hasSteamPerk || showPassFreeDel || passExtraLabel || showCashback) && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {hasSteamPerk && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF4FF] border border-[#B7D6F7] text-[#0A4E9B] px-2 py-0.5 text-[10px] font-semibold leading-tight tabular-nums">
-                <span>Steam iron ₹{steamRate}/pc</span>
-                {regSteamRate > steamRate && (
-                  <span className="line-through text-[#6384A6] font-normal">₹{regSteamRate}</span>
-                )}
-              </span>
-            )}
-            {showPassFreeDel && (
-              <span className="inline-flex items-center rounded-full bg-[#EAF4FF] border border-[#B7D6F7] text-[#0A4E9B] px-2 py-0.5 text-[10px] font-semibold leading-tight tabular-nums">
-                {freeDel <= 0 ? 'Free delivery' : `Free delivery ₹${freeDel}+`}
-              </span>
-            )}
-            {passExtraLabel && (
-              <span className="inline-flex items-center rounded-full bg-[#EAF4FF] border border-[#B7D6F7] text-[#0A4E9B] px-2 py-0.5 text-[10px] font-semibold leading-tight">
-                {passExtraLabel}
-              </span>
-            )}
-            {showCashback && (
-              <span className={`inline-flex items-center rounded-full bg-white/85 border ${theme.softRule} ${theme.softValue} px-2 py-0.5 text-[10px] font-semibold leading-tight tabular-nums`}>
-                {cashbackConfig.percent}% cashback (₹{effectiveCashbackMinOrder}+)
-              </span>
-            )}
-          </div>
-        )}
+        {/* Single quiet footer line */}
+        <div className="flex items-center justify-between gap-2 text-[11px]">
+          <p className={`truncate font-medium ${theme.softMuted}`} title={footerLine}>
+            {footerLine}
+          </p>
+          {hasPass ? (
+            <Link to="/dashboard/pass" className="text-[#0A5EC2] font-semibold shrink-0 hover:underline">
+              Pass
+            </Link>
+          ) : (
+            <span className={`font-mono text-[9.5px] uppercase tracking-wider font-semibold shrink-0 ${theme.softEyebrow}`}>
+              {activeSubscription.usedUp ? 'Used up' : 'Active'}
+            </span>
+          )}
+        </div>
       </div>
     );
   }
 
-  // ── Scenario 4: Desktop sidebar — Andes Pass only ──────────────────────
+  // ── Desktop sidebar: Andes Pass only ───────────────────────────────────
   const passStats = [];
   if (hasSteamPerk) {
     passStats.push({
@@ -366,14 +366,14 @@ export const ServicesMembershipCard = ({
     key: 'delivery',
     value: freeDel <= 0 ? 'Always' : `₹${freeDel}+`,
     strike: '',
-    label: 'Free Del.',
+    label: 'Free Delivery',
   });
   if (activePass.separateWash !== false) {
     passStats.push({
       key: 'separate',
       value: '100%',
       strike: '',
-      label: 'Separate',
+      label: 'Separate Wash',
     });
   }
   const passGridCols =
@@ -381,52 +381,58 @@ export const ServicesMembershipCard = ({
   const passFooter = buildPassFooterText(activePass, cashbackConfig);
 
   return (
-    <div className={`relative overflow-hidden rounded-2xl border border-[#C5DCF6] bg-[#F4F9FF] text-[#081B33] pl-4 pr-3.5 py-3 space-y-2.5 ${className}`}>
+    <div className={`relative overflow-hidden rounded-2xl border border-[#C5DCF6] bg-[#F4F9FF] text-[#081B33] pl-5 pr-4 py-3.5 space-y-3 ${className}`}>
       <span aria-hidden="true" className="absolute left-0 top-0 bottom-0 w-[3px] bg-[#0A6FD8]" />
 
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#0A6FD8] shrink-0" />
-          <span className="font-display text-[13.5px] font-bold tracking-tight truncate">
-            {activePass.label || 'Andes Pass'}
-          </span>
-        </div>
-        <div className="flex items-center gap-2 shrink-0 text-[11px]">
-          {passExpiryShort && (
-            <span className="text-[#4A617A] tabular-nums">till {passExpiryShort}</span>
-          )}
-          <Link to="/dashboard/pass" className="font-semibold text-[#0A5EC2] hover:underline">
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.18em] text-[#0A5EC2]">
+            ANDES PASS · VIP PERKS
+          </p>
+          <Link to="/dashboard/pass" className="text-[11px] font-semibold text-[#0A5EC2] shrink-0 hover:underline">
             Manage
           </Link>
         </div>
+        <div className="flex items-baseline justify-between gap-2 mt-0.5">
+          <p className="font-display text-[15px] font-bold tracking-tight truncate">
+            {activePass.label || 'Andes Pass'}
+          </p>
+          {passExpiryShort && (
+            <span className="text-[11px] text-[#4A617A] shrink-0 tabular-nums">
+              Till {passExpiryShort}
+            </span>
+          )}
+        </div>
       </div>
 
-      <div className={`grid ${passGridCols} gap-1.5`}>
+      <div className={`grid ${passGridCols} divide-x divide-[#D7E6F8] border-y border-[#D7E6F8] py-2.5`}>
         {passStats.map((stat) => (
-          <div
-            key={stat.key}
-            className="rounded-xl bg-white/85 border border-[#D4E6FA] px-2 py-1.5 text-center min-w-0"
-          >
-            <p className="font-display text-[12.5px] font-bold leading-tight text-[#081B33] tabular-nums truncate">
-              {stat.value}
+          <div key={stat.key} className="px-2 first:pl-0 last:pr-0 text-center min-w-0">
+            <p className="leading-none truncate">
+              <span className="font-display text-[15px] font-bold text-[#081B33] tabular-nums">
+                {stat.value}
+              </span>
               {stat.strike && (
-                <span className="ml-1 text-[10px] font-normal text-[#6B84A0] line-through">
+                <span className="ml-1 text-[10.5px] font-normal text-[#6B84A0] line-through tabular-nums">
                   {stat.strike}
                 </span>
               )}
             </p>
-            <p className="text-[10px] leading-tight text-[#4A617A] truncate mt-0.5">
+            <p className="text-[11px] leading-tight text-[#4A617A] truncate mt-0.5">
               {stat.label}
             </p>
           </div>
         ))}
       </div>
 
-      {passFooter && (
-        <p className="text-[10.5px] text-[#3C5672] font-medium truncate">
-          {passFooter}
+      <div className="flex items-center justify-between gap-2 text-[11px]">
+        <p className="truncate font-medium text-[#4A617A]" title={passFooter || 'VIP perks active'}>
+          {passFooter || 'VIP perks active'}
         </p>
-      )}
+        <span className="font-mono text-[9.5px] uppercase tracking-wider font-semibold text-[#0A5EC2] shrink-0">
+          ACTIVE
+        </span>
+      </div>
     </div>
   );
 };
