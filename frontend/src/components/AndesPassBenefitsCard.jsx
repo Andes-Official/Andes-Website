@@ -100,7 +100,7 @@ export const ServicesMembershipCard = ({
     !isUnlimited && cashbackConfig?.enabled && Number(cashbackConfig.percent) > 0
   );
 
-  // ── Mobile compact single-strip summary ────────────────────────────────
+  // ── Mobile compact hairline card (mirrors desktop aesthetic) ───────────
   if (variant === 'compact') {
     if (isUnlimited) {
       const theme = getTierTheme(activeSubscription);
@@ -131,30 +131,45 @@ export const ServicesMembershipCard = ({
     if (hasSub) {
       const theme = getTierTheme(activeSubscription);
       const cells = buildBalanceCells(activeSubscription);
-      const summaryBits = cells.map((c) => {
-        if (c.key === 'kg') return `${c.left} kg`;
-        if (c.key === 'dry_cleaning') return `${c.left} DC`;
-        if (c.key === 'pickups') return `${c.left} pickup${c.left === '1' ? '' : 's'}`;
-        if (c.key === 'iron' || c.key === 'ironing') return `${c.left} iron`;
-        return `${c.left} ${c.label.toLowerCase()}`;
-      });
-      if (hasSteamPerk) summaryBits.push(`₹${steamRate} steam`);
-
-      const eyebrowText = hasPass
-        ? `${theme.shortName.toUpperCase()} · + ANDES PASS`
-        : theme.code;
+      const compactCols =
+        cells.length <= 2 ? 'grid-cols-2' : cells.length === 3 ? 'grid-cols-3' : 'grid-cols-4';
+      const compactFooterItems = [];
+      if (hasPass) {
+        if (hasSteamPerk) compactFooterItems.push(`Steam iron ₹${steamRate}`);
+        if (freeDel <= 0 || freeDel < 300) {
+          compactFooterItems.push(freeDel <= 0 ? 'Free delivery' : `Free del. ₹${freeDel}+`);
+        }
+        if (showCashback) {
+          compactFooterItems.push(`${cashbackConfig.percent}% cashback`);
+        } else if (activePass.separateWash !== false) {
+          compactFooterItems.push('Separate wash');
+        }
+      } else if (showCashback) {
+        compactFooterItems.push(`${cashbackConfig.percent}% wallet cashback on ₹${effectiveCashbackMinOrder}+`);
+      } else {
+        compactFooterItems.push('Auto-applied at checkout');
+      }
+      const compactFooterLine = compactFooterItems.join(' · ');
 
       return (
-        <div className={`relative overflow-hidden rounded-2xl border pl-4 pr-3.5 py-2.5 ${theme.softSurface} ${className}`}>
+        <div className={`relative overflow-hidden rounded-2xl border pl-4 pr-3.5 py-3 space-y-2 ${theme.softSurface} ${className}`}>
           <span aria-hidden="true" className={`absolute left-0 top-0 bottom-0 w-[3px] ${theme.softAccentSpine}`} />
-          <div className="flex items-center justify-between gap-2.5">
-            <div className="min-w-0">
-              <p className={`font-mono text-[9.5px] font-semibold uppercase tracking-[0.16em] truncate ${theme.softEyebrow}`}>
-                {eyebrowText}
-              </p>
-              <p className={`text-[11px] truncate mt-0.5 ${theme.softMuted}`}>
-                {summaryBits.length > 0 ? summaryBits.join(' · ') : 'Active benefits ready at checkout'}
-              </p>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0 font-mono text-[9.5px] font-semibold uppercase tracking-[0.15em]">
+              <span className={`shrink-0 ${theme.softEyebrow}`}>
+                {hasPass ? theme.shortName : theme.code}
+              </span>
+              {hasPass && (
+                <>
+                  <span className="opacity-40">·</span>
+                  <Link
+                    to="/dashboard/pass"
+                    className="text-[#0A5EC2] hover:underline truncate"
+                  >
+                    + ANDES PASS
+                  </Link>
+                </>
+              )}
             </div>
             <Link
               to="/dashboard/subscriptions"
@@ -164,27 +179,74 @@ export const ServicesMembershipCard = ({
               <FaArrowRight size={9} />
             </Link>
           </div>
+          {cells.length > 0 && (
+            <div className={`grid ${compactCols} divide-x ${theme.softRule} border-y ${theme.softRule} py-2`}>
+              {cells.map((cell) => (
+                <div key={cell.key} className="px-1.5 first:pl-0 last:pr-0 text-center min-w-0">
+                  <p className="leading-none whitespace-nowrap">
+                    <span className={`font-display text-[14px] font-bold tabular-nums ${theme.softValue}`}>
+                      {cell.left}
+                    </span>
+                    {cell.total && (
+                      <span className={`text-[10.5px] font-medium tabular-nums ${theme.softMuted}`}>
+                        /{cell.total}
+                        {cell.unit ? ` ${cell.unit}` : ''}
+                      </span>
+                    )}
+                  </p>
+                  <p className={`text-[10.5px] leading-tight truncate mt-0.5 ${theme.softMuted}`}>
+                    {cell.label}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-2 text-[11px]">
+            <p className={`truncate font-medium ${theme.softMuted}`} title={compactFooterLine}>
+              {compactFooterLine}
+            </p>
+            {subExpiryShort && (
+              <span className={`shrink-0 tabular-nums text-[10.5px] ${theme.softMuted}`}>
+                Till {subExpiryShort}
+              </span>
+            )}
+          </div>
         </div>
       );
     }
 
-    // Pass only (compact)
-    const passBits = [];
-    if (hasSteamPerk) passBits.push(`Steam iron ₹${steamRate}/pc`);
-    passBits.push(freeDel <= 0 ? 'Free delivery' : `Free delivery ₹${freeDel}+`);
-    if (activePass.separateWash !== false) passBits.push('Separate wash');
+    // Pass only (compact hairline card)
+    const compactPassStats = [];
+    if (hasSteamPerk) {
+      compactPassStats.push({
+        key: 'steam',
+        value: `₹${steamRate}/pc`,
+        label: 'Steam Iron',
+      });
+    }
+    compactPassStats.push({
+      key: 'delivery',
+      value: freeDel <= 0 ? 'Always' : `₹${freeDel}+`,
+      label: 'Free Del.',
+    });
+    if (activePass.separateWash !== false) {
+      compactPassStats.push({
+        key: 'separate',
+        value: '100%',
+        label: 'Separate',
+      });
+    }
+    const compactPassCols =
+      compactPassStats.length <= 1 ? 'grid-cols-1' : compactPassStats.length === 2 ? 'grid-cols-2' : 'grid-cols-3';
+    const compactPassFooter = buildPassFooterText(activePass, cashbackConfig);
+
     return (
-      <div className={`relative overflow-hidden rounded-2xl border border-[#C5DCF6] bg-[#F4F9FF] text-[#081B33] pl-4 pr-3.5 py-2.5 ${className}`}>
+      <div className={`relative overflow-hidden rounded-2xl border border-[#C5DCF6] bg-[#F4F9FF] text-[#081B33] pl-4 pr-3.5 py-3 space-y-2 ${className}`}>
         <span aria-hidden="true" className="absolute left-0 top-0 bottom-0 w-[3px] bg-[#0A6FD8]" />
-        <div className="flex items-center justify-between gap-2.5">
-          <div className="min-w-0">
-            <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.16em] text-[#0A5EC2]">
-              ANDES PASS
-            </p>
-            <p className="text-[11px] text-[#4A617A] truncate mt-0.5">
-              {passBits.join(' · ')}
-            </p>
-          </div>
+        <div className="flex items-center justify-between gap-2">
+          <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.16em] text-[#0A5EC2]">
+            ANDES PASS · VIP PERKS
+          </p>
           <Link
             to="/dashboard/pass"
             className="text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 text-[#0A5EC2] hover:underline"
@@ -192,6 +254,28 @@ export const ServicesMembershipCard = ({
             <span>Manage</span>
             <FaArrowRight size={9} />
           </Link>
+        </div>
+        <div className={`grid ${compactPassCols} divide-x divide-[#D7E6F8] border-y border-[#D7E6F8] py-2`}>
+          {compactPassStats.map((stat) => (
+            <div key={stat.key} className="px-1.5 first:pl-0 last:pr-0 text-center min-w-0">
+              <p className="font-display text-[14px] font-bold text-[#081B33] leading-none tabular-nums whitespace-nowrap">
+                {stat.value}
+              </p>
+              <p className="text-[10.5px] leading-tight text-[#4A617A] truncate mt-0.5">
+                {stat.label}
+              </p>
+            </div>
+          ))}
+        </div>
+        <div className="flex items-center justify-between gap-2 text-[11px]">
+          <p className="truncate font-medium text-[#4A617A]" title={compactPassFooter || 'VIP perks active'}>
+            {compactPassFooter || 'VIP perks active'}
+          </p>
+          {passExpiryShort && (
+            <span className="shrink-0 tabular-nums text-[10.5px] text-[#4A617A]">
+              Till {passExpiryShort}
+            </span>
+          )}
         </div>
       </div>
     );

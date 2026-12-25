@@ -464,10 +464,10 @@ const NewServicePage = () => {
 
       {/* Editorial Header */}
       <section className="bg-white border-b border-[#E5E1D8]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-4 sm:pt-8 sm:pb-6">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3.5 pb-3 sm:pt-8 sm:pb-6">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 lg:gap-4">
             <div className="space-y-1.5">
-              <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-[#081B33] tracking-[-0.035em] leading-tight">
+              <h1 className="font-display text-[1.45rem] sm:text-4xl font-extrabold text-[#081B33] tracking-[-0.035em] leading-tight">
                 Services &amp; live Pune rates
               </h1>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-[#526071] font-medium">
@@ -507,7 +507,7 @@ const NewServicePage = () => {
 
       {/* Native Sticky Search + Category Strip (sticks neatly below Navbar on mobile & desktop) */}
       <div className="sticky top-[60px] md:top-[72px] z-30 bg-white/95 backdrop-blur-md border-b border-[#E5E1D8]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row md:items-center gap-2.5 sm:gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-3 flex flex-col md:flex-row md:items-center gap-2 sm:gap-3">
           <div className="relative md:w-80 lg:w-96 shrink-0">
             <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
             <input
@@ -515,7 +515,7 @@ const NewServicePage = () => {
               placeholder="Search shirts, wash & fold, blazers, shoes..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-9 py-2.5 rounded-full bg-[#F6F4EF] border border-[#E5E1D8] focus:bg-white focus:border-[#0A6FD8] focus:ring-4 focus:ring-[#0A6FD8]/10 outline-none text-[16px] sm:text-sm text-[#081B33] placeholder:text-slate-400 transition-all"
+              className="w-full pl-9 pr-9 py-2 sm:py-2.5 rounded-full bg-[#F6F4EF] border border-[#E5E1D8] focus:bg-white focus:border-[#0A6FD8] focus:ring-4 focus:ring-[#0A6FD8]/10 outline-none text-[16px] sm:text-sm text-[#081B33] placeholder:text-slate-400 transition-all"
             />
             {searchQuery && (
               <button
@@ -547,7 +547,7 @@ const NewServicePage = () => {
 
       {/* Main 2-Column Catalog + Sticky Bag */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-8">
-        {(activeSubscription.active || (activePass.active && !activePass.inheritedFromEmployeeBenefit)) && (
+        {activeSubscription.active || (activePass.active && !activePass.inheritedFromEmployeeBenefit) ? (
           <div className="mb-4 lg:hidden">
             <AndesPassBenefitsCard
               variant="compact"
@@ -557,7 +557,16 @@ const NewServicePage = () => {
               effectiveCashbackMinOrder={effectiveCashbackMinOrder}
             />
           </div>
-        )}
+        ) : effectiveCashback.enabled ? (
+          <div className="mb-3 lg:hidden rounded-xl bg-[#0A6FD8] text-white px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-semibold">
+            <span className="truncate">
+              Earn {effectiveCashback.percent}% cashback on orders ₹{effectiveCashbackMinOrder}+
+            </span>
+            <span className="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold shrink-0">
+              LIVE
+            </span>
+          </div>
+        ) : null}
         {isInstant && (
           <div className="mb-5 sm:mb-7 bg-amber-50 border border-amber-200/90 rounded-2xl p-3.5 sm:p-5 flex items-center gap-3.5">
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
@@ -949,12 +958,12 @@ const NewServicePage = () => {
 
       {/* Mobile Floating Cart Bar (sits cleanly above BottomNav) */}
       {totalItems > 0 && (
-        <div className="lg:hidden fixed bottom-[68px] inset-x-3 z-40">
+        <div className="lg:hidden fixed bottom-[calc(64px+env(safe-area-inset-bottom,0px))] inset-x-3 z-40">
           <Link
             to="/order"
-            className="flex items-center justify-between bg-[#081B33] text-white px-4 py-3 rounded-2xl shadow-[0_12px_32px_rgba(8,27,51,0.3)] active:scale-[0.99] transition-transform"
+            className="flex items-center justify-between gap-3 bg-[#081B33] text-white px-4 py-3 rounded-2xl shadow-[0_12px_32px_rgba(8,27,51,0.3)] active:scale-[0.99] transition-transform"
           >
-            <div>
+            <div className="min-w-0">
               <p className="text-[11px] text-slate-300 font-medium inline-flex items-center gap-1.5 flex-wrap">
                 <span>
                   {totalItems} {totalItems === 1 ? 'item' : 'items'} · {isInstant ? '4h Instant' : 'Standard'}
@@ -965,11 +974,29 @@ const NewServicePage = () => {
                   </span>
                 )}
               </p>
-              <p className="font-display text-base font-extrabold leading-tight tabular-nums">
-                ₹{mobileBagSubtotal.toFixed(0)}
-              </p>
+              <div className="flex items-baseline gap-2 flex-wrap">
+                <p className="font-display text-base font-extrabold leading-tight tabular-nums">
+                  ₹{mobileBagSubtotal.toFixed(0)}
+                </p>
+                {!activeSubscription?.unlimited &&
+                  !isPlanCart &&
+                  deliveryTerms.freeDeliveryThreshold > 0 &&
+                  deliveryTerms.freeDeliveryThreshold < 100000 && (
+                    <span
+                      className={`text-[10.5px] font-semibold leading-tight ${
+                        effectivePaidItemTotal >= deliveryTerms.freeDeliveryThreshold
+                          ? 'text-emerald-300'
+                          : 'text-sky-200'
+                      }`}
+                    >
+                      {effectivePaidItemTotal >= deliveryTerms.freeDeliveryThreshold
+                        ? 'Free pickup unlocked'
+                        : `Add ₹${Math.ceil(deliveryTerms.freeDeliveryThreshold - effectivePaidItemTotal)} for free pickup`}
+                    </span>
+                  )}
+              </div>
             </div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#0A6FD8] px-3.5 py-2 rounded-full">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#0A6FD8] px-3.5 py-2 rounded-full shrink-0">
               View bag <FaArrowRight size={10} />
             </span>
           </Link>
@@ -993,14 +1020,14 @@ const ServiceModeToggle = ({
   const instantDisabled = !instantEnabled || (isLocked && cartMode !== 'instant');
 
   return (
-    <div className="inline-flex flex-col items-start lg:items-end gap-1.5">
-      <div className="inline-flex bg-[#F6F4EF] p-1 rounded-full border border-[#E5E1D8]">
+    <div className="w-full sm:w-auto inline-flex flex-col items-stretch sm:items-start lg:items-end gap-1.5">
+      <div className="grid grid-cols-2 w-full sm:inline-flex sm:w-auto bg-[#F6F4EF] p-1 rounded-full border border-[#E5E1D8]">
         <button
           id="toggle-regular-service"
           type="button"
           onClick={() => onSwitch('regular')}
           disabled={isLocked && cartMode !== 'regular'}
-          className={`flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all ${
+          className={`flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all whitespace-nowrap ${
             activeMode === 'regular'
               ? 'bg-[#081B33] text-white shadow-xs'
               : 'text-[#526071] hover:text-[#081B33]'
@@ -1016,7 +1043,7 @@ const ServiceModeToggle = ({
           onClick={() => onSwitch('instant')}
           disabled={instantDisabled}
           title={!instantEnabled ? instantPausedMessage : undefined}
-          className={`flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all ${
+          className={`flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all whitespace-nowrap ${
             activeMode === 'instant'
               ? 'bg-[#0A6FD8] text-white shadow-xs'
               : 'text-[#526071] hover:text-[#081B33]'

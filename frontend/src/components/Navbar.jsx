@@ -104,7 +104,7 @@ const Navbar = () => {
   }, [currentUser?.uid]);
 
   const isActive = (path) => location.pathname === path;
-  const DARK_HERO_ROUTES = ["/", "/how-it-works", "/andes-assured", "/about", "/contact", "/other", "/privacypolicy"];
+  const DARK_HERO_ROUTES = ["/", "/how-it-works", "/andes-assured", "/pass", "/about", "/contact", "/other", "/privacypolicy"];
   const isHeroOverlay = DARK_HERO_ROUTES.includes(location.pathname) && !scrolled && !isOpen;
   const closeMenu = () => setIsOpen(false);
   const handleNavClick = (path) => {
@@ -392,6 +392,38 @@ const Navbar = () => {
                     {currentUser.mobile || currentUser.email || ""}
                   </p>
                 </div>
+              </div>
+              <div className="flex items-center gap-1.5 flex-wrap pb-1">
+                <Link
+                  to="/dashboard/wallet"
+                  onClick={closeMenu}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#E5E1D8] text-[11px] font-bold text-[#081B33] active:scale-95 transition-transform"
+                >
+                  <FaWallet size={10} className="text-[#0A6FD8]" />
+                  <span className="tabular-nums">
+                    ₹{walletBalance !== null ? Math.round(walletBalance) : "0"}
+                  </span>
+                </Link>
+                {activePass.active && !activePass.inheritedFromEmployeeBenefit && (
+                  <Link
+                    to="/dashboard/pass"
+                    onClick={closeMenu}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EAF4FF] border border-[#B7D6F7] text-[11px] font-semibold text-[#0A4E9B] active:scale-95 transition-transform"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#0A6FD8] shrink-0" />
+                    <span>Pass</span>
+                  </Link>
+                )}
+                {tierTheme && (
+                  <Link
+                    to="/dashboard/subscriptions"
+                    onClick={closeMenu}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-semibold active:scale-95 transition-transform ${tierTheme.badge}`}
+                  >
+                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${tierTheme.badgeDot}`} />
+                    <span>{tierTheme.shortName}</span>
+                  </Link>
+                )}
               </div>
               <Link
                 to="/dashboard"

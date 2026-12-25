@@ -320,7 +320,7 @@ const PaymentSummaryStep = ({
         const t = getTierTheme(activeSubscription);
         const isPerksPass = activeSubscription.kind === 'perks';
         return (
-          <section className={`rounded-2xl p-4 flex items-center justify-between gap-4 border ${t.checkoutSurface}`}>
+          <section className={`rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border ${t.checkoutSurface}`}>
             <div className="flex items-center gap-3">
               <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${t.cardTag}`}>
                 <FaCrown size={15} />
@@ -861,7 +861,7 @@ const PaymentSummaryStep = ({
       </section>
 
       {/* Bottom CTA */}
-      <div className="fixed bottom-0 inset-x-0 lg:static bg-white lg:bg-transparent border-t lg:border-0 border-[#E2E8F0] p-4 lg:p-0 z-40">
+      <div className="fixed bottom-0 inset-x-0 lg:static bg-white lg:bg-transparent border-t lg:border-0 border-[#E2E8F0] px-4 pt-3 safe-area-pb lg:p-0 z-40">
         <div className="max-w-3xl mx-auto flex items-center justify-between gap-4">
           <div>
             <p className="text-xs text-[#475569]">Total payable</p>
@@ -873,7 +873,7 @@ const PaymentSummaryStep = ({
             type="button"
             onClick={onPlaceOrder}
             disabled={loading || !selectedAddress || !serviceability.ok}
-            className="btn-primary px-8 py-3.5 text-base min-w-[200px]"
+            className="btn-primary px-6 sm:px-8 py-3.5 text-sm sm:text-base min-w-[165px] sm:min-w-[200px]"
           >
             {loading
               ? 'Placing order...'

@@ -256,7 +256,7 @@ const DashboardPassPage = () => {
               type="button"
               disabled={buying || passCatalog.active === false}
               onClick={handleBuyPass}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#081B33] hover:bg-[#0A6FD8] disabled:opacity-50 px-5 py-2.5 text-sm font-semibold text-white transition-colors"
+              className="w-full sm:w-auto justify-center inline-flex items-center gap-2 rounded-xl bg-[#081B33] hover:bg-[#0A6FD8] disabled:opacity-50 px-5 py-2.5 text-sm font-semibold text-white transition-colors"
             >
               <span>
                 {buying
@@ -288,7 +288,33 @@ const DashboardPassPage = () => {
             Regular orders vs. Andes Pass
           </h2>
         </div>
-        <div className="overflow-x-auto">
+        {/* Mobile stacked comparison cards (zero horizontal scroll) */}
+        <div className="sm:hidden divide-y divide-[#E5E1D8]">
+          {(passCatalog.comparisonRows || []).map((row) => (
+            <div key={row.feature} className="p-4 space-y-2">
+              <p className="font-display text-xs font-bold text-[#081B33]">{row.feature}</p>
+              <div className="grid grid-cols-2 divide-x divide-[#E5E1D8] rounded-xl border border-[#E5E1D8] overflow-hidden text-[11.5px]">
+                <div className="bg-white p-2.5 text-[#64748B] leading-snug">
+                  <span className="block font-mono text-[9px] uppercase tracking-wider text-slate-400 mb-0.5">
+                    Regular
+                  </span>
+                  {row.regular}
+                </div>
+                <div className="bg-[#EFF6FF] p-2.5 font-semibold text-[#081B33] leading-snug">
+                  <span className="block font-mono text-[9px] uppercase tracking-wider text-[#0A5EC2] mb-0.5">
+                    Andes Pass
+                  </span>
+                  <span className="inline-flex items-start gap-1.5">
+                    <FaCheck size={9} className="text-[#0A6FD8] shrink-0 mt-1" />
+                    <span>{row.pass}</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-left text-xs sm:text-sm">
             <thead className="border-b border-[#E5E1D8] bg-white text-[10.5px] font-mono uppercase tracking-[0.14em] text-[#64748B]">
               <tr>

@@ -298,8 +298,21 @@ const DashboardLayout = () => {
             </Link>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <HolidayNavButton />
+            <Link
+              to="/dashboard/pass"
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-semibold transition-colors active:scale-95 ${
+                activePass.active && !activePass.inheritedFromEmployeeBenefit
+                  ? 'bg-[#EAF4FF] border-[#B7D6F7] text-[#0A4E9B]'
+                  : 'bg-[#F7F5F0] border-[#E5E1D8] text-[#081B33]'
+              }`}
+            >
+              {activePass.active && !activePass.inheritedFromEmployeeBenefit && (
+                <span className="w-1.5 h-1.5 rounded-full bg-[#0A6FD8] shrink-0" />
+              )}
+              <span>Pass</span>
+            </Link>
             <Link
               to="/order"
               aria-label="View cart"
@@ -322,7 +335,7 @@ const DashboardLayout = () => {
         </header>
 
         {/* Page Outlet — extra bottom padding on mobile for Bottom Nav */}
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 pb-24 lg:pb-10">
+        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8 pb-24 lg:pb-10">
           {currentUser?.needsEmailLink && !dismissedLinkBanner && (
             <div className="mb-6 rounded-2xl bg-white border border-[#D4E6FA] shadow-soft p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="min-w-0">
@@ -379,8 +392,8 @@ const DashboardLayout = () => {
             <Link
               key={item.path}
               to={item.path}
-              className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold transition-colors ${
-                active ? 'text-[#081B33]' : 'text-[#84919F] hover:text-[#081B33]'
+              className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold transition-all active:scale-95 ${
+                active ? 'bg-[#081B33]/[0.07] text-[#081B33]' : 'text-[#84919F] hover:text-[#081B33]'
               }`}
             >
               <Icon size={16} />

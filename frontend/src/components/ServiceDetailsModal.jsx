@@ -54,6 +54,7 @@ const ServiceDetailsModal = ({
         className="w-full sm:max-w-lg max-h-[88vh] bg-white rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col shadow-2xl border border-slate-200/80"
         onClick={(e) => e.stopPropagation()}
       >
+        <div aria-hidden="true" className="sm:hidden w-10 h-1 rounded-full bg-slate-300 mx-auto mt-2.5 shrink-0" />
         {/* Header */}
         <div className="px-5 py-4 sm:px-6 sm:py-5 border-b border-slate-100 flex items-start justify-between gap-4 bg-[#F7F8FA]">
           <div className="min-w-0">
@@ -137,11 +138,11 @@ const ServiceDetailsModal = ({
         </div>
 
         {/* Fixed Footer */}
-        <div className="px-5 py-4 sm:px-6 border-t border-slate-100 bg-white flex flex-wrap items-center justify-between gap-2.5">
+        <div className="px-4 pt-3.5 safe-area-pb sm:px-6 sm:py-4 border-t border-slate-100 bg-white flex flex-wrap items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={onClose}
-            className="h-11 px-4 rounded-full border border-slate-200 text-[#081B33] text-sm font-semibold hover:bg-slate-50 transition-colors"
+            className="hidden sm:inline-flex items-center justify-center h-11 px-4 rounded-full border border-slate-200 text-[#081B33] text-sm font-semibold hover:bg-slate-50 transition-colors"
           >
             Close
           </button>
@@ -154,7 +155,7 @@ const ServiceDetailsModal = ({
                     onAdd(service, { asPlan: true });
                     onClose();
                   }}
-                  className={`inline-flex items-center justify-center gap-1.5 h-11 px-4 rounded-full text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
+                  className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 h-11 px-4 rounded-full text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
                     tierTheme?.subButton || 'bg-[#081B33] hover:bg-[#0A6FD8] text-white'
                   }`}
                 >
@@ -165,7 +166,7 @@ const ServiceDetailsModal = ({
                 <button
                   type="button"
                   disabled
-                  className="inline-flex items-center justify-center h-11 px-4 rounded-full bg-[#F7F5F0] border border-[#E5E1D8] text-[#84919F] text-xs sm:text-sm font-semibold cursor-not-allowed whitespace-nowrap"
+                  className="flex-1 sm:flex-initial inline-flex items-center justify-center h-11 px-4 rounded-full bg-[#F7F5F0] border border-[#E5E1D8] text-[#84919F] text-xs sm:text-sm font-semibold cursor-not-allowed whitespace-nowrap"
                 >
                   Plan limit reached
                 </button>
@@ -176,9 +177,10 @@ const ServiceDetailsModal = ({
                   onAdd(service, { asPlan: false });
                   onClose();
                 }}
-                className="inline-flex items-center justify-center gap-1.5 h-11 px-4 rounded-full border border-[#D8E1EC] bg-[#FDFCFA] hover:bg-[#081B33] hover:text-white hover:border-[#081B33] text-[#081B33] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 h-11 px-4 rounded-full border border-[#D8E1EC] bg-[#FDFCFA] hover:bg-[#081B33] hover:text-white hover:border-[#081B33] text-[#081B33] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap"
               >
-                <span>Add to cart · ₹{effectivePaidPrice}</span>
+                <span className="sm:hidden">Add · ₹{effectivePaidPrice}</span>
+                <span className="hidden sm:inline">Add to cart · ₹{effectivePaidPrice}</span>
               </button>
             </div>
           ) : (
@@ -192,7 +194,8 @@ const ServiceDetailsModal = ({
                 className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-[#0A6FD8] hover:bg-[#0859B0] text-white text-sm font-semibold transition-colors shadow-sm"
               >
                 <FaPlus size={10} />
-                <span>Add to cart · ₹{effectivePaidPrice}</span>
+                <span className="sm:hidden">Add · ₹{effectivePaidPrice}</span>
+                <span className="hidden sm:inline">Add to cart · ₹{effectivePaidPrice}</span>
               </button>
             )
           )}

@@ -150,14 +150,14 @@ const NewServiceCard = ({
   return (
     <div
       data-snow-pile
-      className={`relative holiday-auto-snow group bg-[#F7F8FA] sm:bg-white rounded-2xl border transition-all duration-200 p-3 sm:p-3.5 flex items-center gap-3 sm:gap-3.5 ${
+      className={`relative holiday-auto-snow group bg-white rounded-2xl border transition-all duration-200 p-3 sm:p-3.5 flex items-center gap-3 sm:gap-3.5 ${
         quantity > 0
           ? 'border-[#0A6FD8]/50 bg-[#F4F9FF] ring-1 ring-[#0A6FD8]/15'
           : 'border-slate-200/80 hover:border-[#0A6FD8]/35 hover:shadow-[0_8px_24px_rgba(8,27,51,0.06)]'
       }`}
     >
       {/* Crisp Square Thumbnail */}
-      <div className="w-[72px] h-[72px] sm:w-20 sm:h-20 shrink-0 rounded-xl relative bg-white border border-slate-100 flex items-center justify-center overflow-hidden">
+      <div className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-xl relative bg-white border border-slate-100 flex items-center justify-center overflow-hidden">
         {service.image ? (
           <img
             src={service.image}
@@ -212,7 +212,7 @@ const NewServiceCard = ({
               <button
                 type="button"
                 onClick={() => onShowInfo(service)}
-                className="text-[11px] font-semibold text-[#0A6FD8] hover:underline shrink-0"
+                className="hidden sm:inline text-[11px] font-semibold text-[#0A6FD8] hover:underline shrink-0"
               >
                 What&apos;s included
               </button>
@@ -220,7 +220,7 @@ const NewServiceCard = ({
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2 pt-0.5">
+        <div className="flex items-end justify-between gap-2 pt-0.5">
           <div className="min-w-0">
             <div className="flex items-baseline gap-1 flex-wrap">
               {showFreePrice ? (
@@ -317,7 +317,7 @@ const NewServiceCard = ({
                 <button
                   type="button"
                   onClick={() => handleAddToCart(true)}
-                  className={`inline-flex items-center justify-center gap-1.5 px-3 h-7 sm:h-8 rounded-full font-semibold text-[11px] whitespace-nowrap transition-colors active:scale-[0.97] ${
+                  className={`inline-flex items-center justify-center gap-1.5 px-3 h-8 rounded-full font-semibold text-[11px] whitespace-nowrap transition-colors active:scale-[0.97] ${
                     tierTheme?.subButton || 'bg-[#081B33] hover:bg-[#0A6FD8] text-white'
                   }`}
                 >
@@ -328,7 +328,7 @@ const NewServiceCard = ({
                 <button
                   type="button"
                   disabled
-                  className="inline-flex items-center justify-center px-3 h-7 sm:h-8 rounded-full bg-[#F7F5F0] border border-[#E5E1D8] text-[#84919F] font-semibold text-[11px] whitespace-nowrap cursor-not-allowed"
+                  className="inline-flex items-center justify-center px-3 h-8 rounded-full bg-[#F7F5F0] border border-[#E5E1D8] text-[#84919F] font-semibold text-[11px] whitespace-nowrap cursor-not-allowed"
                 >
                   Plan limit reached
                 </button>
@@ -336,7 +336,7 @@ const NewServiceCard = ({
               <button
                 type="button"
                 onClick={() => handleAddToCart(false)}
-                className="inline-flex items-center justify-center px-3 h-7 sm:h-8 rounded-full border border-[#D8E1EC] bg-[#FDFCFA] hover:bg-[#081B33] hover:text-white hover:border-[#081B33] text-[#081B33] font-semibold text-[11px] whitespace-nowrap transition-colors active:scale-[0.97]"
+                className="inline-flex items-center justify-center px-3 h-8 rounded-full border border-[#D8E1EC] bg-[#FDFCFA] hover:bg-[#081B33] hover:text-white hover:border-[#081B33] text-[#081B33] font-semibold text-[11px] whitespace-nowrap transition-colors active:scale-[0.97]"
               >
                 Add · ₹{effectivePaidPrice}
               </button>
