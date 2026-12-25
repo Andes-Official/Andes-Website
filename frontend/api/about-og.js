@@ -10,6 +10,16 @@ const DEFAULT_META = {
   ogType: 'website',
 };
 
+const INTERNS_META = {
+  title: 'Software Interns | Andes Laundry',
+  description:
+    'Meet our software interns in Pune, Satya Siba Nayak and Saichandan Gorli, building web, mobile, and dark-store systems at Andes.',
+  ogImage: `${CANONICAL_ORIGIN}/og/about-interns.jpg?v=2`,
+  ogImageAlt: 'Software Interns at Andes Laundry in Pune',
+  url: `${CANONICAL_ORIGIN}/about/interns`,
+  ogType: 'website',
+};
+
 const TEAM = [
   {
     slug: 'aryan',
@@ -68,7 +78,7 @@ const TEAM = [
     role: 'Software Intern',
     shortRole: 'Software Intern',
     aliases: ['satya', 'satya-nayak', 'satya-siba-nayak'],
-    ogImage: `${CANONICAL_ORIGIN}/og/about-team.jpg?v=2`,
+    ogImage: `${CANONICAL_ORIGIN}/og/team-satya.jpg?v=2`,
     description: 'Satya Siba Nayak, Software Intern at Andes Laundry in Pune.',
   },
   {
@@ -77,7 +87,7 @@ const TEAM = [
     role: 'Software Intern',
     shortRole: 'Software Intern',
     aliases: ['saichandan', 'chandan', 'saichandan-gorli', 'sai-chandan'],
-    ogImage: `${CANONICAL_ORIGIN}/og/about-team.jpg?v=2`,
+    ogImage: `${CANONICAL_ORIGIN}/og/team-saichandan.jpg?v=2`,
     description: 'Saichandan Gorli, Software Intern at Andes Laundry in Pune.',
   },
 ];
@@ -248,6 +258,12 @@ export default async function handler(req, res) {
   const query = req.query || {};
   const rawCandidate = query.slug || query.person || query.name || '';
   const member = findPerson(rawCandidate);
+  const isInternsSection =
+    !member &&
+    (String(query.section || '').toLowerCase() === 'interns' ||
+      ['interns', 'software-interns', 'engineering'].includes(
+        String(rawCandidate || '').trim().toLowerCase()
+      ));
 
   const meta = member
     ? {
@@ -258,6 +274,8 @@ export default async function handler(req, res) {
         url: `${CANONICAL_ORIGIN}/about/${member.slug}`,
         ogType: 'profile',
       }
+    : isInternsSection
+    ? INTERNS_META
     : DEFAULT_META;
 
   const host = resolveSafeHost(req);

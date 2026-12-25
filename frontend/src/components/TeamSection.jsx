@@ -1516,8 +1516,9 @@ const TeamIceCard = ({
   );
 };
 
-const TeamSection = ({ highlightedSlug = null }) => {
+const TeamSection = ({ highlightedSlug = null, focusSection = null }) => {
   const sectionRef = useRef(null);
+  const internsRef = useRef(null);
   const railRef = useRef(null);
   const trackRef = useRef(null);
   const cardNodesRef = useRef({});
@@ -1885,6 +1886,15 @@ const TeamSection = ({ highlightedSlug = null }) => {
     return () => window.clearTimeout(timer);
   }, [highlightedSlug, scrollToMember]);
 
+  // Deep-link scroll when visiting /about/interns
+  useEffect(() => {
+    if (highlightedSlug || focusSection !== "interns") return;
+    const timer = window.setTimeout(() => {
+      internsRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [focusSection, highlightedSlug]);
+
   // Unmount cleanup
   useEffect(() => {
     return () => {
@@ -2046,12 +2056,30 @@ const TeamSection = ({ highlightedSlug = null }) => {
         )}
 
         {/* Software Interns tier */}
-        <div className="relative z-20 mt-14 sm:mt-16 pt-12 sm:pt-14 border-t border-[#E5E1D8]">
+        <div
+          ref={internsRef}
+          id="interns"
+          className="relative z-20 mt-14 sm:mt-16 pt-12 sm:pt-14 border-t border-[#E5E1D8]"
+        >
           <div className="max-w-xl space-y-2">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0A6FD8]">
               Engineering
             </p>
-            <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-[#081B33] tracking-[-0.03em]">
+            <h3
+              onDoubleClick={() => {
+                const shareUrl = "https://andes.co.in/about/interns";
+                try {
+                  window.history.replaceState(null, "", "/about/interns");
+                } catch {
+                  // ignore history errors
+                }
+                if (navigator.clipboard?.writeText) {
+                  navigator.clipboard.writeText(shareUrl).catch(() => {});
+                }
+                toast.success("Copied link for Software Interns", { autoClose: 1800 });
+              }}
+              className="font-display text-2xl sm:text-3xl font-extrabold text-[#081B33] tracking-[-0.03em] select-none cursor-pointer"
+            >
               Software Interns
             </h3>
             <p className="text-sm sm:text-base text-[#526071]">

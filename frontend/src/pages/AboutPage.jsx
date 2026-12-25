@@ -1,5 +1,5 @@
 import React from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import WhoWeAre from "../components/WhoWeAre";
 import TeamSection from "../components/TeamSection";
@@ -10,22 +10,36 @@ import { findTeamMember } from "../data/teamMembers";
 
 const AboutPage = () => {
   const { personSlug } = useParams();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const rawSlug =
     personSlug || searchParams.get("person") || searchParams.get("name") || "";
   const highlightedMember = findTeamMember(rawSlug);
+  const normalizedSlug = String(rawSlug || "").trim().toLowerCase();
+  const isInternsSection =
+    !highlightedMember &&
+    (location.pathname.replace(/\/+$/, "").toLowerCase() === "/about/interns" ||
+      ["interns", "software-interns", "engineering"].includes(normalizedSlug));
 
   const pageTitle = highlightedMember
     ? `${highlightedMember.name} — ${highlightedMember.title} | Andes Laundry`
+    : isInternsSection
+    ? "Software Interns | Andes Laundry"
     : "About Us | Andes Laundry";
   const pageDescription = highlightedMember
     ? `${highlightedMember.name}, ${highlightedMember.title} at Andes Laundry in Pune.`
+    : isInternsSection
+    ? "Meet our software interns in Pune, Satya Siba Nayak and Saichandan Gorli, building web, mobile, and dark-store systems at Andes."
     : "Our leadership team in Pune running daily store operations, logistics, experience, and engineering.";
   const canonicalUrl = highlightedMember
     ? `https://andes.co.in/about/${highlightedMember.slug}`
+    : isInternsSection
+    ? "https://andes.co.in/about/interns"
     : "https://andes.co.in/about";
   const ogImageUrl = highlightedMember
     ? `https://andes.co.in${highlightedMember.ogImage}`
+    : isInternsSection
+    ? "https://andes.co.in/og/about-interns.jpg?v=2"
     : "https://andes.co.in/og/about-team.jpg?v=2";
 
   return (
@@ -116,7 +130,10 @@ const AboutPage = () => {
           <TrustedBy />
         </div>
       </div>
-      <TeamSection highlightedSlug={highlightedMember?.slug || null} />
+      <TeamSection
+        highlightedSlug={highlightedMember?.slug || null}
+        focusSection={isInternsSection ? "interns" : null}
+      />
       <WorkWithUs />
     </div>
   );
