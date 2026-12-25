@@ -39,6 +39,43 @@ export function isKgBasedService(item) {
   return lower.includes('wash & fold') || lower.includes('wash & iron') || lower.includes('wash & dry') || lower.includes('wash & steam iron') || lower.includes('wash and steam iron');
 }
 
+const PLACEHOLDER_CUSTOMER_NAMES = new Set([
+  'unknown',
+  'unknown order',
+  'unknown customer',
+  'unnamed',
+  'unnamed customer',
+  'andes customer',
+  'website customer',
+  'regular customer',
+  'customer',
+  'walk-in',
+  'walk in',
+  'walk-in customer',
+  'walkin',
+  'user',
+  'guest',
+  'n/a',
+  'na',
+  'none',
+  'null',
+  'undefined',
+]);
+
+export function validateCustomerName(raw) {
+  const trimmed = String(raw ?? '').trim();
+  if (trimmed.length < 2) {
+    return 'Please enter your full name (at least 2 characters) to place an order.';
+  }
+  if (/^[0-9\s\-_.,/#+()]+$/.test(trimmed)) {
+    return 'Customer name cannot be only numbers or symbols.';
+  }
+  if (PLACEHOLDER_CUSTOMER_NAMES.has(trimmed.toLowerCase())) {
+    return 'Please enter your actual name, not a placeholder.';
+  }
+  return null;
+}
+
 export function buildCartDetailsPayload({
   user,
   customerName = '',
@@ -150,8 +187,9 @@ export function buildCartDetailsPayload({
   const resolvedUserName = String(
     customerName || user?.name || user?.fullName || user?.displayName || ''
   ).trim();
-  if (resolvedUserName.length < 2) {
-    throw new Error('Customer name is required to place an order.');
+  const nameErr = validateCustomerName(resolvedUserName);
+  if (nameErr) {
+    throw new Error(nameErr);
   }
 
   // NEVER include assignmentFields or serverOnlyOrderFields!

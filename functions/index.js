@@ -221,8 +221,27 @@ exports.scheduleAndesOrder = onRequest(
         }
 
         try {
-            const { email, phone, pickup_date, pickup_time, address, service_type } = req.body
+            const { email, phone, pickup_date, pickup_time, address, service_type, customer_name, name, user_name } = req.body
             // 1. Check if all required fields are present
+            const placeholderNames = new Set([
+                "unknown", "unknown order", "unknown customer",
+                "unnamed", "unnamed customer", "andes customer",
+                "website customer", "regular customer", "customer",
+                "walk-in", "walk in", "walk-in customer", "walkin",
+                "user", "guest", "n/a", "na", "none", "null", "undefined",
+            ]);
+            const resolvedCustomerName = String(customer_name || name || user_name || "").trim();
+            if (
+                resolvedCustomerName.length < 2 ||
+                /^[0-9\s\-_.,/#+()]+$/.test(resolvedCustomerName) ||
+                placeholderNames.has(resolvedCustomerName.toLowerCase())
+            ) {
+                res.status(400).send({
+                    error: "Missing customer name.",
+                    message: "A valid customer name is required to place an order."
+                });
+                return;
+            }
             if (!email || !pickup_date || !pickup_time || !address) {
                 res.status(400).send({
                     error: "Missing details.",
@@ -252,7 +271,7 @@ exports.scheduleAndesOrder = onRequest(
             await orderRef.set({
                 orderId: orderRef.id,
                 customerEmail: email,
-                userName: email ? email.split('@')[0] : "Customer",
+                userName: resolvedCustomerName,
                 userPhone: phone,
                 pickupDate: pickup_date,
                 pickupTime: pickup_time,
@@ -307,7 +326,7 @@ exports.scheduleAndesOrder = onRequest(
                 updatedAt: timestamp,
                 userId: "fin_ai_assistant",
                 userMobile: phone || "",
-                userName: email ? email.split('@')[0] : "Customer",
+                userName: resolvedCustomerName,
                 walletAmountUsed: 0
             };
 
