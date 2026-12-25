@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { FaArrowLeft, FaCheck } from 'react-icons/fa';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
+import { validateCustomerName } from '../services/orderService';
 
 import CartReviewStep from '../components/checkout/CartReviewStep';
 import PaymentSummaryStep from '../components/checkout/PaymentSummaryStep';
@@ -139,8 +140,7 @@ const OrderPlacement = () => {
     const existingName = String(
       currentUser.name || currentUser.fullName || currentUser.displayName || ''
     ).trim();
-    const lower = existingName.toLowerCase();
-    if (existingName && lower !== 'unknown' && lower !== 'andes customer') {
+    if (!validateCustomerName(existingName)) {
       setCustomerName(existingName);
     }
   }, [currentUser]);
@@ -450,8 +450,9 @@ const OrderPlacement = () => {
       return;
     }
     const cleanName = String(customerName || '').trim();
-    if (cleanName.length < 2) {
-      toast.error('Please enter your full name to place the order.');
+    const nameErr = validateCustomerName(cleanName);
+    if (nameErr) {
+      toast.error(nameErr);
       return;
     }
     const cleanDigits = String(contactPhone || '').replace(/\D/g, '');
