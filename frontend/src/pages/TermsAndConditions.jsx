@@ -222,12 +222,28 @@ const TermsAndConditions = () => {
     return (
         <>
             <Helmet>
-                <title>ANDES Services - Terms &amp; Conditions</title>
+                <title>Terms &amp; Conditions | Andes Laundry</title>
                 <meta
                     name="description"
-                    content="Read the Terms & Conditions for ANDES Services Pvt. Ltd. professional laundry and garment care services. Version 1.0, Effective March 2025."
+                    content="Read the Terms & Conditions for ANDES Services Pvt. Ltd. doorstep laundry, dry cleaning, and garment care services in Pune."
                 />
                 <link rel="canonical" href="https://andes.co.in/other" />
+                <meta property="og:type" content="website" />
+                <meta property="og:url" content="https://andes.co.in/other" />
+                <meta property="og:title" content="Terms & Conditions | Andes Laundry" />
+                <meta
+                    property="og:description"
+                    content="Read the Terms & Conditions for ANDES Services Pvt. Ltd. doorstep laundry, dry cleaning, and garment care services in Pune."
+                />
+                <meta property="og:image" content="https://andes.co.in/og/andes-assured.jpg?v=1" />
+                <meta name="twitter:card" content="summary_large_image" />
+                <meta name="twitter:url" content="https://andes.co.in/other" />
+                <meta name="twitter:title" content="Terms & Conditions | Andes Laundry" />
+                <meta
+                    name="twitter:description"
+                    content="Read the Terms & Conditions for ANDES Services Pvt. Ltd. doorstep laundry, dry cleaning, and garment care services in Pune."
+                />
+                <meta name="twitter:image" content="https://andes.co.in/og/andes-assured.jpg?v=1" />
             </Helmet>
 
             <div className="min-h-screen bg-[#F6F4EF] font-sans text-[#081B33]">

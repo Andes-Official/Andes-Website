@@ -28,12 +28,28 @@ const DownloadPage = () => {
   return (
     <div className="min-h-screen bg-white font-sans text-[#0B2545]">
       <Helmet>
-        <title>Download the Andes App | Andes Laundry</title>
+        <title>Download the Andes App (iOS &amp; Android) | Andes Laundry</title>
         <meta
           name="description"
-          content="Download the Andes Laundry app on iOS and Android for fast doorstep laundry pickups across Pune."
+          content="Book 48h Standard or 4h Instant pickups, track your rider live, view doorstep OTPs, and sync your Andes Wallet, Pass, and monthly subscriptions across web and mobile."
         />
         <link rel="canonical" href="https://andes.co.in/download" />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://andes.co.in/download" />
+        <meta property="og:title" content="Download the Andes App (iOS & Android) | Andes Laundry" />
+        <meta
+          property="og:description"
+          content="Book 48h Standard or 4h Instant pickups, track your rider live, view doorstep OTPs, and sync your Andes Wallet, Pass, and monthly subscriptions across web and mobile."
+        />
+        <meta property="og:image" content="https://andes.co.in/og/download.jpg?v=1" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:url" content="https://andes.co.in/download" />
+        <meta name="twitter:title" content="Download the Andes App (iOS & Android) | Andes Laundry" />
+        <meta
+          name="twitter:description"
+          content="Book 48h Standard or 4h Instant pickups, track your rider live, view doorstep OTPs, and sync your Andes Wallet, Pass, and monthly subscriptions across web and mobile."
+        />
+        <meta name="twitter:image" content="https://andes.co.in/og/download.jpg?v=1" />
       </Helmet>
 
       {/* Editorial Hero */}

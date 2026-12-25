@@ -454,12 +454,28 @@ const NewServicePage = () => {
   return (
     <div className="min-h-[100dvh] bg-[#F6F4EF] font-sans text-[#081B33] pt-[60px] md:pt-[72px] pb-36 lg:pb-20">
       <Helmet>
-        <title>Services &amp; Pricing | Andes Laundry Pune</title>
+        <title>Services &amp; Live Pune Rates | Andes Laundry</title>
         <meta
           name="description"
-          content="Browse live laundry, dry cleaning, steam press, and 4-hour instant pricing across Pune."
+          content="Browse live doorstep laundry, steam ironing, dry cleaning, shoe care, and 4-hour instant pricing across Pune. Wash & Fold ₹59/kg, Wash & Iron ₹89/kg, Steam Iron ₹10/pc, Dry Clean ₹49+."
         />
         <link rel="canonical" href="https://andes.co.in/services" />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://andes.co.in/services" />
+        <meta property="og:title" content="Services & Live Pune Rates | Andes Laundry" />
+        <meta
+          property="og:description"
+          content="Browse live doorstep laundry, steam ironing, dry cleaning, shoe care, and 4-hour instant pricing across Pune. Wash & Fold ₹59/kg, Wash & Iron ₹89/kg, Steam Iron ₹10/pc, Dry Clean ₹49+."
+        />
+        <meta property="og:image" content="https://andes.co.in/og/services.jpg?v=1" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:url" content="https://andes.co.in/services" />
+        <meta name="twitter:title" content="Services & Live Pune Rates | Andes Laundry" />
+        <meta
+          name="twitter:description"
+          content="Browse live doorstep laundry, steam ironing, dry cleaning, shoe care, and 4-hour instant pricing across Pune. Wash & Fold ₹59/kg, Wash & Iron ₹89/kg, Steam Iron ₹10/pc, Dry Clean ₹49+."
+        />
+        <meta name="twitter:image" content="https://andes.co.in/og/services.jpg?v=1" />
       </Helmet>
 
       {/* Editorial Header */}

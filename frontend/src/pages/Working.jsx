@@ -48,12 +48,28 @@ const Working = () => {
   return (
     <div className="bg-white font-sans text-[#081B33] overflow-x-hidden">
       <Helmet>
-        <title>How it Works | Andes Laundry</title>
+        <title>How It Works — 4 Steps from Doorstep to Crisp | Andes Laundry</title>
         <meta
           name="description"
-          content="See how Andes Laundry doorstep pickup, OTP handover, separate-load washing, and 48-hour delivery work in Pune."
+          content="Schedule a 3-hour slot, hand over with your private 6-digit OTP, get 100% separate RO-water washing, and receive neatly packed laundry back in 48h Standard or 4h Instant."
         />
         <link rel="canonical" href="https://andes.co.in/how-it-works" />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://andes.co.in/how-it-works" />
+        <meta property="og:title" content="How It Works — 4 Steps from Doorstep to Crisp | Andes Laundry" />
+        <meta
+          property="og:description"
+          content="Schedule a 3-hour slot, hand over with your private 6-digit OTP, get 100% separate RO-water washing, and receive neatly packed laundry back in 48h Standard or 4h Instant."
+        />
+        <meta property="og:image" content="https://andes.co.in/og/how-it-works.jpg?v=1" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:url" content="https://andes.co.in/how-it-works" />
+        <meta name="twitter:title" content="How It Works — 4 Steps from Doorstep to Crisp | Andes Laundry" />
+        <meta
+          name="twitter:description"
+          content="Schedule a 3-hour slot, hand over with your private 6-digit OTP, get 100% separate RO-water washing, and receive neatly packed laundry back in 48h Standard or 4h Instant."
+        />
+        <meta name="twitter:image" content="https://andes.co.in/og/how-it-works.jpg?v=1" />
       </Helmet>
 
       <QuickCleanFresh />
