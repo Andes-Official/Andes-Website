@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FaChevronLeft, FaChevronRight, FaLinkedinIn } from "react-icons/fa";
 import { toast } from "react-toastify";
-import { TEAM_MEMBERS } from "../data/teamMembers";
+import { TEAM_MEMBERS, SOFTWARE_INTERNS } from "../data/teamMembers";
 
 // Deterministic PRNG so every portrait grows unique natural ice structures
 function mulberry32(seed) {
@@ -864,6 +864,7 @@ const TeamIceCard = ({
   isTouchEquip,
   resetEpoch,
   highlighted = false,
+  cardClassName = "w-[72vw] max-w-[288px] sm:w-[264px] lg:w-[274px] shrink-0 snap-start",
   dragSuppressRef,
   cardWrapRef,
   onFrozenChange,
@@ -1329,7 +1330,7 @@ const TeamIceCard = ({
   };
 
   return (
-    <div ref={cardWrapRef} className="group w-[72vw] max-w-[288px] sm:w-[264px] lg:w-[274px] shrink-0 snap-start">
+    <div ref={cardWrapRef} className={`group ${cardClassName}`}>
       <div className="relative mb-4">
         <div
           ref={cardRef}
@@ -1358,21 +1359,54 @@ const TeamIceCard = ({
               : "border-[#E5E1D8]"
           }`}
         >
-          <img
-            src={member.src}
-            alt={member.name}
-            draggable={false}
-            className={`w-full h-full object-cover transition-all duration-500 ${
-              member.imgClassName || "object-top"
-            } ${
-              isFrozenVisual
-                ? member.slug === "tanishq"
-                  ? "scale-[1.15]"
-                  : "scale-[1.025]"
-                : member.imgHoverClassName || "group-hover:scale-[1.03]"
-            }`}
-            style={{ filter: imgFilter }}
-          />
+          {member.src ? (
+            <img
+              src={member.src}
+              alt={member.name}
+              draggable={false}
+              className={`w-full h-full object-cover transition-all duration-500 ${
+                member.imgClassName || "object-top"
+              } ${
+                isFrozenVisual
+                  ? member.slug === "tanishq"
+                    ? "scale-[1.15]"
+                    : "scale-[1.025]"
+                  : member.imgHoverClassName || "group-hover:scale-[1.03]"
+              }`}
+              style={{ filter: imgFilter }}
+            />
+          ) : (
+            <div
+              className={`w-full h-full relative flex flex-col items-center justify-center overflow-hidden transition-all duration-500 ${
+                isFrozenVisual ? "scale-[1.025]" : "group-hover:scale-[1.02]"
+              }`}
+              style={{
+                background: `radial-gradient(circle at 50% 24%, ${
+                  member.accentFrom || "#123257"
+                } 0%, ${member.accentTo || "#07172C"} 82%)`,
+                filter: imgFilter,
+              }}
+            >
+              <svg
+                viewBox="0 0 200 225"
+                fill="none"
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full opacity-[0.12] pointer-events-none"
+              >
+                <circle cx="100" cy="78" r="34" fill="#FFFFFF" />
+                <path
+                  d="M28 225C28 168 59 132 100 132C141 132 172 168 172 225Z"
+                  fill="#FFFFFF"
+                />
+              </svg>
+              <span className="relative z-10 font-display text-5xl font-extrabold tracking-[-0.04em] text-white/90 select-none">
+                {member.initials}
+              </span>
+              <span className="absolute bottom-4 left-4 z-10 text-[11px] font-medium text-white/80 bg-white/10 backdrop-blur-md border border-white/15 px-3 py-1 rounded-full">
+                Photo coming soon
+              </span>
+            </div>
+          )}
 
           {/* Organic fractal hoarfrost grain masked radially around rim */}
           {frostLevel > 0 && (
@@ -1828,11 +1862,19 @@ const TeamSection = ({ highlightedSlug = null }) => {
   // Deep-link spotlight when visiting /about/<slug> or /about?person=<slug>
   useEffect(() => {
     if (!highlightedSlug) return;
-    const exists = TEAM_MEMBERS.some((m) => m.slug === highlightedSlug);
-    if (!exists) return;
+    const isLeadership = TEAM_MEMBERS.some((m) => m.slug === highlightedSlug);
+    const isIntern = SOFTWARE_INTERNS.some((m) => m.slug === highlightedSlug);
+    if (!isLeadership && !isIntern) return;
     const timer = window.setTimeout(() => {
-      sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-      scrollToMember(highlightedSlug);
+      if (isIntern) {
+        cardNodesRef.current[highlightedSlug]?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+      } else {
+        sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        scrollToMember(highlightedSlug);
+      }
       setSpotlitSlug(highlightedSlug);
       if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current);
       highlightTimerRef.current = window.setTimeout(() => {
@@ -2002,6 +2044,43 @@ const TeamSection = ({ highlightedSlug = null }) => {
             </div>
           </div>
         )}
+
+        {/* Software Interns tier */}
+        <div className="relative z-20 mt-14 sm:mt-16 pt-12 sm:pt-14 border-t border-[#E5E1D8]">
+          <div className="max-w-xl space-y-2">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0A6FD8]">
+              Engineering
+            </p>
+            <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-[#081B33] tracking-[-0.03em]">
+              Software Interns
+            </h3>
+            <p className="text-sm sm:text-base text-[#526071]">
+              Building web, mobile, and store operations systems alongside our leadership team.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-5 sm:gap-7 mt-8 sm:mt-10">
+            {SOFTWARE_INTERNS.map((member) => (
+              <TeamIceCard
+                key={member.slug}
+                member={member}
+                audioCtxRef={audioCtxRef}
+                axeEquipped={axeEquipped}
+                isTouchEquip={isTouchEquip}
+                resetEpoch={resetEpoch}
+                highlighted={spotlitSlug === member.slug}
+                cardClassName="w-full max-w-[288px] sm:w-[264px] lg:w-[274px]"
+                dragSuppressRef={dragSuppressRef}
+                cardWrapRef={(el) => {
+                  if (el) cardNodesRef.current[member.slug] = el;
+                }}
+                onFrozenChange={handleFrozenChange}
+                onBareFrozenTap={handleBareFrozenTap}
+                onAxeSwing={triggerAxeSwing}
+              />
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* Dropping physics alpine ice axe resting on the bottom divider line */}

@@ -3,6 +3,8 @@ import Gaurav from "../assets/Gaurav_Bind.jpeg";
 import Pranay from "../assets/Pranaysingh.jpeg";
 import prathamesh from "../assets/prathmesh.jpeg";
 import Tanishq from "../assets/Tanishq_Desale.jpeg";
+import Satya from "../assets/Satya_Nayak.jpeg";
+import Saichandan from "../assets/Saichandan_Gorli.jpeg";
 
 export const TEAM_MEMBERS = [
   {
@@ -84,6 +86,39 @@ export const TEAM_MEMBERS = [
   },
 ];
 
+export const SOFTWARE_INTERNS = [
+  {
+    slug: "satya",
+    seed: 606,
+    src: Satya,
+    initials: "SN",
+    name: "Satya Siba Nayak",
+    title: "Software Intern",
+    shortRole: "Software Intern",
+    linkedin: "https://www.linkedin.com/in/nayak-satya/",
+    aliases: ["satya", "satya-nayak", "satya-siba-nayak"],
+    ogImage: "/og/about-team.jpg?v=2",
+    bio: "Building web, mobile, and dark-store engineering systems at Andes.",
+    imgClassName: "object-center",
+    imgHoverClassName: "group-hover:scale-[1.03]",
+  },
+  {
+    slug: "saichandan",
+    seed: 707,
+    src: Saichandan,
+    initials: "SG",
+    name: "Saichandan Gorli",
+    title: "Software Intern",
+    shortRole: "Software Intern",
+    linkedin: "https://www.linkedin.com/in/saichandan-gorli-5ba638374/",
+    aliases: ["saichandan", "chandan", "saichandan-gorli", "sai-chandan"],
+    ogImage: "/og/about-team.jpg?v=2",
+    bio: "Shipping Android, iOS, and backend features across Andes apps.",
+    imgClassName: "object-center",
+    imgHoverClassName: "group-hover:scale-[1.03]",
+  },
+];
+
 export function findTeamMember(rawSlug) {
   const clean = String(rawSlug || "")
     .trim()
@@ -92,14 +127,15 @@ export function findTeamMember(rawSlug) {
     .replace(/^-+|-+$/g, "");
   if (!clean) return null;
 
-  const exact = TEAM_MEMBERS.find(
+  const allMembers = [...TEAM_MEMBERS, ...SOFTWARE_INTERNS];
+  const exact = allMembers.find(
     (m) => m.slug === clean || m.aliases.includes(clean)
   );
   if (exact) return exact;
 
   const compact = clean.replace(/-/g, "");
   return (
-    TEAM_MEMBERS.find(
+    allMembers.find(
       (m) =>
         m.slug === compact ||
         m.aliases.some((a) => a.replace(/-/g, "") === compact) ||

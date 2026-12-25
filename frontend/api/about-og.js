@@ -62,6 +62,24 @@ const TEAM = [
     ogImage: `${CANONICAL_ORIGIN}/og/team-tanishq.jpg?v=2`,
     description: 'Tanishq Desale, Chief Experience Officer at Andes Laundry in Pune.',
   },
+  {
+    slug: 'satya',
+    name: 'Satya Siba Nayak',
+    role: 'Software Intern',
+    shortRole: 'Software Intern',
+    aliases: ['satya', 'satya-nayak', 'satya-siba-nayak'],
+    ogImage: `${CANONICAL_ORIGIN}/og/about-team.jpg?v=2`,
+    description: 'Satya Siba Nayak, Software Intern at Andes Laundry in Pune.',
+  },
+  {
+    slug: 'saichandan',
+    name: 'Saichandan Gorli',
+    role: 'Software Intern',
+    shortRole: 'Software Intern',
+    aliases: ['saichandan', 'chandan', 'saichandan-gorli', 'sai-chandan'],
+    ogImage: `${CANONICAL_ORIGIN}/og/about-team.jpg?v=2`,
+    description: 'Saichandan Gorli, Software Intern at Andes Laundry in Pune.',
+  },
 ];
 
 const indexCache = new Map();
