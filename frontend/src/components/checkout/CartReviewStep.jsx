@@ -17,6 +17,7 @@ import {
   planRoomFor,
   PIECE_LABELS,
 } from '../../services/subscriptionService';
+import { resolvePassAutoUpgradedService } from '../../services/passService';
 import ConfirmModal from '../common/ConfirmModal';
 
 const CartReviewStep = ({
@@ -24,6 +25,8 @@ const CartReviewStep = ({
   cartMode,
   cartBillingMode = '',
   activeSubscription = null,
+  activePass = null,
+  passSteamIroning = null,
   planPercent = null,
   updateQuantity,
   removeFromCart,
@@ -42,7 +45,9 @@ const CartReviewStep = ({
   const isPlanCart = cartBillingMode === 'plan' && !isUnlimited;
   const passDiscount = Number(planCover?.estimatedCoverAmount || 0);
   const planPercentDiscount = Number(planPercent?.discount || 0);
-  const netSubtotal = Math.max(0, totalPrice - passDiscount - planPercentDiscount);
+  const passSteamDiscount = Number(passSteamIroning?.discount || 0);
+  const effectivePaidItemTotal = Math.max(0, totalPrice - passSteamDiscount);
+  const netSubtotal = Math.max(0, totalPrice - passDiscount - planPercentDiscount - passSteamDiscount);
 
   const handleIncrease = (item) => {
     if (isPlanCart) {
@@ -81,11 +86,23 @@ const CartReviewStep = ({
                 key={service.id}
                 type="button"
                 onClick={() => {
+                  const { service: targetSvc, upgradedFrom, passRate } = resolvePassAutoUpgradedService(
+                    service,
+                    services,
+                    activePass,
+                    activeSubscription,
+                    'regular',
+                    false
+                  );
                   if (window.fbq) {
-                    window.fbq('track', 'AddToCart', { currency: 'INR', value: service.price });
+                    window.fbq('track', 'AddToCart', { currency: 'INR', value: upgradedFrom ? passRate : targetSvc.price });
                   }
-                  addToCart(toCartItem(service), 1, 'regular');
-                  toast.success(`${service.displayName} added to cart`);
+                  addToCart(toCartItem(targetSvc), 1, 'regular');
+                  toast.success(
+                    upgradedFrom
+                      ? `Upgraded to Steam Iron (₹${passRate}/piece with Andes Pass)`
+                      : `${targetSvc.displayName} added to cart`
+                  );
                 }}
                 className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-brand/40 hover:bg-white transition-all flex items-center justify-between gap-3 text-left"
               >
@@ -127,7 +144,7 @@ const CartReviewStep = ({
                 Minimum order value is ₹{minOrderValue}
               </p>
               <p className="text-xs text-amber-800 mt-0.5">
-                Add ₹{(minOrderValue - totalPrice).toFixed(0)} more to schedule a pickup.
+                Add ₹{(minOrderValue - effectivePaidItemTotal).toFixed(0)} more to schedule a pickup.
               </p>
             </div>
           </div>
@@ -172,8 +189,13 @@ const CartReviewStep = ({
             const breakdown = planCover?.lineBreakdown?.[item.id] || null;
             const coveredQty = breakdown?.coveredQty || 0;
             const extraQty = breakdown ? breakdown.extraQty : item.quantity;
+            const steamLine = coveredQty === 0 ? passSteamIroning?.lineDiscounts?.[item.id] : null;
             const fullLineTotal = item.price * item.quantity;
-            const payableLineTotal = breakdown ? breakdown.extraAmount : fullLineTotal;
+            const payableLineTotal = breakdown
+              ? breakdown.extraAmount
+              : steamLine
+              ? steamLine.unitPassRate * item.quantity
+              : fullLineTotal;
             return (
             <div key={item.id} className="p-4 sm:px-5 flex items-center gap-4">
               <div className="w-14 h-14 rounded-xl overflow-hidden bg-slate-50 border border-[#E2E8F0] shrink-0 flex items-center justify-center">
@@ -193,8 +215,24 @@ const CartReviewStep = ({
                   {item.displayName || item.name}
                 </h3>
                 <p className="text-xs text-[#475569] mt-0.5">
-                  ₹{item.price}/{item.unit}
+                  {steamLine ? (
+                    <>
+                      <span className="font-semibold text-[#0A5EC2]">
+                        ₹{steamLine.unitPassRate}/{item.unit}
+                      </span>
+                      <span className="ml-1.5 text-slate-400 line-through">
+                        ₹{steamLine.unitOriginalRate}
+                      </span>
+                    </>
+                  ) : (
+                    <>₹{item.price}/{item.unit}</>
+                  )}
                 </p>
+                {steamLine && (
+                  <p className="text-[11px] font-semibold text-[#0A6FD8] mt-0.5">
+                    Andes Pass · ₹{steamLine.unitPassRate}/{item.unit}
+                  </p>
+                )}
                 {coveredQty > 0 && (
                   <p className="text-[11px] font-semibold text-emerald-700 mt-0.5">
                     {extraQty > 0
@@ -231,9 +269,9 @@ const CartReviewStep = ({
               </div>
 
               <div className="text-right min-w-[64px]">
-                {coveredQty > 0 ? (
+                {coveredQty > 0 || steamLine ? (
                   <div>
-                    <p className="font-bold text-sm text-emerald-700 tabular-nums">
+                    <p className={`font-bold text-sm tabular-nums ${steamLine ? 'text-[#0A5EC2]' : 'text-emerald-700'}`}>
                       ₹{payableLineTotal.toFixed(0)}
                     </p>
                     <p className="text-[11px] text-slate-400 line-through tabular-nums">
@@ -263,6 +301,11 @@ const CartReviewStep = ({
             + Add more services
           </Link>
           <div className="text-right">
+            {passSteamDiscount > 0 && (
+              <p className="text-[11px] font-semibold text-[#0A5EC2]">
+                Andes Pass steam ironing -₹{passSteamDiscount.toFixed(0)}
+              </p>
+            )}
             {(passDiscount > 0 || planPercentDiscount > 0) && (
               <p className="text-[11px] font-semibold text-emerald-700">
                 {passDiscount > 0

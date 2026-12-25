@@ -6,6 +6,7 @@ import {
   planAllowanceFor,
   planPiecesLeftLive,
 } from '../services/subscriptionService';
+import { getPassAdjustedServicePrice } from '../services/passService';
 import { getTierTheme } from '../utils/tierTheme';
 
 const ServiceDetailsModal = ({
@@ -13,6 +14,7 @@ const ServiceDetailsModal = ({
   serviceMode = 'regular',
   configServiceDetails = {},
   activeSubscription = null,
+  activePass = null,
   cart = [],
   cartBillingMode = '',
   onClose,
@@ -34,6 +36,14 @@ const ServiceDetailsModal = ({
     : 0;
   const hasPlanLeft = allowance ? liveLeft > 0 : false;
   const tierTheme = activeSubscription?.active ? getTierTheme(activeSubscription) : null;
+  const priceInfo = getPassAdjustedServicePrice(
+    service,
+    activePass,
+    activeSubscription,
+    serviceMode,
+    cartBillingMode === 'plan' ? 'plan' : 'paid'
+  );
+  const effectivePaidPrice = priceInfo.price;
 
   return (
     <div
@@ -57,9 +67,20 @@ const ServiceDetailsModal = ({
                 </span>
               )}
             </div>
-            <p className="text-xs sm:text-sm text-[#526071] mt-0.5 tabular-nums">
-              <strong className="text-[#081B33]">₹{service.price}</strong>/{service.unit}
-              {service.isSpecialKgService ? ' · Weighed at doorstep (min 1 kg)' : ''}
+            <p className="text-xs sm:text-sm text-[#526071] mt-0.5 tabular-nums flex items-center gap-2 flex-wrap">
+              <span>
+                <strong className="text-[#081B33]">₹{effectivePaidPrice}</strong>/{service.unit}
+                {priceInfo.strikePrice > effectivePaidPrice && (
+                  <span className="ml-1.5 text-slate-400 line-through">₹{priceInfo.strikePrice}</span>
+                )}
+              </span>
+              {priceInfo.isPassRate && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#B7D6F7] bg-[#EAF4FF] text-[#0A4E9B] px-2 py-0.5 text-[10px] font-semibold">
+                  <span className="w-1 h-1 rounded-full bg-[#0A6FD8]" />
+                  <span>Andes Pass rate</span>
+                </span>
+              )}
+              {service.isSpecialKgService && <span>· Weighed at doorstep (min 1 kg)</span>}
             </p>
           </div>
           <button
@@ -138,7 +159,7 @@ const ServiceDetailsModal = ({
                   }`}
                 >
                   <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${tierTheme?.badgeDot || 'bg-[#7CC4FF]'}`} />
-                  <span>Use pass · ₹0</span>
+                  <span>Use {tierTheme?.shortName || 'plan'} · ₹0</span>
                 </button>
               ) : (
                 <button
@@ -146,7 +167,7 @@ const ServiceDetailsModal = ({
                   disabled
                   className="inline-flex items-center justify-center h-11 px-4 rounded-full bg-[#F7F5F0] border border-[#E5E1D8] text-[#84919F] text-xs sm:text-sm font-semibold cursor-not-allowed whitespace-nowrap"
                 >
-                  Pass limit reached
+                  Plan limit reached
                 </button>
               )}
               <button
@@ -157,7 +178,7 @@ const ServiceDetailsModal = ({
                 }}
                 className="inline-flex items-center justify-center gap-1.5 h-11 px-4 rounded-full border border-[#D8E1EC] bg-[#FDFCFA] hover:bg-[#081B33] hover:text-white hover:border-[#081B33] text-[#081B33] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap"
               >
-                <span>Add to cart · ₹{service.price}</span>
+                <span>Add to cart · ₹{effectivePaidPrice}</span>
               </button>
             </div>
           ) : (
@@ -171,7 +192,7 @@ const ServiceDetailsModal = ({
                 className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-[#0A6FD8] hover:bg-[#0859B0] text-white text-sm font-semibold transition-colors shadow-sm"
               >
                 <FaPlus size={10} />
-                <span>Add to cart · ₹{service.price}</span>
+                <span>Add to cart · ₹{effectivePaidPrice}</span>
               </button>
             )
           )}

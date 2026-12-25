@@ -5,8 +5,15 @@ import UserAvatar from "./UserAvatar";
 import { useAuth } from "../context/AuthContext";
 import { useOrder } from "../context/OrderContext";
 import { subscribeToWallet } from "../services/walletService";
-import { getActiveSubscriptionSummary } from "../services/subscriptionService";
-import { getActivePassSummary } from "../services/passService";
+import {
+  getActiveSubscriptionSummary,
+  computePlanCoverEstimate,
+  computePaidOrderPlanDiscount,
+} from "../services/subscriptionService";
+import {
+  getActivePassSummary,
+  computeClientSteamIroningPassDiscount,
+} from "../services/passService";
 import { getTierTheme } from "../utils/tierTheme";
 import {
   FaShoppingBag,
@@ -39,12 +46,21 @@ const Navbar = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { currentUser, logout } = useAuth();
-  const { totalItems, totalPrice } = useOrder();
+  const { cart, cartMode, cartBillingMode, isPlanCart, totalItems, totalPrice } = useOrder();
   const { holidayEnabled } = useHoliday();
   const activeSub = useMemo(() => getActiveSubscriptionSummary(currentUser), [currentUser]);
   const activePass = useMemo(() => getActivePassSummary(currentUser), [currentUser]);
   const hasRealSub = Boolean(activeSub.active && activeSub.kind !== "perks");
   const tierTheme = hasRealSub ? getTierTheme(activeSub) : null;
+  const displayCartTotal = useMemo(() => {
+    if (totalItems === 0) return 0;
+    if (activeSub.active && activeSub.unlimited) return 0;
+    const mode = cartMode || "regular";
+    const coverAmt = computePlanCoverEstimate(activeSub, cart, mode, cartBillingMode).estimatedCoverAmount;
+    const pctAmt = computePaidOrderPlanDiscount(activeSub, cart, mode, cartBillingMode).discount;
+    const steamAmt = isPlanCart ? 0 : computeClientSteamIroningPassDiscount(cart, activePass).discount;
+    return Math.max(0, totalPrice - Number(coverAmt || 0) - Number(pctAmt || 0) - Number(steamAmt || 0));
+  }, [totalItems, totalPrice, cart, cartMode, cartBillingMode, isPlanCart, activeSub, activePass]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -190,7 +206,7 @@ const Navbar = () => {
               <FaShoppingBag className="text-[14px]" />
               {totalItems > 0 && (
                 <span className="tabular-nums text-xs">
-                  {totalItems} · ₹{Math.round(totalPrice)}
+                  {totalItems} · ₹{Math.round(displayCartTotal)}
                 </span>
               )}
             </Link>

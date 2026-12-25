@@ -47,6 +47,7 @@ import {
   fetchLiveMembershipStatus,
   getActivePassSummary,
   computeClientSteamIroningPassDiscount,
+  computeEffectiveDeliveryMembership,
 } from '../services/passService';
 
 const MIN_ORDER_VALUE = 149;
@@ -220,30 +221,15 @@ const OrderPlacement = () => {
   const passSteamIroning = useMemo(
     () =>
       activeSubscription.unlimited || isPlanCart
-        ? { discount: 0, qty: 0, rate: 10 }
+        ? { discount: 0, qty: 0, rate: 10, lineDiscounts: {} }
         : computeClientSteamIroningPassDiscount(cart, activePass),
     [activeSubscription.unlimited, isPlanCart, cart, activePass]
   );
-  const effectiveMembershipForDelivery = useMemo(() => {
-    if (activePass.active && !activeSubscription.active) {
-      return {
-        active: true,
-        unlimited: false,
-        freeDeliveryAbove: activePass.freeDeliveryAbove ?? 149,
-        kind: 'perks',
-      };
-    }
-    if (activePass.active && activeSubscription.active && !activeSubscription.unlimited) {
-      const subThresh = activeSubscription.freeDeliveryAbove;
-      const passThresh = activePass.freeDeliveryAbove ?? 149;
-      const minThresh =
-        subThresh !== null && subThresh !== undefined && Number.isFinite(Number(subThresh))
-          ? Math.min(Number(subThresh), Number(passThresh))
-          : Number(passThresh);
-      return { ...activeSubscription, freeDeliveryAbove: minThresh };
-    }
-    return activeSubscription;
-  }, [activePass, activeSubscription]);
+  const effectivePaidItemSubtotal = Math.max(0, totalPrice - Number(passSteamIroning.discount || 0));
+  const effectiveMembershipForDelivery = useMemo(
+    () => computeEffectiveDeliveryMembership(activePass, activeSubscription),
+    [activePass, activeSubscription]
+  );
   const planCover = useMemo(
     () => computePlanCoverEstimate(activeSubscription, cart, cartMode, cartBillingMode),
     [activeSubscription, cart, cartMode, cartBillingMode]
@@ -273,12 +259,12 @@ const OrderPlacement = () => {
         feeConfig,
         activeSubscription: effectiveMembershipForDelivery,
         userDoc: currentUser,
-        itemTotal: totalPrice,
+        itemTotal: effectivePaidItemSubtotal,
         cartMode,
         planCover,
         appliedCoupon,
       }),
-    [appConfig, feeConfig, effectiveMembershipForDelivery, currentUser, totalPrice, cartMode, planCover, appliedCoupon]
+    [appConfig, feeConfig, effectiveMembershipForDelivery, currentUser, effectivePaidItemSubtotal, cartMode, planCover, appliedCoupon]
   );
   const minOrderValue = deliveryTerms.minOrderValue;
   const freeDeliveryThreshold = deliveryTerms.freeDeliveryThreshold;
@@ -329,7 +315,7 @@ const OrderPlacement = () => {
 
   const finalTotal = Math.max(0, subtotalBeforeWallet - walletApplied);
   const isBelowMOV =
-    !isUnlimitedBenefit && !isPlanCart && !planCover.fullyCovered && minOrderValue > 0 && totalPrice < minOrderValue;
+    !isUnlimitedBenefit && !isPlanCart && !planCover.fullyCovered && minOrderValue > 0 && effectivePaidItemSubtotal < minOrderValue;
   const hasIroningItems = useMemo(() => cart.some((item) => isIroningOnlyItem(item)), [cart]);
   const serviceability = useMemo(
     () => checkAddressServiceability(selectedAddress, appConfig),
@@ -688,6 +674,8 @@ const OrderPlacement = () => {
             cartMode={cartMode}
             cartBillingMode={cartBillingMode}
             activeSubscription={activeSubscription}
+            activePass={activePass}
+            passSteamIroning={passSteamIroning}
             planCover={planCover}
             planPercent={planPercent}
             updateQuantity={updateQuantity}
@@ -702,6 +690,7 @@ const OrderPlacement = () => {
         ) : (
           <PaymentSummaryStep
             totalPrice={totalPrice}
+            effectiveItemTotal={effectivePaidItemSubtotal}
             cartMode={cartMode}
             cartBillingMode={cartBillingMode}
             standardTurnaroundHours={appConfig.standardTurnaroundHours}

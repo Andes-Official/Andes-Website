@@ -298,6 +298,137 @@ export async function activateAndesPassZohoServer({ paymentId, sessionId, signat
   return res.data || {};
 }
 
+export function hasActivePassSteamUpgrade(
+  passSummary,
+  activeSubscription = null,
+  serviceMode = 'regular',
+  cartBillingMode = ''
+) {
+  return Boolean(
+    passSummary?.active &&
+      !passSummary.inheritedFromEmployeeBenefit &&
+      passSummary.freeSteamIroningUpgrade !== false &&
+      passSummary.steamIroningRate !== null &&
+      passSummary.steamIroningRate !== undefined &&
+      !activeSubscription?.unlimited &&
+      serviceMode !== 'instant' &&
+      cartBillingMode !== 'plan'
+  );
+}
+
+export function isPlainRegularIronService(service, serviceMode = 'regular') {
+  if (
+    !service ||
+    serviceMode === 'instant' ||
+    service.instantOnly ||
+    service.isSpecialKgService ||
+    String(service.unit || '').toLowerCase() === 'kg'
+  ) {
+    return false;
+  }
+  const cleanName = String(service.name || service.displayName || '')
+    .replace(/_(regular|instant|premium|deal)$/i, '')
+    .trim();
+  return /^(iron|ironing|press|pressing|only\s*iron)$/i.test(cleanName) ||
+    /^iron\s*\(\s*standard\s*\)$/i.test(cleanName);
+}
+
+export function isRegularSteamIronService(service, serviceMode = 'regular') {
+  if (
+    !service ||
+    serviceMode === 'instant' ||
+    service.instantOnly ||
+    service.isSpecialKgService ||
+    String(service.unit || '').toLowerCase() === 'kg'
+  ) {
+    return false;
+  }
+  const hay = `${service.name || ''} ${service.displayName || ''}`
+    .toLowerCase()
+    .replace(/[_-]+/g, ' ');
+  if (/\bwash\b/.test(hay)) return false;
+  return /\bsteam\s*iron/.test(hay);
+}
+
+export function getPassAdjustedServicePrice(
+  service,
+  passSummary,
+  activeSubscription = null,
+  serviceMode = 'regular',
+  cartBillingMode = ''
+) {
+  const basePrice = Number(service?.price || 0);
+  const baseOriginal = Number(service?.original || basePrice);
+  if (
+    hasActivePassSteamUpgrade(passSummary, activeSubscription, serviceMode, cartBillingMode) &&
+    isRegularSteamIronService(service, serviceMode)
+  ) {
+    const passRate = Math.max(0, Number(passSummary.steamIroningRate ?? 10));
+    if (basePrice > passRate + 0.001) {
+      return {
+        price: passRate,
+        strikePrice: basePrice,
+        isPassRate: true,
+        savingPerUnit: Math.round((basePrice - passRate) * 100) / 100,
+      };
+    }
+  }
+  return {
+    price: basePrice,
+    strikePrice: baseOriginal,
+    isPassRate: false,
+    savingPerUnit: 0,
+  };
+}
+
+export function resolvePassAutoUpgradedService(
+  service,
+  candidates = [],
+  passSummary,
+  activeSubscription = null,
+  serviceMode = 'regular',
+  asPlan = false
+) {
+  if (
+    !asPlan &&
+    !activeSubscription?.unlimited &&
+    hasActivePassSteamUpgrade(passSummary, activeSubscription, serviceMode, 'paid') &&
+    isPlainRegularIronService(service, serviceMode)
+  ) {
+    const list = Array.isArray(candidates) ? candidates : [];
+    const steamSvc = list.find((c) => isRegularSteamIronService(c, 'regular'));
+    if (steamSvc) {
+      return {
+        service: steamSvc,
+        upgradedFrom: service,
+        passRate: Math.max(0, Number(passSummary.steamIroningRate ?? 10)),
+      };
+    }
+  }
+  return { service, upgradedFrom: null, passRate: null };
+}
+
+export function computeEffectiveDeliveryMembership(activePass, activeSubscription) {
+  if (activePass?.active && !activeSubscription?.active) {
+    return {
+      active: true,
+      unlimited: false,
+      freeDeliveryAbove: activePass.freeDeliveryAbove ?? 149,
+      kind: 'perks',
+    };
+  }
+  if (activePass?.active && activeSubscription?.active && !activeSubscription.unlimited) {
+    const subThresh = activeSubscription.freeDeliveryAbove;
+    const passThresh = activePass.freeDeliveryAbove ?? 149;
+    const minThresh =
+      subThresh !== null && subThresh !== undefined && Number.isFinite(Number(subThresh))
+        ? Math.min(Number(subThresh), Number(passThresh))
+        : Number(passThresh);
+    return { ...activeSubscription, freeDeliveryAbove: minThresh };
+  }
+  return activeSubscription;
+}
+
 export function computeClientSteamIroningPassDiscount(cartItems, passSummary) {
   if (
     !passSummary?.active ||
@@ -306,27 +437,46 @@ export function computeClientSteamIroningPassDiscount(cartItems, passSummary) {
     passSummary.steamIroningRate === null ||
     !Array.isArray(cartItems)
   ) {
-    return { discount: 0, qty: 0, rate: 10 };
+    return { discount: 0, qty: 0, rate: 10, lineDiscounts: {} };
   }
   const passRate = Math.max(0, Number(passSummary.steamIroningRate) || 0);
   let discount = 0;
   let qtyTotal = 0;
+  const lineDiscounts = {};
   for (const item of cartItems) {
-    if (!item || item.isKg) continue;
+    if (
+      !item ||
+      item.isKg ||
+      item.isSpecialKgService ||
+      String(item.unit || '').toLowerCase() === 'kg'
+    ) {
+      continue;
+    }
     const rawName = String(item.serviceName || item.name || item.key || '');
     if (/_(instant|premium)$/i.test(rawName)) continue;
-    if (String(item.mode || item.speed || '').toLowerCase() === 'instant') continue;
+    if (String(item.mode || item.speed || item.serviceMode || '').toLowerCase() === 'instant') continue;
     const hay = `${rawName} ${String(item.category || '')}`.toLowerCase().replace(/[_-]+/g, ' ');
+    if (/\bwash\b/.test(hay)) continue;
     if (!/\bsteam\s*iron/.test(hay)) continue;
     const qty = Math.floor(Number(item.quantity ?? item.qty) || 0);
     const unitPrice = Number(item.price ?? item.unitPrice ?? 0);
     if (qty <= 0 || !(unitPrice > passRate + 0.001)) continue;
-    discount += (unitPrice - passRate) * qty;
+    const lineDisc = Math.round((unitPrice - passRate) * qty * 100) / 100;
+    discount += lineDisc;
     qtyTotal += qty;
+    if (item.id) {
+      lineDiscounts[item.id] = {
+        discount: lineDisc,
+        unitPassRate: passRate,
+        unitOriginalRate: unitPrice,
+        qty,
+      };
+    }
   }
   return {
     discount: Math.round(discount * 100) / 100,
     qty: qtyTotal,
     rate: passRate,
+    lineDiscounts,
   };
 }

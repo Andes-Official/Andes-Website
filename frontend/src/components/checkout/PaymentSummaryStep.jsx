@@ -24,6 +24,7 @@ import RiderTipCard from './RiderTipCard';
 
 const PaymentSummaryStep = ({
   totalPrice,
+  effectiveItemTotal = null,
   cartMode,
   cartBillingMode = '',
   standardTurnaroundHours = 48,
@@ -695,6 +696,12 @@ const PaymentSummaryStep = ({
                 <span className="text-[#475569]">Item subtotal</span>
                 <span className="font-semibold text-[#0F172A]">₹{totalPrice.toFixed(0)}</span>
               </div>
+              {passSteamIroning?.discount > 0 && (
+                <div className="flex justify-between items-center text-[#0A6FD8] font-semibold">
+                  <span>Andes Pass steam ironing (₹{passSteamIroning.rate}/cloth)</span>
+                  <span className="tabular-nums">-₹{passSteamIroning.discount.toFixed(0)}</span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span className="text-[#475569]">Convenience fee</span>
                 <span className="font-semibold text-[#0F172A]">
@@ -724,25 +731,22 @@ const PaymentSummaryStep = ({
                     </span>
                   </span>
                 </div>
-                {deliveryFee > 0 && freeDeliveryThreshold > totalPrice && freeDeliveryThreshold < 100000 && (
-                  <p className="text-[11px] text-slate-500">
-                    Add ₹{Math.ceil(freeDeliveryThreshold - totalPrice)} more for free delivery
-                    {!activePass?.active && !activeSubscription?.active ? (
-                      <>
-                        {' · '}
-                        <Link to="/pass" className="font-semibold text-[#0A6FD8] hover:underline">
-                          Save ₹{deliveryFee} right now — get Andes Pass for ₹49
-                        </Link>
-                      </>
-                    ) : null}
-                  </p>
-                )}
-                {passSteamIroning?.discount > 0 && (
-                  <div className="flex justify-between items-center text-[#0A6FD8] font-semibold">
-                    <span>Andes Pass steam ironing (₹{passSteamIroning.rate}/cloth)</span>
-                    <span>-₹{passSteamIroning.discount.toFixed(0)}</span>
-                  </div>
-                )}
+                {(() => {
+                  const delBase = effectiveItemTotal ?? Math.max(0, totalPrice - Number(passSteamIroning?.discount || 0));
+                  return deliveryFee > 0 && freeDeliveryThreshold > delBase && freeDeliveryThreshold < 100000 ? (
+                    <p className="text-[11px] text-slate-500">
+                      Add ₹{Math.ceil(freeDeliveryThreshold - delBase)} more for free delivery
+                      {!activePass?.active && !activeSubscription?.active ? (
+                        <>
+                          {' · '}
+                          <Link to="/pass" className="font-semibold text-[#0A6FD8] hover:underline">
+                            Save ₹{deliveryFee} right now — get Andes Pass for ₹49
+                          </Link>
+                        </>
+                      ) : null}
+                    </p>
+                  ) : null;
+                })()}
               </div>
               {riderTip > 0 && (
                 <div className="flex justify-between items-center">

@@ -26,6 +26,8 @@ const CartSidebar = ({
   minOrderValue = 149,
   standardTurnaroundHours = 48,
   activeSubscription = null,
+  activePass = null,
+  passSteamIroning = null,
   planCover = null,
   planPercent = null,
   passUpsell = null,
@@ -45,7 +47,9 @@ const CartSidebar = ({
   const showAlwaysFree = freeDeliveryMin <= 0;
   const passDiscount = Number(planCover?.estimatedCoverAmount || 0);
   const planPercentDiscount = Number(planPercent?.discount || 0);
-  const netSubtotal = Math.max(0, totalPrice - passDiscount - planPercentDiscount);
+  const passSteamDiscount = Number(passSteamIroning?.discount || 0);
+  const effectivePaidItemTotal = Math.max(0, totalPrice - passSteamDiscount);
+  const netSubtotal = Math.max(0, totalPrice - passDiscount - planPercentDiscount - passSteamDiscount);
   const isUnlimited = Boolean(activeSubscription?.active && activeSubscription?.unlimited);
   const showPlanBadge = isPlanCart && !isUnlimited;
   const tierTheme = activeSubscription?.active ? getTierTheme(activeSubscription) : null;
@@ -64,12 +68,12 @@ const CartSidebar = ({
     }
     updateQuantity(item.id, item.quantity + 1);
   };
-  const freeDeliveryUnlocked = Boolean(planCover?.usesPlan) || totalPrice >= freeDeliveryMin;
-  const remainingForFree = freeDeliveryUnlocked ? 0 : Math.max(0, freeDeliveryMin - totalPrice);
+  const freeDeliveryUnlocked = Boolean(planCover?.usesPlan) || effectivePaidItemTotal >= freeDeliveryMin;
+  const remainingForFree = freeDeliveryUnlocked ? 0 : Math.max(0, freeDeliveryMin - effectivePaidItemTotal);
   const progressPct = freeDeliveryUnlocked
     ? 100
     : freeDeliveryMin > 0
-    ? Math.min(100, (totalPrice / freeDeliveryMin) * 100)
+    ? Math.min(100, (effectivePaidItemTotal / freeDeliveryMin) * 100)
     : 100;
 
   if (totalItems === 0) {
@@ -109,7 +113,7 @@ const CartSidebar = ({
           {showPlanBadge && (
             <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${tierTheme?.cardTag || 'bg-[#EEF5FC] border-[#C9DDF3] text-[#084A94]'}`}>
               <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${tierTheme?.badgeDot || 'bg-[#0A6FD8]'}`} />
-              <span>Pass order</span>
+              <span>{tierTheme?.shortName || 'Plan'} order</span>
             </span>
           )}
           {cartMode === 'instant' ? (
@@ -155,7 +159,12 @@ const CartSidebar = ({
       <div className="mt-4 space-y-3 max-h-[340px] overflow-y-auto pr-1">
         {cart.map((item) => {
           const breakdown = planCover?.lineBreakdown?.[item.id];
-          const lineNet = breakdown ? breakdown.extraAmount : item.price * item.quantity;
+          const steamLine = !breakdown?.coveredQty ? passSteamIroning?.lineDiscounts?.[item.id] : null;
+          const lineNet = breakdown
+            ? breakdown.extraAmount
+            : steamLine
+            ? steamLine.unitPassRate * item.quantity
+            : item.price * item.quantity;
           return (
             <div
               key={item.id}
@@ -166,7 +175,21 @@ const CartSidebar = ({
                   {item.displayName || item.name}
                 </p>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  ₹{item.price}/{item.unit}
+                  {steamLine ? (
+                    <>
+                      <span className="font-semibold text-[#0A5EC2]">
+                        ₹{steamLine.unitPassRate}/{item.unit}
+                      </span>
+                      <span className="ml-1 text-[10.5px] text-slate-400 line-through">
+                        ₹{steamLine.unitOriginalRate}
+                      </span>
+                      <span className="ml-1.5 text-[10.5px] font-semibold text-[#0A6FD8]">
+                        · Andes Pass
+                      </span>
+                    </>
+                  ) : (
+                    <>₹{item.price}/{item.unit}</>
+                  )}
                   {breakdown?.coveredQty > 0 && (
                     <span className={`ml-1.5 text-[11px] font-semibold ${tierTheme?.subPrice || 'text-[#0A5EC2]'}`}>
                       · {breakdown.coveredQty} free with plan
@@ -201,12 +224,12 @@ const CartSidebar = ({
                 <div className="text-right">
                   <span
                     className={`text-sm font-extrabold tabular-nums ${
-                      lineNet === 0 ? (tierTheme?.subPrice || 'text-[#0A5EC2]') : 'text-[#0B2545]'
+                      lineNet === 0 || steamLine ? (tierTheme?.subPrice || 'text-[#0A5EC2]') : 'text-[#0B2545]'
                     }`}
                   >
                     ₹{lineNet.toFixed(0)}
                   </span>
-                  {breakdown?.coveredAmount > 0 && (
+                  {(breakdown?.coveredAmount > 0 || steamLine) && (
                     <span className="block text-[10px] text-slate-400 line-through tabular-nums">
                       ₹{(item.price * item.quantity).toFixed(0)}
                     </span>
@@ -267,6 +290,19 @@ const CartSidebar = ({
             </div>
           );
         })()}
+        {passSteamDiscount > 0 && (
+          <div className="flex justify-between items-center rounded-xl border border-[#C5DCF6] bg-[#F4F9FF] px-3 py-2 text-xs font-semibold text-[#081B33]">
+            <span className="inline-flex items-center gap-2 min-w-0">
+              <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-[#0A6FD8]" />
+              <span className="truncate">
+                {activePass?.label || 'Andes Pass'} · Steam Iron (₹{passSteamIroning.rate}/pc)
+              </span>
+            </span>
+            <span className="tabular-nums shrink-0 text-[#0A5EC2]">
+              -₹{passSteamDiscount.toFixed(0)}
+            </span>
+          </div>
+        )}
         {planPercentDiscount > 0 && (
           <div className={`flex justify-between items-center text-xs font-semibold ${tierTheme?.subPrice || 'text-[#0A5EC2]'}`}>
             <span>{planPercent.label || `Plan discount (${planPercent.percent}% off)`}</span>

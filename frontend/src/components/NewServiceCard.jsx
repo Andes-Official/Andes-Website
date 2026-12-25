@@ -11,6 +11,7 @@ import {
   planRoomFor,
   PIECE_LABELS,
 } from '../services/subscriptionService';
+import { getPassAdjustedServicePrice } from '../services/passService';
 import { getTierTheme } from '../utils/tierTheme';
 
 const NewServiceCard = ({
@@ -18,6 +19,7 @@ const NewServiceCard = ({
   serviceMode = 'regular',
   onShowInfo,
   activeSubscription = null,
+  activePass = null,
   onCartConflict = null,
 }) => {
   const { cart, cartBillingMode, addToCart, updateQuantity, removeFromCart, clearCart } = useOrder();
@@ -54,11 +56,19 @@ const NewServiceCard = ({
   const tierTheme = passCover.eligible ? getTierTheme(activeSubscription) : null;
   const showFreePrice = passCover.unlimited || (coveredFreeNow && cartBillingMode !== 'paid');
   const isPlanLine = cartBillingMode === 'plan' && !isUnlimited;
+  const priceInfo = getPassAdjustedServicePrice(
+    service,
+    activePass,
+    activeSubscription,
+    serviceMode,
+    isPlanLine ? 'plan' : 'paid'
+  );
+  const effectivePaidPrice = priceInfo.price;
 
   const handleAddToCart = (asPlan = false) => {
     const cartItemPayload = toCartItem(service);
     if (window.fbq) {
-      window.fbq('track', 'AddToCart', { currency: 'INR', value: asPlan || isUnlimited ? 0 : currentPrice });
+      window.fbq('track', 'AddToCart', { currency: 'INR', value: asPlan || isUnlimited ? 0 : effectivePaidPrice });
     }
 
     const result = addToCart(cartItemPayload, 1, serviceMode, {
@@ -112,7 +122,7 @@ const NewServiceCard = ({
 
     toast.success(
       asPlan && !isUnlimited
-        ? `${service.displayName} added from your pass (₹0)`
+        ? `${service.displayName} added from your plan (₹0)`
         : `${service.displayName} added to cart`,
       { autoClose: 1200 }
     );
@@ -225,41 +235,49 @@ const NewServiceCard = ({
               ) : (
                 <>
                   <span className="font-display font-extrabold text-[15px] sm:text-base text-[#081B33] tabular-nums">
-                    ₹{currentPrice}
+                    ₹{effectivePaidPrice}
                   </span>
                   <span className="text-[11px] font-medium text-[#64748B]">/{service.unit}</span>
-                  {originalPrice > currentPrice && (
+                  {priceInfo.strikePrice > effectivePaidPrice && (
                     <span className="text-[11px] text-slate-400 line-through tabular-nums">
-                      ₹{originalPrice}
+                      ₹{priceInfo.strikePrice}
                     </span>
                   )}
                 </>
               )}
             </div>
-            {passCover.eligible && tierTheme && (
-              <p className="text-[10px] font-semibold inline-flex items-center gap-1 mt-1">
-                {passCover.unlimited ? (
-                  <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[9.5px] font-semibold ${tierTheme.cardTag}`}>
-                    <span className={`w-1 h-1 rounded-full ${tierTheme.badgeDot}`} />
-                    <span>Unlimited · {activeSubscription?.label || 'Employee Benefit'}</span>
-                  </span>
-                ) : coveredFreeNow ? (
-                  <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[9.5px] font-semibold ${tierTheme.cardTag}`}>
-                    <span className={`w-1 h-1 rounded-full ${tierTheme.badgeDot}`} />
-                    <span>
-                      {tierTheme.shortName} · {passCover.remainingAfterCart} left
-                    </span>
-                  </span>
-                ) : (
-                  <span className="text-[#526071] text-[10px]">
-                    {hasPlanLeft
-                      ? allowance === 'kg'
-                        ? `${liveLeft.toFixed(1)} kg left`
-                        : `${liveLeft} left`
-                      : `0 left · extra at ₹${currentPrice}`}
+            {(priceInfo.isPassRate || (passCover.eligible && tierTheme)) && (
+              <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                {priceInfo.isPassRate && !showFreePrice && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#B7D6F7] bg-[#EAF4FF] text-[#0A4E9B] px-2 py-0.5 text-[9.5px] font-semibold">
+                    <span className="w-1 h-1 rounded-full bg-[#0A6FD8]" />
+                    <span>Andes Pass · ₹{effectivePaidPrice}/{service.unit}</span>
                   </span>
                 )}
-              </p>
+                {passCover.eligible && tierTheme && (
+                  passCover.unlimited ? (
+                    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[9.5px] font-semibold ${tierTheme.cardTag}`}>
+                      <span className={`w-1 h-1 rounded-full ${tierTheme.badgeDot}`} />
+                      <span>Unlimited · {activeSubscription?.label || 'Employee Benefit'}</span>
+                    </span>
+                  ) : coveredFreeNow ? (
+                    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[9.5px] font-semibold ${tierTheme.cardTag}`}>
+                      <span className={`w-1 h-1 rounded-full ${tierTheme.badgeDot}`} />
+                      <span>
+                        {tierTheme.shortName} · {passCover.remainingAfterCart} left
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="text-[#526071] text-[10px]">
+                      {hasPlanLeft
+                        ? allowance === 'kg'
+                          ? `${liveLeft.toFixed(1)} kg left`
+                          : `${liveLeft} left`
+                        : `0 left · extra at ₹${effectivePaidPrice}`}
+                    </span>
+                  )
+                )}
+              </div>
             )}
           </div>
 
@@ -304,7 +322,7 @@ const NewServiceCard = ({
                   }`}
                 >
                   <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${tierTheme?.badgeDot || 'bg-[#7CC4FF]'}`} />
-                  <span>Use pass · ₹0</span>
+                  <span>Use {tierTheme?.shortName || 'plan'} · ₹0</span>
                 </button>
               ) : (
                 <button
@@ -312,7 +330,7 @@ const NewServiceCard = ({
                   disabled
                   className="inline-flex items-center justify-center px-3 h-7 sm:h-8 rounded-full bg-[#F7F5F0] border border-[#E5E1D8] text-[#84919F] font-semibold text-[11px] whitespace-nowrap cursor-not-allowed"
                 >
-                  Pass limit reached
+                  Plan limit reached
                 </button>
               )}
               <button
@@ -320,7 +338,7 @@ const NewServiceCard = ({
                 onClick={() => handleAddToCart(false)}
                 className="inline-flex items-center justify-center px-3 h-7 sm:h-8 rounded-full border border-[#D8E1EC] bg-[#FDFCFA] hover:bg-[#081B33] hover:text-white hover:border-[#081B33] text-[#081B33] font-semibold text-[11px] whitespace-nowrap transition-colors active:scale-[0.97]"
               >
-                Add · ₹{currentPrice}
+                Add · ₹{effectivePaidPrice}
               </button>
             </div>
           ) : (
