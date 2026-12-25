@@ -47,6 +47,7 @@
       "continue": true
     },
     { "src": "^/api/about-og$", "dest": "/api/about-og" },
+    { "src": "^/about/interns/([^/]+)/?$", "dest": "/api/about-og?section=interns&slug=$1" },
     { "src": "^/about(?:/([^/]+))?/?$", "dest": "/api/about-og?slug=$1" },
     {
       "handle": "filesystem"
