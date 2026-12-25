@@ -13,6 +13,7 @@ export const TEAM_MEMBERS = [
     title: "Chief Executive Officer",
     shortRole: "CEO",
     linkedin: "https://www.linkedin.com/in/aryangupta164/",
+    x: "https://x.com/aryangupta_2505",
     aliases: ["aryan", "aryan-gupta", "aryangupta", "ceo"],
     ogImage: "/og/team-aryan.jpg?v=2",
     bio: "Leading vision, partnerships, and daily execution across Pune.",

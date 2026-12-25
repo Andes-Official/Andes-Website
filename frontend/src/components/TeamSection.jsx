@@ -1445,18 +1445,37 @@ const TeamIceCard = ({
           </h3>
           <p className="text-xs sm:text-sm text-[#526071] mt-0.5 truncate">{member.title}</p>
         </div>
-        {member.linkedin && (
-          <a
-            href={member.linkedin}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            aria-label={`${member.name} on LinkedIn`}
-            title={`${member.name} on LinkedIn`}
-            className="w-8 h-8 rounded-full bg-white border border-[#E5E1D8] text-[#526071] hover:text-[#0A66C2] hover:border-[#0A66C2]/40 flex items-center justify-center shrink-0 transition-colors"
-          >
-            <FaLinkedinIn size={13} />
-          </a>
+        {(member.linkedin || member.x) && (
+          <div className="flex items-center gap-1.5 shrink-0">
+            {member.linkedin && (
+              <a
+                href={member.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                aria-label={`${member.name} on LinkedIn`}
+                title={`${member.name} on LinkedIn`}
+                className="w-8 h-8 rounded-full bg-white border border-[#E5E1D8] text-[#526071] hover:text-[#0A66C2] hover:border-[#0A66C2]/40 flex items-center justify-center shrink-0 transition-colors"
+              >
+                <FaLinkedinIn size={13} />
+              </a>
+            )}
+            {member.x && (
+              <a
+                href={member.x}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                aria-label={`${member.name} on X`}
+                title={`${member.name} on X`}
+                className="w-8 h-8 rounded-full bg-white border border-[#E5E1D8] text-[#526071] hover:text-[#081B33] hover:border-[#081B33]/40 flex items-center justify-center shrink-0 transition-colors"
+              >
+                <svg viewBox="0 0 24 24" className="w-[12px] h-[12px] fill-current" aria-hidden="true">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                </svg>
+              </a>
+            )}
+          </div>
         )}
       </div>
     </div>
