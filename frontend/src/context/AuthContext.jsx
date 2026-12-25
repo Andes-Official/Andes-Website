@@ -269,6 +269,27 @@ export const AuthProvider = ({ children }) => {
                   ? 'custom'
                   : 'none');
 
+        // Sync Google/provider or legacy profile photo to users/{uid} once so Store/Manager/Admin views can render it
+        if (
+            directExists &&
+            !explicitlyRemovedPhoto &&
+            !directData.profilePhotoUrl &&
+            !directData.photoURL &&
+            photoURL &&
+            /^https?:\/\//i.test(photoURL)
+        ) {
+            setDoc(
+                docRef,
+                {
+                    photoURL,
+                    profilePhotoUrl: photoURL,
+                    profilePhotoSource,
+                    updatedAt: new Date(),
+                },
+                { merge: true }
+            ).catch(() => {});
+        }
+
         const hydrated = {
             ...docData,
             uid: user.uid,
@@ -396,12 +417,38 @@ export const AuthProvider = ({ children }) => {
         const resolvedMobile =
             extra.mobile || user.phoneNumber || existing.mobile || '';
 
+        const googleProv = (user.providerData || []).find((p) => p.providerId === 'google.com');
+        const appleProv = (user.providerData || []).find((p) => p.providerId === 'apple.com');
+        const authPhoto = googleProv?.photoURL || appleProv?.photoURL || user.photoURL || '';
+        const explicitlyRemoved =
+            existing.profilePhotoRemoved === true ||
+            (Object.prototype.hasOwnProperty.call(existing, 'profilePhotoUrl') && !existing.profilePhotoUrl);
+        const shouldSyncAuthPhoto =
+            !explicitlyRemoved &&
+            !existing.profilePhotoUrl &&
+            !existing.photoURL &&
+            authPhoto &&
+            /^https?:\/\//i.test(authPhoto);
+        const authPhotoSource =
+            authPhoto && authPhoto === googleProv?.photoURL
+                ? 'google'
+                : authPhoto && authPhoto === appleProv?.photoURL
+                ? 'apple'
+                : 'custom';
+
         const payload = {
             uid: user.uid,
             updatedAt: new Date(),
             ...(resolvedName ? { name: resolvedName, fullName: resolvedName } : {}),
             ...(resolvedEmail ? { email: resolvedEmail } : {}),
             ...(resolvedMobile ? { mobile: resolvedMobile } : {}),
+            ...(shouldSyncAuthPhoto
+                ? {
+                    photoURL: authPhoto,
+                    profilePhotoUrl: authPhoto,
+                    profilePhotoSource: authPhotoSource,
+                }
+                : {}),
             ...(!docExists ? { createdAt: new Date() } : {}),
             ...(extra.authProvider ? { authProvider: extra.authProvider } : {}),
         };
