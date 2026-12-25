@@ -150,13 +150,23 @@ function regularServices(docs) {
     };
 
     const subs = (Array.isArray(d.subServices) ? d.subServices : [])
-      .filter((s) => isActive(s) && num(s.rateByPiece))
-      .map((s) => ({ ...s, label: String(s.serviceName ?? s.name ?? '').trim() }))
-      .filter((s) => s.label);
+      .map((s) => {
+        const subUnit = s.unit === 'kg' || (!num(s.rateByPiece) && num(s.rateByKg)) ? 'kg' : 'piece';
+        const subPrice = subUnit === 'kg' ? num(s.rateByKg) : num(s.rateByPiece);
+        const subOriginal = subUnit === 'kg' ? num(s.originalRateByKg) : num(s.originalRateByPiece);
+        return {
+          ...s,
+          label: String(s.serviceName ?? s.name ?? '').trim(),
+          subUnit,
+          subPrice,
+          subOriginal,
+        };
+      })
+      .filter((s) => isActive(s) && s.subPrice && s.label);
 
     const own = regularRate(d);
     // Household docs repeat their cheapest variant as the parent rate.
-    if (own && !subs.some((s) => s.rateByPiece === own.price)) {
+    if (own && (category !== 'household' || !subs.some((s) => s.subPrice === own.price))) {
       out.push({ ...base, id: `${id}_regular`, name, displayName: name, ...own });
     }
     subs.forEach((s, i) => {
@@ -166,9 +176,10 @@ function regularServices(docs) {
         id: `${id}_sub${i}_regular`,
         name: cartName,
         displayName: cartName,
-        price: s.rateByPiece,
-        original: num(s.originalRateByPiece),
-        unit: 'piece',
+        price: s.subPrice,
+        original: s.subOriginal,
+        unit: s.subUnit,
+        isSpecialKgService: s.subUnit === 'kg',
       });
     });
   }
@@ -201,6 +212,32 @@ function instantServices(docs) {
         ? num(isKg ? d.originalInstantRateByKg : d.originalInstantRateByPiece)
         : (original ? original * INSTANT_MULTIPLIER : null),
       instantOnly: true,
+    });
+    const subs = Array.isArray(d.subServices) ? d.subServices : [];
+    subs.forEach((s, i) => {
+      if (!isActive(s)) return;
+      const label = String(s.serviceName ?? s.name ?? '').trim();
+      if (!label) return;
+      const subIsKg = s.unit === 'kg' || (!num(s.rateByPiece) && num(s.rateByKg)) || (isKg && !num(s.rateByPiece));
+      const subBase = num(subIsKg ? s.rateByKg : s.rateByPiece);
+      const subOrig = num(subIsKg ? s.originalRateByKg : s.originalRateByPiece);
+      const subInst = num(subIsKg ? s.instantRateByKg : s.instantRateByPiece);
+      if (!subInst && !subBase) return;
+      out.push({
+        id: `${id}_sub${i}_instant`,
+        name: `${d.serviceName.trim()} (${label})`,
+        displayName: `${spec.name} (${label})`,
+        mainCategory: 'general',
+        displayOrder: out.length,
+        image: imageFor(d, spec.name),
+        unit: subIsKg ? 'kg' : 'piece',
+        isSpecialKgService: subIsKg,
+        price: subInst ?? subBase * INSTANT_MULTIPLIER,
+        original: subInst
+          ? num(subIsKg ? s.originalInstantRateByKg : s.originalInstantRateByPiece)
+          : (subOrig ? subOrig * INSTANT_MULTIPLIER : null),
+        instantOnly: true,
+      });
     });
   }
   return out;
