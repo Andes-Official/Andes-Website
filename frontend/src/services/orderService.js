@@ -36,7 +36,7 @@ export const RATING_LABELS = {
 export function isKgBasedService(item) {
   if (item?.unit === 'kg' || item?.isSpecialKgService) return true;
   const lower = String(item?.name || item?.displayName || '').toLowerCase();
-  return lower.includes('wash & fold') || lower.includes('wash & iron') || lower.includes('wash & dry');
+  return lower.includes('wash & fold') || lower.includes('wash & iron') || lower.includes('wash & dry') || lower.includes('wash & steam iron') || lower.includes('wash and steam iron');
 }
 
 export function buildCartDetailsPayload({

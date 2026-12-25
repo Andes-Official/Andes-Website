@@ -293,7 +293,7 @@ export function planKgServiceKeyFor(item, cartMode = 'regular') {
   if (item?.unit && item.unit !== 'kg') return null;
   const raw = String(item?.name || item?.displayName || '').replace(/_regular$/i, '');
   const n = baseName(raw);
-  if (n === 'wash & iron' || n === 'wash iron') return 'wash_iron';
+  if (n === 'wash & iron' || n === 'wash iron' || n === 'wash & steam iron' || n === 'wash steam iron') return 'wash_iron';
   if (n === 'wash & fold' || n === 'wash fold') return 'wash_fold';
   return null;
 }
