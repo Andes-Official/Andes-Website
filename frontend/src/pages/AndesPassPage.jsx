@@ -78,7 +78,7 @@ const AndesPassPage = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F6F4EF] text-[#081B33] font-sans">
+    <div className="min-h-screen bg-[#F6F4EF] text-[#081B33] font-sans pb-24 md:pb-0">
       <Helmet>
         <title>Andes Pass | VIP Laundry Perks on Every Order</title>
         <meta
@@ -89,19 +89,19 @@ const AndesPassPage = () => {
       </Helmet>
 
       {/* Deep Andes Navy Editorial Hero */}
-      <section className="relative overflow-hidden bg-[#07172C] text-white pt-28 pb-14 sm:pt-36 sm:pb-20">
+      <section className="relative overflow-hidden bg-[#07172C] text-white pt-20 pb-10 sm:pt-36 sm:pb-20">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(10,111,216,0.32),transparent_58%)]"
         />
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            <div className="lg:col-span-7 space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            <div className="lg:col-span-7 space-y-5 sm:space-y-6">
               <div className="inline-flex items-center gap-2 rounded-full border border-[#C5B089]/40 bg-[#C5B089]/15 px-3.5 py-1 text-[11px] font-mono font-bold uppercase tracking-[0.14em] text-[#E8D5B0]">
                 <span>{pass.promoTag || 'ANDES PASS'}</span>
               </div>
 
-              <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.35rem] font-extrabold tracking-[-0.04em] leading-[1.03] text-white">
+              <h1 className="font-display text-[2.1rem] sm:text-5xl lg:text-[3.35rem] font-extrabold tracking-[-0.04em] leading-[1.03] text-white">
                 Every order,{' '}
                 <span className="font-serif-accent italic font-normal text-[#7CC4FF]">
                   treated like VIP.
@@ -131,17 +131,17 @@ const AndesPassPage = () => {
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
                 <Link
                   to={ctaTo}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#F7F5F0] hover:bg-white px-6 py-3 text-sm font-bold text-[#081B33] transition-colors shadow-sm"
+                  className="flex-1 sm:flex-initial justify-center inline-flex items-center gap-2 rounded-full bg-[#F7F5F0] hover:bg-white px-5 sm:px-6 py-3 text-sm font-bold text-[#081B33] transition-colors shadow-sm whitespace-nowrap"
                 >
                   <span>{currentUser?.uid ? 'Manage Andes Pass' : 'Get Andes Pass'}</span>
                   <FaArrowRight size={11} />
                 </Link>
                 <Link
                   to="/services"
-                  className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/20 hover:bg-white/15 px-5 py-3 text-sm font-semibold text-white transition-colors"
+                  className="flex-1 sm:flex-initial justify-center inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/20 hover:bg-white/15 px-5 py-3 text-sm font-semibold text-white transition-colors whitespace-nowrap"
                 >
                   Explore services
                 </Link>
@@ -161,7 +161,7 @@ const AndesPassPage = () => {
             </div>
 
             <div className="lg:col-span-5">
-              <div className="relative overflow-hidden rounded-3xl ring-1 ring-white/20 bg-[#0B5AD9] shadow-[0_28px_70px_-18px_rgba(0,0,0,0.65)] aspect-[9/16] w-full max-w-[285px] sm:max-w-[305px] mx-auto lg:ml-auto">
+              <div className="relative overflow-hidden rounded-3xl ring-1 ring-white/20 bg-[#0B5AD9] shadow-[0_28px_70px_-18px_rgba(0,0,0,0.65)] aspect-[9/16] w-full max-w-[225px] sm:max-w-[305px] mx-auto lg:ml-auto">
                 <video
                   ref={videoRef}
                   src="/media/andes-pass-launch.mp4"
@@ -197,17 +197,17 @@ const AndesPassPage = () => {
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
             {perkBento.map(({ Icon, title, body }) => (
               <div
                 key={title}
-                className="rounded-2xl border border-[#E5E1D8] bg-[#FDFCFA] p-5 sm:p-6 space-y-3 shadow-xs"
+                className="rounded-2xl border border-[#E5E1D8] bg-[#FDFCFA] flex items-start gap-3.5 sm:block p-4 sm:p-6 space-y-0 sm:space-y-3 shadow-xs"
               >
-                <span className="w-10 h-10 rounded-xl bg-[#EDF5FD] text-[#0A6FD8] border border-[#CFE2F8] flex items-center justify-center">
+                <span className="w-10 h-10 rounded-xl bg-[#EDF5FD] text-[#0A6FD8] border border-[#CFE2F8] flex items-center justify-center shrink-0">
                   <Icon size={15} />
                 </span>
-                <div className="space-y-1">
-                  <h3 className="font-display text-base font-bold text-[#081B33]">{title}</h3>
+                <div className="space-y-0.5 sm:space-y-1 min-w-0">
+                  <h3 className="font-display text-sm sm:text-base font-bold text-[#081B33]">{title}</h3>
                   <p className="text-xs sm:text-[13.5px] text-[#526071] leading-relaxed">{body}</p>
                 </div>
               </div>
@@ -247,7 +247,33 @@ const AndesPassPage = () => {
           </div>
 
           <div className="overflow-hidden rounded-2xl border border-[#E5E1D8] bg-[#FDFCFA] shadow-sm">
-            <div className="overflow-x-auto">
+            {/* Mobile stacked comparison cards (zero horizontal scroll) */}
+            <div className="sm:hidden divide-y divide-[#E5E1D8]">
+              {(pass.comparisonRows || []).map((row) => (
+                <div key={row.feature} className="p-4 space-y-2.5">
+                  <p className="font-display text-xs font-bold text-[#081B33]">{row.feature}</p>
+                  <div className="grid grid-cols-2 divide-x divide-[#E5E1D8] rounded-xl border border-[#E5E1D8] overflow-hidden text-[11.5px]">
+                    <div className="bg-white p-2.5 text-[#64748B] leading-snug">
+                      <span className="block font-mono text-[9px] uppercase tracking-wider text-slate-400 mb-0.5">
+                        Regular
+                      </span>
+                      {row.regular}
+                    </div>
+                    <div className="bg-[#EFF6FF] p-2.5 font-semibold text-[#081B33] leading-snug">
+                      <span className="block font-mono text-[9px] uppercase tracking-wider text-[#0A5EC2] mb-0.5">
+                        Andes Pass
+                      </span>
+                      <span className="inline-flex items-start gap-1.5">
+                        <FaCheck size={9} className="text-[#0A6FD8] shrink-0 mt-1" />
+                        <span>{row.pass}</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-[#E5E1D8] bg-white text-[11px] font-mono uppercase tracking-[0.14em] text-[#64748B]">
                   <tr>
@@ -323,6 +349,33 @@ const AndesPassPage = () => {
           </div>
         </div>
       </section>
+
+      {/* Mobile sticky bottom CTA bar */}
+      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#07172C]/95 backdrop-blur-md border-t border-white/15 px-4 pt-3 safe-area-pb flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-baseline gap-1.5">
+            <span className="font-display text-lg font-extrabold text-white tabular-nums">
+              ₹{pass.price}
+            </span>
+            {pass.originalPrice > pass.price && (
+              <span className="text-xs text-slate-400 line-through tabular-nums">
+                ₹{pass.originalPrice}
+              </span>
+            )}
+            <span className="text-[11px] text-slate-300">/{pass.validityDays}d</span>
+          </div>
+          <p className="text-[10.5px] text-slate-300 truncate">
+            Free del. ₹{freeDelThreshold}+ · ₹{steamRate} steam iron
+          </p>
+        </div>
+        <Link
+          to={ctaTo}
+          className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#F7F5F0] hover:bg-white px-5 py-2.5 text-xs font-bold text-[#081B33] transition-colors shrink-0 whitespace-nowrap"
+        >
+          <span>{currentUser?.uid ? 'Manage Pass' : 'Get Andes Pass'}</span>
+          <FaArrowRight size={10} />
+        </Link>
+      </div>
     </div>
   );
 };

@@ -8,7 +8,7 @@ const ServiceFilters = ({
   counts = {},
 }) => {
   return (
-    <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide">
+    <div className="flex items-center gap-2 overflow-x-auto pb-0.5 scrollbar-hide">
       {mainCategories.map((cat) => {
         const active = selectedMain === cat.key;
         const count = counts[cat.key];
@@ -18,7 +18,7 @@ const ServiceFilters = ({
             key={cat.id}
             type="button"
             onClick={() => onMainChange(cat.key)}
-            className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all ${
+            className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full text-xs sm:text-sm font-semibold transition-all ${
               isSeasonal
                 ? active
                   ? 'bg-[#0A6FD8] text-white shadow-xs'

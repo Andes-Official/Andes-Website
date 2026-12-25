@@ -605,7 +605,7 @@ const OrderPlacement = () => {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#F8FAFC] pt-24 pb-16">
+    <div className="min-h-[100dvh] bg-[#F8FAFC] pt-[74px] sm:pt-24 pb-16">
       <Helmet>
         <title>Checkout | Andes Laundry</title>
         <meta name="description" content="Review your cart, pick a Pune pickup slot, and place your Andes laundry order." />

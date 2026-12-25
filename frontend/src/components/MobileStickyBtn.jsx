@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { FaArrowRight } from 'react-icons/fa';
 
-const HIDDEN_PATHS = ['/services', '/order', '/order-confirmation', '/login', '/signup', '/dashboard'];
+const HIDDEN_PATHS = ['/services', '/pass', '/order', '/order-confirmation', '/login', '/signup', '/dashboard'];
 
 const MobileStickyBtn = () => {
   const [isVisible, setIsVisible] = useState(false);

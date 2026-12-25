@@ -31,8 +31,8 @@ const BottomNav = () => {
             key={item.id}
             type="button"
             onClick={() => navigate(item.path)}
-            className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-colors relative ${
-              isActive ? 'text-brand' : 'text-slate-400 hover:text-slate-600'
+            className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-all active:scale-95 relative ${
+              isActive ? 'bg-[#0A6FD8]/10 text-[#0A6FD8]' : 'text-slate-400 hover:text-slate-600'
             }`}
           >
             <div className="relative">

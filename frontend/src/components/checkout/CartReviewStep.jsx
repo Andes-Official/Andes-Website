@@ -197,100 +197,132 @@ const CartReviewStep = ({
               ? steamLine.unitPassRate * item.quantity
               : fullLineTotal;
             return (
-            <div key={item.id} className="p-4 sm:px-5 flex items-center gap-4">
-              <div className="w-14 h-14 rounded-xl overflow-hidden bg-slate-50 border border-[#E2E8F0] shrink-0 flex items-center justify-center">
-                {item.image ? (
-                  <img
-                    src={item.image}
-                    alt={item.displayName || item.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <FaTshirt className="text-slate-300 text-xl" />
-                )}
-              </div>
+            <div key={item.id} className="p-3.5 sm:px-5 sm:py-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+        <div className="flex items-start gap-3 flex-1 min-w-0">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden bg-slate-50 border border-[#E2E8F0] shrink-0 flex items-center justify-center">
+            {item.image ? (
+              <img
+                src={item.image}
+                alt={item.displayName || item.name}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <FaTshirt className="text-slate-300 text-lg sm:text-xl" />
+            )}
+          </div>
 
-              <div className="flex-1 min-w-0">
-                <h3 className="font-semibold text-sm text-[#0F172A] truncate">
-                  {item.displayName || item.name}
-                </h3>
-                <p className="text-xs text-[#475569] mt-0.5">
-                  {steamLine ? (
-                    <>
-                      <span className="font-semibold text-[#0A5EC2]">
-                        ₹{steamLine.unitPassRate}/{item.unit}
-                      </span>
-                      <span className="ml-1.5 text-slate-400 line-through">
-                        ₹{steamLine.unitOriginalRate}
-                      </span>
-                    </>
-                  ) : (
-                    <>₹{item.price}/{item.unit}</>
-                  )}
+          <div className="flex-1 min-w-0">
+            <h3 className="font-semibold text-sm text-[#0F172A] leading-snug sm:truncate">
+              {item.displayName || item.name}
+            </h3>
+            <p className="text-xs text-[#475569] mt-0.5">
+              {steamLine ? (
+                <>
+                  <span className="font-semibold text-[#0A5EC2]">
+                    ₹{steamLine.unitPassRate}/{item.unit}
+                  </span>
+                  <span className="ml-1.5 text-slate-400 line-through">
+                    ₹{steamLine.unitOriginalRate}
+                  </span>
+                </>
+              ) : (
+                <>₹{item.price}/{item.unit}</>
+              )}
+            </p>
+            {steamLine && (
+              <p className="text-[11px] font-semibold text-[#0A6FD8] mt-0.5">
+                Andes Pass · ₹{steamLine.unitPassRate}/{item.unit}
+              </p>
+            )}
+            {coveredQty > 0 && (
+              <p className="text-[11px] font-semibold text-emerald-700 mt-0.5">
+                {extraQty > 0
+                  ? `${coveredQty} free with plan + ${extraQty} × ₹${item.price}`
+                  : `${coveredQty} free with plan`}
+              </p>
+            )}
+          </div>
+
+          <div className="sm:hidden text-right shrink-0">
+            {coveredQty > 0 || steamLine ? (
+              <div>
+                <p className={`font-bold text-sm tabular-nums ${steamLine ? 'text-[#0A5EC2]' : 'text-emerald-700'}`}>
+                  ₹{payableLineTotal.toFixed(0)}
                 </p>
-                {steamLine && (
-                  <p className="text-[11px] font-semibold text-[#0A6FD8] mt-0.5">
-                    Andes Pass · ₹{steamLine.unitPassRate}/{item.unit}
-                  </p>
-                )}
-                {coveredQty > 0 && (
-                  <p className="text-[11px] font-semibold text-emerald-700 mt-0.5">
-                    {extraQty > 0
-                      ? `${coveredQty} free with plan + ${extraQty} × ₹${item.price}`
-                      : `${coveredQty} free with plan`}
-                  </p>
-                )}
+                <p className="text-[11px] text-slate-400 line-through tabular-nums">
+                  ₹{fullLineTotal.toFixed(0)}
+                </p>
               </div>
+            ) : (
+              <p className="font-bold text-sm text-[#0F172A] tabular-nums">
+                ₹{fullLineTotal.toFixed(0)}
+              </p>
+            )}
+          </div>
+        </div>
 
-              <div className="inline-flex items-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] h-9">
-                <button
-                  type="button"
-                  aria-label="Decrease quantity"
-                  onClick={() =>
-                    item.quantity > 1
-                      ? updateQuantity(item.id, item.quantity - 1)
-                      : removeFromCart(item.id)
-                  }
-                  className="w-8 h-full flex items-center justify-center text-[#475569] hover:text-brand"
-                >
-                  <FaMinus size={10} />
-                </button>
-                <span className="w-7 text-center text-xs font-bold text-[#0F172A] tabular-nums">
-                  {item.quantity}
-                </span>
-                <button
-                  type="button"
-                  aria-label="Increase quantity"
-                  onClick={() => handleIncrease(item)}
-                  className="w-8 h-full flex items-center justify-center text-brand"
-                >
-                  <FaPlus size={10} />
-                </button>
-              </div>
+        <div className="flex items-center justify-between sm:justify-end gap-3 pl-[60px] sm:pl-0 shrink-0">
+          <div className="inline-flex items-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] h-9">
+            <button
+              type="button"
+              aria-label="Decrease quantity"
+              onClick={() =>
+                item.quantity > 1
+                  ? updateQuantity(item.id, item.quantity - 1)
+                  : removeFromCart(item.id)
+              }
+              className="w-8 h-full flex items-center justify-center text-[#475569] hover:text-brand"
+            >
+              <FaMinus size={10} />
+            </button>
+            <span className="w-7 text-center text-xs font-bold text-[#0F172A] tabular-nums">
+              {item.quantity}
+            </span>
+            <button
+              type="button"
+              aria-label="Increase quantity"
+              onClick={() => handleIncrease(item)}
+              className="w-8 h-full flex items-center justify-center text-brand"
+            >
+              <FaPlus size={10} />
+            </button>
+          </div>
 
-              <div className="text-right min-w-[64px]">
-                {coveredQty > 0 || steamLine ? (
-                  <div>
-                    <p className={`font-bold text-sm tabular-nums ${steamLine ? 'text-[#0A5EC2]' : 'text-emerald-700'}`}>
-                      ₹{payableLineTotal.toFixed(0)}
-                    </p>
-                    <p className="text-[11px] text-slate-400 line-through tabular-nums">
-                      ₹{fullLineTotal.toFixed(0)}
-                    </p>
-                  </div>
-                ) : (
-                  <p className="font-bold text-sm text-[#0F172A] tabular-nums">
-                    ₹{fullLineTotal.toFixed(0)}
-                  </p>
-                )}
-                <button
-                  type="button"
-                  onClick={() => removeFromCart(item.id)}
-                  className="text-xs text-slate-400 hover:text-red-600 mt-0.5 inline-flex items-center gap-1"
-                >
-                  <FaTrash size={10} />
-                </button>
+          <button
+            type="button"
+            onClick={() => removeFromCart(item.id)}
+            aria-label="Remove item"
+            className="sm:hidden p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+          >
+            <FaTrash size={12} />
+          </button>
+
+          <div className="hidden sm:block text-right min-w-[64px]">
+            {coveredQty > 0 || steamLine ? (
+              <div>
+                <p className={`font-bold text-sm tabular-nums ${steamLine ? 'text-[#0A5EC2]' : 'text-emerald-700'}`}>
+                  ₹{payableLineTotal.toFixed(0)}
+                </p>
+                <p className="text-[11px] text-slate-400 line-through tabular-nums">
+                  ₹{fullLineTotal.toFixed(0)}
+                </p>
               </div>
+            ) : (
+              <p className="font-bold text-sm text-[#0F172A] tabular-nums">
+                ₹{fullLineTotal.toFixed(0)}
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={() => removeFromCart(item.id)}
+              className="text-xs text-slate-400 hover:text-red-600 mt-0.5 inline-flex items-center gap-1"
+            >
+              <FaTrash size={10} />
+            </button>
+          </div>
+        </div>
+      </div>
             </div>
             );
           })}
@@ -321,7 +353,7 @@ const CartReviewStep = ({
       </div>
 
       {/* Bottom Action Bar */}
-      <div className="fixed bottom-0 inset-x-0 lg:static bg-white lg:bg-transparent border-t lg:border-0 border-[#E2E8F0] p-4 lg:p-0 z-40">
+      <div className="fixed bottom-0 inset-x-0 lg:static bg-white lg:bg-transparent border-t lg:border-0 border-[#E2E8F0] px-4 pt-3 safe-area-pb lg:p-0 z-40">
         <div className="max-w-3xl mx-auto flex items-center justify-between gap-4">
           <div className="lg:hidden">
             <p className="text-xs text-[#475569]">Item subtotal</p>

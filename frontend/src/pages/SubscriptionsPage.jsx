@@ -386,7 +386,7 @@ const SubscriptionsPage = () => {
         </div>
 
         {!(activeSub.active && activeSub.unlimited) && plans.student.length > 0 && (
-          <div className="inline-flex bg-white p-1 rounded-xl border border-[#E2E8F0] self-start">
+          <div className="grid grid-cols-2 w-full sm:inline-flex sm:w-auto bg-white p-1 rounded-xl border border-[#E2E8F0] self-start">
             <button
               type="button"
               onClick={() => {
@@ -394,7 +394,7 @@ const SubscriptionsPage = () => {
                 setSelectedPlanId(plans.regular[0]?.id || null);
                 setCouponState({ checking: false, applied: null, error: '' });
               }}
-              className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
+              className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors text-center ${
                 tab === 'regular' ? 'bg-brand text-white' : 'text-[#475569]'
               }`}
             >
@@ -407,7 +407,7 @@ const SubscriptionsPage = () => {
                 setSelectedPlanId(plans.student[0]?.id || null);
                 setCouponState({ checking: false, applied: null, error: '' });
               }}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
+              className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
                 tab === 'student' ? 'bg-brand text-white' : 'text-[#475569]'
               }`}
             >
@@ -833,7 +833,7 @@ const SubscriptionsPage = () => {
 
       {/* Selected Plan Checkout Bar (hidden when user already has an active Subscription) */}
       {selectedPlan && !hasRealSub && (
-        <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-6 space-y-4">
+        <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-4 sm:p-6 space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
               <p className="text-xs font-medium text-[#475569]">Selected plan</p>
@@ -888,7 +888,7 @@ const SubscriptionsPage = () => {
               type="button"
               onClick={handleSubscribe}
               disabled={purchasing || appConfig.subscriptionsEnabled === false}
-              className="btn-primary px-8 py-3 disabled:opacity-50"
+              className="btn-primary w-full sm:w-auto px-8 py-3 disabled:opacity-50"
             >
               {couponState.applied?.employeeBenefit
                 ? 'Activate Employee Benefit (₹0)'

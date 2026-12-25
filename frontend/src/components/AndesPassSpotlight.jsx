@@ -64,7 +64,7 @@ const AndesPassSpotlight = () => {
   return (
     <section className="py-12 sm:py-16 bg-[#F6F4EF] border-y border-[#E5E1D8]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden rounded-3xl bg-[#07172C] text-white p-6 sm:p-10 lg:p-12 shadow-[0_24px_60px_-24px_rgba(7,23,44,0.45)] border border-[#C5B089]/20">
+        <div className="relative overflow-hidden rounded-3xl bg-[#07172C] text-white p-5 sm:p-10 lg:p-12 shadow-[0_24px_60px_-24px_rgba(7,23,44,0.45)] border border-[#C5B089]/20">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(10,111,216,0.32),transparent_58%)]"
@@ -121,7 +121,7 @@ const AndesPassSpotlight = () => {
               <div className="pt-1 flex flex-wrap items-center gap-3">
                 <Link
                   to="/pass"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#F7F5F0] hover:bg-white px-6 py-3 text-sm font-bold text-[#081B33] transition-colors shadow-sm"
+                  className="w-full sm:w-auto justify-center inline-flex items-center gap-2 rounded-full bg-[#F7F5F0] hover:bg-white px-6 py-3 text-sm font-bold text-[#081B33] transition-colors shadow-sm"
                 >
                   <span>Explore Andes Pass</span>
                   <FaArrowRight size={11} />
@@ -134,7 +134,7 @@ const AndesPassSpotlight = () => {
 
             <div className="lg:col-span-5">
               <div className="rounded-2xl bg-white/[0.06] backdrop-blur-sm border border-white/15 overflow-hidden">
-                <div className="grid grid-cols-12 px-5 py-3.5 border-b border-white/10 bg-white/[0.04] text-[10.5px] font-mono font-bold uppercase tracking-[0.14em] text-slate-400">
+                <div className="grid grid-cols-12 px-3.5 py-3 sm:px-5 sm:py-3.5 border-b border-white/10 bg-white/[0.04] text-[10px] sm:text-[10.5px] font-mono font-bold uppercase tracking-[0.14em] text-slate-400">
                   <span className="col-span-4">Perk</span>
                   <span className="col-span-4">Regular</span>
                   <span className="col-span-4 text-right text-[#E8D5B0]">Andes Pass</span>
@@ -143,7 +143,7 @@ const AndesPassSpotlight = () => {
                   {compareRows.map((row) => (
                     <div
                       key={row.label}
-                      className="grid grid-cols-12 items-center gap-2 px-5 py-4 text-xs sm:text-sm"
+                      className="grid grid-cols-12 items-center gap-2 px-3.5 py-3 sm:px-5 sm:py-4 text-[11.5px] sm:text-sm"
                     >
                       <span className="col-span-4 font-semibold text-white">{row.label}</span>
                       <span className="col-span-4 text-slate-400">{row.regular}</span>
