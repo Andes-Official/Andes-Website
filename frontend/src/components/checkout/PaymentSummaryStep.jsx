@@ -24,6 +24,7 @@ import { getTierTheme } from '../../utils/tierTheme';
 
 const PaymentSummaryStep = ({
   totalPrice,
+  effectiveItemTotal = null,
   cartMode,
   cartBillingMode = '',
   standardTurnaroundHours = 48,
@@ -64,8 +65,10 @@ const PaymentSummaryStep = ({
   useWallet = false,
   setUseWallet,
   walletApplied = 0,
-  // Subscription cover
+  // Subscription cover + independent Andes Pass
   activeSubscription = null,
+  activePass = null,
+  passSteamIroning = null,
   subscriptionCoveredEstimate = 0,
   planCover = null,
   planPercent = null,
@@ -688,6 +691,12 @@ const PaymentSummaryStep = ({
                 <span className="text-[#475569]">Item subtotal</span>
                 <span className="font-semibold text-[#0F172A]">₹{totalPrice.toFixed(0)}</span>
               </div>
+              {passSteamIroning?.discount > 0 && (
+                <div className="flex justify-between items-center text-[#0A6FD8] font-semibold">
+                  <span>Andes Pass steam ironing (₹{passSteamIroning.rate}/cloth)</span>
+                  <span className="tabular-nums">-₹{passSteamIroning.discount.toFixed(0)}</span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span className="text-[#475569]">Convenience fee</span>
                 <span className="font-semibold text-[#0F172A]">
@@ -717,12 +726,22 @@ const PaymentSummaryStep = ({
                     </span>
                   </span>
                 </div>
-                {deliveryFee > 0 && freeDeliveryThreshold > totalPrice && freeDeliveryThreshold < 100000 && (
-                  <p className="text-[11px] text-slate-500">
-                    Add ₹{Math.ceil(freeDeliveryThreshold - totalPrice)} more for free delivery
-                    {!activeSubscription?.active ? ' (or ₹149+ with an Andes Pass)' : ''}
-                  </p>
-                )}
+                {(() => {
+                  const delBase = effectiveItemTotal ?? Math.max(0, totalPrice - Number(passSteamIroning?.discount || 0));
+                  return deliveryFee > 0 && freeDeliveryThreshold > delBase && freeDeliveryThreshold < 100000 ? (
+                    <p className="text-[11px] text-slate-500">
+                      Add ₹{Math.ceil(freeDeliveryThreshold - delBase)} more for free delivery
+                      {!activePass?.active && !activeSubscription?.active ? (
+                        <>
+                          {' · '}
+                          <Link to="/pass" className="font-semibold text-[#0A6FD8] hover:underline">
+                            Save ₹{deliveryFee} right now — get Andes Pass for ₹49
+                          </Link>
+                        </>
+                      ) : null}
+                    </p>
+                  ) : null;
+                })()}
               </div>
               {riderTip > 0 && (
                 <div className="flex justify-between items-center">
@@ -742,41 +761,43 @@ const PaymentSummaryStep = ({
               {subscriptionCoveredEstimate > 0 && (() => {
                 const t = getTierTheme(activeSubscription);
                 return (
-                  <div className={`space-y-1.5 rounded-xl border p-3.5 ${t.checkoutSurface}`}>
+                  <div className={`space-y-2 rounded-xl border p-3.5 ${t.checkoutSurface}`}>
                     <div className="flex justify-between items-center font-semibold">
-                      <span className="inline-flex items-center gap-2">
-                        <span className={`w-1.5 h-1.5 rounded-full ${t.badgeDot}`} />
-                        <span>
+                      <span className="inline-flex items-center gap-2 min-w-0">
+                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${t.badgeDot}`} />
+                        <span className="truncate">
                           {activeSubscription?.unlimited
                             ? `${activeSubscription?.label || 'Employee Benefit'} · Unlimited`
                             : `${activeSubscription?.label || `${t.shortName} Pass`} cover`}
                         </span>
                       </span>
-                      <span className={`tabular-nums ${t.checkoutValue}`}>
+                      <span className={`tabular-nums shrink-0 ${t.checkoutValue}`}>
                         -₹{subscriptionCoveredEstimate.toFixed(0)}
                       </span>
                     </div>
                     {planCover?.coveredLines?.length > 0 && (
-                      <div className={`text-[11px] space-y-0.5 pt-1 border-t ${t.checkoutRule} ${t.checkoutMuted}`}>
+                      <div className={`text-[11px] space-y-0.5 pt-1.5 border-t ${t.checkoutRule} ${t.checkoutMuted}`}>
                         {planCover.coveredLines.map((l) => (
-                          <div key={`cov-${l.name}`} className="flex justify-between">
-                            <span>
+                          <div key={`cov-${l.name}`} className="flex justify-between gap-2">
+                            <span className="truncate">
                               {l.name} ({l.qty} {l.unit}{activeSubscription?.unlimited ? '' : ' covered'})
                             </span>
-                            <span className={`font-semibold ${t.checkoutValue}`}>₹0</span>
+                            <span className={`font-semibold shrink-0 ${t.checkoutValue}`}>₹0</span>
                           </div>
                         ))}
                       </div>
                     )}
                     {activeSubscription?.unlimited ? (
-                      <p className={`text-[10.5px] font-medium ${t.checkoutMuted}`}>
+                      <p className={`text-[11px] ${t.checkoutMuted}`}>
                         Complimentary team order · all items and fees waived
                       </p>
-                    ) : planCover?.extraLines?.length > 0 ? (
-                      <p className={`text-[11px] pt-1 border-t ${t.checkoutRule} ${t.checkoutMuted}`}>
-                        Extra items beyond pass allowance are billed at regular rates.
-                      </p>
-                    ) : null}
+                    ) : (
+                      planCover?.extraLines?.length > 0 && (
+                        <p className={`text-[11px] pt-1 border-t ${t.checkoutRule} ${t.checkoutMuted}`}>
+                          Extra items beyond pass allowance are billed at regular rates.
+                        </p>
+                      )
+                    )}
                   </div>
                 );
               })()}
@@ -856,6 +877,8 @@ const PaymentSummaryStep = ({
           >
             {loading
               ? 'Placing order...'
+              : finalTotal <= 0
+              ? 'Confirm order (₹0)'
               : paymentMethod === 'phonepe' && finalTotal > 0
               ? `Pay ₹${finalTotal.toFixed(0)} online`
               : 'Place order'}

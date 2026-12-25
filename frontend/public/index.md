@@ -6,6 +6,7 @@
 - [Services & Live Pricing](https://andes.co.in/services)
 - [How It Works](https://andes.co.in/how-it-works)
 - [Andes Assured Guarantee](https://andes.co.in/andes-assured)
+- [Andes Pass (VIP Perks)](https://andes.co.in/pass)
 - [About Us](https://andes.co.in/about)
 - [Contact Us](https://andes.co.in/contact)
 - [Terms & Conditions](https://andes.co.in/other)
@@ -15,8 +16,8 @@
 
 ## Account & Ordering URLs (For Users & Agents)
 - [Log In](https://andes.co.in/login) · [Sign Up](https://andes.co.in/signup)
-- [Browse & Add Services](https://andes.co.in/services) · [Checkout](https://andes.co.in/order)
-- [My Orders & OTPs](https://andes.co.in/dashboard/orders) · [Monthly Passes](https://andes.co.in/dashboard/subscriptions) · [Wallet](https://andes.co.in/dashboard/wallet) · [Offers](https://andes.co.in/dashboard/offers)
+- [Browse & Add Services](https://andes.co.in/services) · [Checkout](https://andes.co.in/order) (UPI on delivery, Andes Wallet, or online)
+- [My Orders & OTPs](https://andes.co.in/dashboard/orders) · [Andes Pass](https://andes.co.in/dashboard/pass) · [Subscriptions](https://andes.co.in/dashboard/subscriptions) · [Wallet](https://andes.co.in/dashboard/wallet) · [Offers](https://andes.co.in/dashboard/offers)
 
 ## Pune Rates & Monthly Passes
 - **Wash & Fold:** ₹59/kg (24h Standard; 4h Andes Instant available)
@@ -25,9 +26,9 @@
 - **Dry Cleaning:** From ₹49/piece (Blazers ₹249, Sarees ₹149, Suits, Ethnic & Winter wear)
 - **Household & Curtains:** Bed Sheets from ₹35, Blankets/Quilts from ₹80, Curtains from ₹149
 - **Shoe & Bag Care:** From ₹199/pair
-- **Starter Pass (30 days):** ₹349 (2 Dry Cleaning pieces + 15 bonus Ironing pieces)
-- **Plus Pass (30 days):** ₹499 (5 Dry Cleaning pieces + 30 bonus Ironing pieces)
-- **Premium Pass (30 days):** ₹999 (10 Dry Cleaning pieces + 50 bonus Ironing pieces)
+- **Andes Pass (30 days, separate from Subscriptions):** ₹49 Christmas Week offer (regular ₹99) — free pickup & delivery above ₹149, 100% separate wash, ₹10/cloth steam ironing, priority slots, priority support, 120-min guarantee
+- **Plus Subscription (30 days):** ₹499 (2 Dry Cleaning pieces + 15 Ironing pieces, 3 pickups, 5% cashback above ₹300)
+- **Premium Subscription (30 days):** ₹999 (5 Dry Cleaning pieces + 30 Ironing pieces, 20% cashback above ₹300)
 
 ## Serviceable Pune Areas
 Kothrud, Karve Nagar, Warje, Chandani Chowk, Erandwane, Deccan, Shivajinagar, Model Colony, Gokhale Nagar, SB Road, FC Road, JM Road, Bavdhan.

@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { useOrder } from '../context/OrderContext';
 import { toast } from 'react-toastify';
 import { FaMinus, FaPlus, FaTshirt, FaInfo, FaCheck, FaCrown } from 'react-icons/fa';
@@ -11,6 +11,13 @@ import {
   planRoomFor,
   PIECE_LABELS,
 } from '../services/subscriptionService';
+import {
+  hasActivePassSteamUpgrade,
+  isPlainRegularIronService,
+  isRegularSteamIronService,
+  getPassAdjustedServicePrice,
+  resolvePassAutoUpgradedService,
+} from '../services/passService';
 import { getTierTheme } from '../utils/tierTheme';
 
 const GroupedServiceCard = ({
@@ -18,6 +25,7 @@ const GroupedServiceCard = ({
   serviceMode = 'regular',
   onShowInfo,
   activeSubscription = null,
+  activePass = null,
   onCartConflict = null,
 }) => {
   const { cart, cartBillingMode, addToCart, updateQuantity, removeFromCart, clearCart } = useOrder();
@@ -63,6 +71,33 @@ const GroupedServiceCard = ({
     return map;
   }, [cart]);
 
+  const hasPassSteam = hasActivePassSteamUpgrade(
+    activePass,
+    activeSubscription,
+    serviceMode,
+    cartBillingMode === 'plan' ? 'plan' : 'paid'
+  );
+  const steamVariant = useMemo(
+    () => visibleVariants.find((v) => isRegularSteamIronService(v.service, serviceMode)),
+    [visibleVariants, serviceMode]
+  );
+  const hasAutoSelectedSteamRef = useRef(false);
+
+  useEffect(() => {
+    if (
+      !hasAutoSelectedSteamRef.current &&
+      hasPassSteam &&
+      steamVariant &&
+      !hasDims &&
+      activeVariant?.service &&
+      isPlainRegularIronService(activeVariant.service, serviceMode) &&
+      !(cartQtyById[activeVariant.service.id] > 0)
+    ) {
+      hasAutoSelectedSteamRef.current = true;
+      setSelectedVariantId(steamVariant.service.id);
+    }
+  }, [hasPassSteam, steamVariant, hasDims, activeVariant, serviceMode, cartQtyById]);
+
   const totalGroupInCart = useMemo(
     () => group.variants.reduce((sum, v) => sum + (cartQtyById[v.service.id] || 0), 0),
     [group.variants, cartQtyById]
@@ -96,11 +131,46 @@ const GroupedServiceCard = ({
   const tierTheme = passCover.eligible ? getTierTheme(activeSubscription) : null;
   const showFreePrice = passCover.unlimited || (coveredFreeNow && cartBillingMode !== 'paid');
   const isPlanLine = cartBillingMode === 'plan' && !isUnlimited;
+  const priceInfo = getPassAdjustedServicePrice(
+    service,
+    activePass,
+    activeSubscription,
+    serviceMode,
+    isPlanLine ? 'plan' : 'paid'
+  );
+  const effectivePaidPrice = priceInfo.price;
+  const minEffectivePrice = useMemo(() => {
+    const vals = group.variants.map((v) =>
+      getPassAdjustedServicePrice(
+        v.service,
+        activePass,
+        activeSubscription,
+        serviceMode,
+        isPlanLine ? 'plan' : 'paid'
+      ).price
+    );
+    return vals.length > 0 ? Math.min(...vals) : group.minPrice;
+  }, [group.variants, group.minPrice, activePass, activeSubscription, serviceMode, isPlanLine]);
 
   const handleAddToCart = (asPlan = false) => {
-    const cartItemPayload = toCartItem(service);
+    const { service: targetService, upgradedFrom, passRate } = resolvePassAutoUpgradedService(
+      service,
+      group.variants.map((v) => v.service),
+      activePass,
+      activeSubscription,
+      serviceMode,
+      asPlan
+    );
+    const cartItemPayload = toCartItem(targetService);
+    const targetPriceInfo = getPassAdjustedServicePrice(
+      targetService,
+      activePass,
+      activeSubscription,
+      serviceMode,
+      asPlan ? 'plan' : 'paid'
+    );
     if (window.fbq) {
-      window.fbq('track', 'AddToCart', { currency: 'INR', value: asPlan || isUnlimited ? 0 : currentPrice });
+      window.fbq('track', 'AddToCart', { currency: 'INR', value: asPlan || isUnlimited ? 0 : targetPriceInfo.price });
     }
 
     const result = addToCart(cartItemPayload, 1, serviceMode, {
@@ -152,10 +222,16 @@ const GroupedServiceCard = ({
       return;
     }
 
+    if (upgradedFrom) {
+      setSelectedVariantId(targetService.id);
+      toast.success(`Upgraded to Steam Iron (₹${passRate}/piece with Andes Pass)`, { autoClose: 1800 });
+      return;
+    }
+
     toast.success(
       asPlan && !isUnlimited
-        ? `${service.displayName} added from your pass (₹0)`
-        : `${service.displayName} added to cart`,
+        ? `${targetService.displayName} added from your plan (₹0)`
+        : `${targetService.displayName} added to cart`,
       { autoClose: 1200 }
     );
   };
@@ -217,7 +293,7 @@ const GroupedServiceCard = ({
                 )}
               </div>
               <p className="text-[11px] sm:text-xs text-[#64748B] mt-0.5">
-                From ₹{group.minPrice}/{group.unit} · {group.variants.length} options
+                From ₹{minEffectivePrice}/{group.unit} · {group.variants.length} options
               </p>
             </div>
 
@@ -291,6 +367,13 @@ const GroupedServiceCard = ({
           {visibleVariants.map((variant) => {
             const active = variant.service.id === service.id;
             const vQty = cartQtyById[variant.service.id] || 0;
+            const vPriceInfo = getPassAdjustedServicePrice(
+              variant.service,
+              activePass,
+              activeSubscription,
+              serviceMode,
+              isPlanLine ? 'plan' : 'paid'
+            );
             return (
               <button
                 key={variant.service.id}
@@ -302,13 +385,16 @@ const GroupedServiceCard = ({
                     : 'bg-white border-[#E5E1D8] text-[#526071] hover:border-[#0A6FD8]/40 hover:text-[#081B33]'
                 }`}
               >
+                {vPriceInfo.isPassRate && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#0A6FD8] shrink-0" title="Andes Pass rate" />
+                )}
                 <span>{variant.optionLabel}</span>
-                <span className={`tabular-nums font-bold ${active ? 'text-[#0A6FD8]' : 'text-[#081B33]'}`}>
-                  ₹{variant.price}
+                <span className={`tabular-nums font-bold ${active || vPriceInfo.isPassRate ? 'text-[#0A6FD8]' : 'text-[#081B33]'}`}>
+                  ₹{vPriceInfo.price}
                 </span>
-                {variant.service?.original > variant.price && (
+                {vPriceInfo.strikePrice > vPriceInfo.price && (
                   <span className="text-[10px] text-slate-400 line-through tabular-nums">
-                    ₹{variant.service.original}
+                    ₹{vPriceInfo.strikePrice}
                   </span>
                 )}
                 {vQty > 0 && (
@@ -332,24 +418,30 @@ const GroupedServiceCard = ({
                   ₹0
                 </span>
                 <span className="text-[11px] text-slate-400 line-through tabular-nums">
-                  ₹{currentPrice}/{service.unit}
+                  ₹{priceInfo.isPassRate ? effectivePaidPrice : currentPrice}/{service.unit}
                 </span>
               </>
             ) : (
               <>
                 <span className="font-display font-extrabold text-base text-[#081B33] tabular-nums">
-                  ₹{currentPrice}
+                  ₹{effectivePaidPrice}
                 </span>
                 <span className="text-[11px] font-medium text-[#64748B]">/{service.unit}</span>
-                {originalPrice > currentPrice && (
+                {priceInfo.strikePrice > effectivePaidPrice && (
                   <span className="text-[11px] text-slate-400 line-through tabular-nums">
-                    ₹{originalPrice}
+                    ₹{priceInfo.strikePrice}
                   </span>
                 )}
               </>
             )}
           </div>
-          <p className="text-[10px] text-[#64748B] truncate mt-0.5">
+          <div className="flex flex-wrap items-center gap-1.5 mt-1">
+            {priceInfo.isPassRate && !showFreePrice && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#B7D6F7] bg-[#EAF4FF] text-[#0A4E9B] px-2 py-0.5 text-[9.5px] font-semibold">
+                <span className="w-1 h-1 rounded-full bg-[#0A6FD8]" />
+                <span>Andes Pass · ₹{effectivePaidPrice}/{service.unit}</span>
+              </span>
+            )}
             {passCover.eligible && tierTheme ? (
               passCover.unlimited ? (
                 <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[9.5px] font-semibold ${tierTheme.cardTag}`}>
@@ -364,21 +456,25 @@ const GroupedServiceCard = ({
                   </span>
                 </span>
               ) : (
-                <span className="text-[#526071] font-medium">
+                <span className="text-[#526071] font-medium text-[10px]">
                   {hasPlanLeft
                     ? allowance === 'kg'
                       ? `${liveLeft.toFixed(1)} kg left`
                       : `${liveLeft} left`
-                    : `0 left · extra ₹${currentPrice}`}
+                    : `0 left · extra ₹${effectivePaidPrice}`}
                 </span>
               )
-            ) : (
-              <>
+            ) : !priceInfo.isPassRate && hasPassSteam && isPlainRegularIronService(service, serviceMode) && steamVariant ? (
+              <span className="text-[10px] font-medium text-[#0A5EC2]">
+                Paid orders auto-upgrade to Steam Iron · ₹{activePass.steamIroningRate ?? 10}/pc
+              </span>
+            ) : !priceInfo.isPassRate ? (
+              <span className="text-[10px] text-[#64748B] truncate">
                 {selectedDim ? `${selectedDim} · ` : ''}
                 {activeVariant.optionLabel}
-              </>
-            )}
-          </p>
+              </span>
+            ) : null}
+          </div>
         </div>
 
         {quantity > 0 ? (
@@ -420,7 +516,7 @@ const GroupedServiceCard = ({
                 }`}
               >
                 <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${tierTheme?.badgeDot || 'bg-[#7CC4FF]'}`} />
-                <span>Use pass · ₹0</span>
+                <span>Use {tierTheme?.shortName || 'plan'} · ₹0</span>
               </button>
             ) : (
               <button
@@ -428,7 +524,7 @@ const GroupedServiceCard = ({
                 disabled
                 className="inline-flex items-center justify-center px-3 h-7 sm:h-8 rounded-full bg-[#F7F5F0] border border-[#E5E1D8] text-[#84919F] font-semibold text-[11px] whitespace-nowrap cursor-not-allowed"
               >
-                Pass limit reached
+                Plan limit reached
               </button>
             )}
             <button
@@ -436,7 +532,7 @@ const GroupedServiceCard = ({
               onClick={() => handleAddToCart(false)}
               className="inline-flex items-center justify-center px-3 h-7 sm:h-8 rounded-full border border-[#D8E1EC] bg-[#FDFCFA] hover:bg-[#081B33] hover:text-white hover:border-[#081B33] text-[#081B33] font-semibold text-[11px] whitespace-nowrap transition-colors active:scale-[0.97]"
             >
-              Add · ₹{currentPrice}
+              Add · ₹{effectivePaidPrice}
             </button>
           </div>
         ) : (

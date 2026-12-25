@@ -25,6 +25,7 @@ import AndesAssured from "./pages/AndesAssured";
 import AboutPage from "./pages/AboutPage";
 import ContactUs from "./pages/ContactUs";
 import SmartQrRedirect from "./pages/SmartQrRedirect";
+import AndesPassPage from "./pages/AndesPassPage";
 
 // Secondary, legal, checkout & logged-in dashboard pages stay code-split
 const TermsAndConditions = lazy(() => import("./pages/TermsAndConditions"));
@@ -35,6 +36,7 @@ const MyOrders = lazy(() => import("./pages/MyOrders"));
 const WalletPage = lazy(() => import("./pages/WalletPage"));
 const OffersReferralsPage = lazy(() => import("./pages/OffersReferralsPage"));
 const SubscriptionsPage = lazy(() => import("./pages/SubscriptionsPage"));
+const DashboardPassPage = lazy(() => import("./pages/DashboardPassPage"));
 const HostelOrdersPage = lazy(() => import("./pages/HostelOrdersPage"));
 const ComplaintsPage = lazy(() => import("./pages/ComplaintsPage"));
 const Profile = lazy(() => import("./pages/Profile"));
@@ -93,6 +95,7 @@ function App() {
                 <Route path="orders" element={<MyOrders />} />
                 <Route path="wallet" element={<WalletPage />} />
                 <Route path="offers" element={<OffersReferralsPage />} />
+                <Route path="pass" element={<DashboardPassPage />} />
                 <Route path="subscriptions" element={<SubscriptionsPage />} />
                 <Route path="hostel" element={<HostelOrdersPage />} />
                 <Route path="complaints" element={<ComplaintsPage />} />
@@ -180,6 +183,7 @@ function App() {
                 <Route path="/how-it-works" element={<Working />} />
                 <Route path="/working" element={<Navigate to="/how-it-works" replace />} />
                 <Route path="/andes-assured" element={<AndesAssured />} />
+                <Route path="/pass" element={<AndesPassPage />} />
                 <Route path="/other" element={<TermsAndConditions />} />
                 <Route path="/privacypolicy" element={<PrivacyPolicy />} />
                 <Route path="/download" element={<DownloadPage />} />

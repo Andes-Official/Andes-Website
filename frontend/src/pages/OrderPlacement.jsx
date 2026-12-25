@@ -46,6 +46,12 @@ import {
   redeemEmployeeBenefitCoupon,
   invalidateLiveSubscriptionCache,
 } from '../services/subscriptionService';
+import {
+  fetchLiveMembershipStatus,
+  getActivePassSummary,
+  computeClientSteamIroningPassDiscount,
+  computeEffectiveDeliveryMembership,
+} from '../services/passService';
 
 const MIN_ORDER_VALUE = 149;
 
@@ -185,27 +191,47 @@ const OrderPlacement = () => {
       .catch(() => {});
   }, []);
 
-  // Sync exact remaining piece/kg balances (cached 30s per UID)
+  // Sync exact remaining piece/kg balances + independent Andes Pass status (cached 30s per UID)
   useEffect(() => {
     if (!currentUser?.uid) {
       setLiveSubStatus(null);
       return;
     }
     let alive = true;
-    fetchLiveSubscriptionStatus(currentUser.uid)
+    fetchLiveMembershipStatus(currentUser.uid)
       .then((res) => {
         if (alive && res) setLiveSubStatus(res);
       })
-      .catch(() => {});
+      .catch(() => {
+        fetchLiveSubscriptionStatus(currentUser.uid)
+          .then((res) => { if (alive && res) setLiveSubStatus(res); })
+          .catch(() => {});
+      });
     return () => {
       alive = false;
     };
-  }, [currentUser?.uid, currentUser?.subscriptionActive, currentUser?.subscriptionUpdatedAt]);
+  }, [currentUser?.uid, currentUser?.subscriptionActive, currentUser?.subscriptionUpdatedAt, currentUser?.passActive, currentUser?.passUpdatedAt]);
 
   // Subscription cover estimate (supports kg, piece, and combined plans + overflow)
   const activeSubscription = useMemo(
-    () => getActiveSubscriptionSummary(currentUser, liveSubStatus),
+    () => getActiveSubscriptionSummary(currentUser, liveSubStatus?.subscription || liveSubStatus),
     [currentUser, liveSubStatus]
+  );
+  const activePass = useMemo(
+    () => getActivePassSummary(currentUser, liveSubStatus),
+    [currentUser, liveSubStatus]
+  );
+  const passSteamIroning = useMemo(
+    () =>
+      activeSubscription.unlimited || isPlanCart
+        ? { discount: 0, qty: 0, rate: 10, lineDiscounts: {} }
+        : computeClientSteamIroningPassDiscount(cart, activePass),
+    [activeSubscription.unlimited, isPlanCart, cart, activePass]
+  );
+  const effectivePaidItemSubtotal = Math.max(0, totalPrice - Number(passSteamIroning.discount || 0));
+  const effectiveMembershipForDelivery = useMemo(
+    () => computeEffectiveDeliveryMembership(activePass, activeSubscription),
+    [activePass, activeSubscription]
   );
   const planCover = useMemo(
     () => computePlanCoverEstimate(activeSubscription, cart, cartMode, cartBillingMode),
@@ -234,14 +260,14 @@ const OrderPlacement = () => {
       resolveEffectiveDeliveryTerms({
         appConfig,
         feeConfig,
-        activeSubscription,
+        activeSubscription: effectiveMembershipForDelivery,
         userDoc: currentUser,
-        itemTotal: totalPrice,
+        itemTotal: effectivePaidItemSubtotal,
         cartMode,
         planCover,
         appliedCoupon,
       }),
-    [appConfig, feeConfig, activeSubscription, currentUser, totalPrice, cartMode, planCover, appliedCoupon]
+    [appConfig, feeConfig, effectiveMembershipForDelivery, currentUser, effectivePaidItemSubtotal, cartMode, planCover, appliedCoupon]
   );
   const minOrderValue = deliveryTerms.minOrderValue;
   const freeDeliveryThreshold = deliveryTerms.freeDeliveryThreshold;
@@ -250,7 +276,7 @@ const OrderPlacement = () => {
 
   const itemTotalAfterPlan = isUnlimitedBenefit
     ? 0
-    : Math.max(0, totalPrice - planCover.estimatedCoverAmount - planPercent.discount);
+    : Math.max(0, totalPrice - planCover.estimatedCoverAmount - planPercent.discount - passSteamIroning.discount);
   const couponsBlockedByPlan =
     isUnlimitedBenefit || planCover.usesPlan || planPercent.discount > 0;
   const effectiveCouponDiscount = couponsBlockedByPlan
@@ -453,6 +479,42 @@ const OrderPlacement = () => {
         displayName: cleanName,
       };
 
+      const customEnabledPerks = Array.isArray(activeSubscription.orderPerks)
+        ? activeSubscription.orderPerks.filter((p) => p && p.enabled !== false && p.key)
+        : [];
+      const customPerkFlags = Object.fromEntries(customEnabledPerks.map((p) => [p.key, true]));
+      const mergedPassPerks = {
+        ...customPerkFlags,
+        ...(activeSubscription.separateWash || activePass.separateWash ? { separateWash: true } : {}),
+        ...(activeSubscription.freeSteamIroningUpgrade || activePass.freeSteamIroningUpgrade ? { freeSteamIroningUpgrade: true } : {}),
+        ...(activeSubscription.prioritySlots || activePass.prioritySlots ? { prioritySlots: true } : {}),
+        ...(activeSubscription.ecoFriendly || activePass.ecoFriendly ? { ecoFriendly: true } : {}),
+        ...(activeSubscription.support24x7 || activePass.prioritySupport ? { support24x7: true, prioritySupport: true } : {}),
+        ...(activeSubscription.guarantee120Min || activePass.guarantee120Min ? { guarantee120Min: true } : {}),
+      };
+      const hasAnyPerk = activeSubscription.active || activePass.active;
+      const activePassPerkFields = hasAnyPerk && (Object.keys(mergedPassPerks).length > 0 || customEnabledPerks.length > 0)
+        ? {
+            ...(activePass.active ? { passApplied: true, passPlanId: activePass.planId || 'andes_pass', passSteamIroningDiscount: passSteamIroning.discount } : {}),
+            activePassLabel: activePass.active ? (activePass.label || 'Andes Pass') : (activeSubscription.label || 'Andes Subscription'),
+            passPerks: {
+              ...mergedPassPerks,
+              ...(activePass.active && activePass.freeDeliveryAbove !== null
+                ? { freeDeliveryAbove: Number(activePass.freeDeliveryAbove) }
+                : activeSubscription.freeDeliveryAbove !== null && activeSubscription.freeDeliveryAbove !== undefined
+                  ? { freeDeliveryAbove: Number(activeSubscription.freeDeliveryAbove) }
+                  : {}),
+            },
+            ...(customEnabledPerks.length > 0
+              ? { orderPerkLabels: customEnabledPerks.map((p) => p.label) }
+              : {}),
+            ...mergedPassPerks,
+          }
+        : {};
+      const mergedSubOrderFields = subscriptionOrderFields || Object.keys(activePassPerkFields).length > 0
+        ? { ...(subscriptionOrderFields || {}), ...activePassPerkFields }
+        : null;
+
       // Handle PhonePe Web Standard Checkout flow
       if (paymentMethod === 'phonepe' && finalTotal > 0) {
         const res = await initiatePhonePeWebOrderPayment({
@@ -475,7 +537,7 @@ const OrderPlacement = () => {
           couponDiscount: effectiveCouponDiscount,
           walletAmountUsed: walletApplied,
           payableAmount: finalTotal,
-          subscriptionOrderFields,
+          subscriptionOrderFields: mergedSubOrderFields,
         });
 
         if (res.redirectUrl) {
@@ -496,49 +558,6 @@ const OrderPlacement = () => {
         const spendRes = await spendFromWallet(walletApplied);
         walletDebitId = spendRes.debitId || null;
       }
-
-      const customEnabledPerks = Array.isArray(activeSubscription.orderPerks)
-        ? activeSubscription.orderPerks.filter((p) => p && p.enabled !== false && p.key)
-        : [];
-      const customPerkFlags = Object.fromEntries(customEnabledPerks.map((p) => [p.key, true]));
-      const activePassPerkFields = activeSubscription.active && (
-        activeSubscription.separateWash ||
-        activeSubscription.freeSteamIroningUpgrade ||
-        activeSubscription.prioritySlots ||
-        activeSubscription.ecoFriendly ||
-        activeSubscription.support24x7 ||
-        activeSubscription.guarantee120Min ||
-        customEnabledPerks.length > 0
-      )
-        ? {
-            activePassLabel: activeSubscription.label || 'Andes Pass',
-            passPerks: {
-              ...customPerkFlags,
-              ...(activeSubscription.separateWash ? { separateWash: true } : {}),
-              ...(activeSubscription.freeSteamIroningUpgrade ? { freeSteamIroningUpgrade: true } : {}),
-              ...(activeSubscription.prioritySlots ? { prioritySlots: true } : {}),
-              ...(activeSubscription.ecoFriendly ? { ecoFriendly: true } : {}),
-              ...(activeSubscription.support24x7 ? { support24x7: true } : {}),
-              ...(activeSubscription.guarantee120Min ? { guarantee120Min: true } : {}),
-              ...(activeSubscription.freeDeliveryAbove !== null && activeSubscription.freeDeliveryAbove !== undefined
-                ? { freeDeliveryAbove: Number(activeSubscription.freeDeliveryAbove) }
-                : {}),
-            },
-            ...(customEnabledPerks.length > 0
-              ? { orderPerkLabels: customEnabledPerks.map((p) => p.label) }
-              : {}),
-            ...customPerkFlags,
-            ...(activeSubscription.separateWash ? { separateWash: true } : {}),
-            ...(activeSubscription.freeSteamIroningUpgrade ? { freeSteamIroningUpgrade: true } : {}),
-            ...(activeSubscription.prioritySlots ? { prioritySlots: true } : {}),
-            ...(activeSubscription.ecoFriendly ? { ecoFriendly: true } : {}),
-            ...(activeSubscription.support24x7 ? { support24x7: true } : {}),
-            ...(activeSubscription.guarantee120Min ? { guarantee120Min: true } : {}),
-          }
-        : {};
-      const mergedSubOrderFields = subscriptionOrderFields || Object.keys(activePassPerkFields).length > 0
-        ? { ...(subscriptionOrderFields || {}), ...activePassPerkFields }
-        : null;
 
       const created = await placeOrder({
         deliverySlot: pickupTimeStr,
@@ -660,6 +679,8 @@ const OrderPlacement = () => {
             cartMode={cartMode}
             cartBillingMode={cartBillingMode}
             activeSubscription={activeSubscription}
+            activePass={activePass}
+            passSteamIroning={passSteamIroning}
             planCover={planCover}
             planPercent={planPercent}
             updateQuantity={updateQuantity}
@@ -674,6 +695,7 @@ const OrderPlacement = () => {
         ) : (
           <PaymentSummaryStep
             totalPrice={totalPrice}
+            effectiveItemTotal={effectivePaidItemSubtotal}
             cartMode={cartMode}
             cartBillingMode={cartBillingMode}
             standardTurnaroundHours={appConfig.standardTurnaroundHours}
@@ -711,6 +733,8 @@ const OrderPlacement = () => {
             setUseWallet={setUseWallet}
             walletApplied={walletApplied}
             activeSubscription={activeSubscription}
+            activePass={activePass}
+            passSteamIroning={passSteamIroning}
             subscriptionCoveredEstimate={planCover.estimatedCoverAmount}
             planCover={planCover}
             planPercent={planPercent}

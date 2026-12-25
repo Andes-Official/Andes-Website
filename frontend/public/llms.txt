@@ -23,10 +23,10 @@
 - **Dry Cleaning:** From ₹49/piece (Blazers ₹249, Sarees ₹149, Suits, Ethnic & Winter wear)
 - **Household:** Bed Sheets (Single/Double from ₹35), Bed Covers, Blankets/Quilts (from ₹80), Door & Window Curtains (Light/Heavy, with or without installation, from ₹149)
 - **Footwear / Shoe Care:** From ₹199/pair
-- **Andes Monthly Passes (30-day validity, auto-applied at ₹0 checkout):**
-  - Starter Pass: ₹349 (2 Dry Cleaning pieces + 15 bonus Ironing pieces)
-  - Plus Pass: ₹499 (5 Dry Cleaning pieces + 30 bonus Ironing pieces)
-  - Premium Pass: ₹999 (10 Dry Cleaning pieces + 50 bonus Ironing pieces)
+- **Andes Pass (VIP perk membership, separate from Subscriptions):** ₹49 Christmas Week offer (regular ₹99), 30-day validity — free pickup & delivery above ₹149, 100% separate wash, ₹10/cloth steam ironing upgrade, priority slots, priority support, and 120-min guaranteed issue resolution.
+- **Monthly Subscriptions (30-day validity, auto-applied at ₹0 checkout):**
+  - Plus Subscription: ₹499 (2 Dry Cleaning pieces + 15 Ironing pieces, 3 pickups, 48h turnaround, 5% wallet cashback on orders above ₹300)
+  - Premium Subscription: ₹999 (5 Dry Cleaning pieces + 30 Ironing pieces, 48h turnaround, 20% wallet cashback on orders above ₹300)
 
 ## Andes Assured Quality Guarantee
 - 100% separate RO-water wash drums per customer (garments are never mixed)
@@ -40,6 +40,7 @@
 - [Services & Live Pricing](https://andes.co.in/services): Full live catalog for Standard (24h) and Instant (4h) services
 - [How It Works](https://andes.co.in/how-it-works): Step-by-step pickup, OTP handover, separate wash, and delivery process
 - [Andes Assured](https://andes.co.in/andes-assured): Hygiene, separate-drum guarantee, and garment protection policy
+- [Andes Pass](https://andes.co.in/pass): Independent ₹49/₹99 VIP perk membership (free delivery >₹149, ₹10 steam ironing, priority slots, 120-min guarantee)
 - [About Us](https://andes.co.in/about): Company background, Pune operations, and B2B hospitality partnerships
 - [Contact Us](https://andes.co.in/contact): 24/7 Shreya AI voice line, Pune ops hours (8 AM – 10 PM), WhatsApp, and email
 - [Download App](https://andes.co.in/download): iOS and Android mobile app links
@@ -52,7 +53,8 @@
 - [Checkout / Place Order](https://andes.co.in/order): Select saved Pune address, choose 3-hour pickup/delivery slot, apply coupons or Monthly Pass, and pick payment (UPI on delivery, Andes Wallet, or online)
 - [Account Dashboard](https://andes.co.in/dashboard): Overview of active orders, wallet balance, and passes
 - [My Orders & Live OTPs](https://andes.co.in/dashboard/orders): Track live order status, view private 6-digit pickup/delivery OTPs, or cancel unpicked orders
-- [Monthly Passes](https://andes.co.in/dashboard/subscriptions): View active pass balance or purchase Starter (₹349), Plus (₹499), or Premium (₹999) pass
+- [Andes Pass Account](https://andes.co.in/dashboard/pass): View or activate your independent Andes Pass
+- [Monthly Subscriptions](https://andes.co.in/dashboard/subscriptions): View active subscription balance or purchase Plus (₹499) or Premium (₹999) subscription
 - [Wallet](https://andes.co.in/dashboard/wallet): Check Andes Wallet balance and transaction history
 - [Offers & Referrals](https://andes.co.in/dashboard/offers): View live coupons and referral rewards
 - Full step-by-step agent ordering guide: https://andes.co.in/llms-full.txt

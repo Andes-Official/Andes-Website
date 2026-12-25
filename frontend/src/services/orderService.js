@@ -121,6 +121,7 @@ export function buildCartDetailsPayload({
   const effectiveOtherCharges = Number(otherCharges || 0);
   const effectiveSubDiscount = Number(subscriptionOrderFields?.subscriptionEstimate?.discount || 0);
   const effectivePlanPercentDiscount = Number(subscriptionOrderFields?.planPercentOff?.estimate || 0);
+  const effectivePassSteamDiscount = Number(subscriptionOrderFields?.passSteamIroningDiscount || 0);
   const effectiveRiderTip = Math.max(0, Number(riderTip || 0));
   const effectiveCouponDiscount = Number(couponDiscount || 0);
   const effectiveWalletUsed = Number(walletAmountUsed || 0);
@@ -129,7 +130,7 @@ export function buildCartDetailsPayload({
     0,
     Number(
       (
-        Math.max(0, itemSubtotal - effectiveSubDiscount - effectivePlanPercentDiscount) +
+        Math.max(0, itemSubtotal - effectiveSubDiscount - effectivePlanPercentDiscount - effectivePassSteamDiscount) +
         effectiveConvenienceFee +
         effectiveDeliveryFee +
         effectiveOtherCharges +
@@ -184,7 +185,7 @@ export function buildCartDetailsPayload({
     walletAmountUsed: effectiveWalletUsed,
     deliveryFee: effectiveDeliveryFee,
     freeDeliveryApplied: effectiveDeliveryFee === 0,
-    deliveryCharge: effectiveDeliveryFee,
+    deliveryCharge: 0,
     paymentMethod,
     paymentId: null,
     paymentData: {

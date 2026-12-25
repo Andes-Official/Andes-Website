@@ -161,22 +161,60 @@ function parseEnvEnhancements(node, fallbackNode = null) {
   };
 }
 
-function parseWebsiteEnhancements(raw) {
+function parseFestiveSchedule(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const startAtMs = Number(raw.startAtMs) || 0;
+  const endAtMs = Number(raw.endAtMs) || 0;
+  return {
+    enabled: raw.enabled === true,
+    startAtMs,
+    endAtMs,
+    autoTurnOff: raw.autoTurnOff !== false,
+    syncWebsite: raw.syncWebsite !== false,
+    syncMobile: raw.syncMobile !== false,
+    mobilePreset: String(raw.mobilePreset || 'christmas'),
+  };
+}
+
+function parseWebsiteEnhancements(raw, rawSchedule = null) {
   const env = getWebsiteEnvironment();
+  const festiveSchedule = parseFestiveSchedule(rawSchedule);
   if (!raw || typeof raw !== 'object') {
-    return {
+    const base = {
       ...DEFAULT_APP_CONFIG.websiteEnhancements,
       environment: env,
+      festiveSchedule,
     };
+    if (env === 'production' && festiveSchedule?.enabled && festiveSchedule.syncWebsite !== false) {
+      const nowMs = Date.now();
+      const started = !festiveSchedule.startAtMs || nowMs >= festiveSchedule.startAtMs;
+      const ended = festiveSchedule.endAtMs > 0 && nowMs >= festiveSchedule.endAtMs;
+      if (ended && festiveSchedule.autoTurnOff) base.winterChristmasEnabled = false;
+      else if (started && !ended) base.winterChristmasEnabled = true;
+    }
+    return base;
   }
   const production = parseEnvEnhancements(raw.production, raw);
   const preview = parseEnvEnhancements(raw.preview, raw.production || raw);
+  if (env === 'production' && festiveSchedule?.enabled && festiveSchedule.syncWebsite !== false) {
+    const nowMs = Date.now();
+    const started = !festiveSchedule.startAtMs || nowMs >= festiveSchedule.startAtMs;
+    const ended = festiveSchedule.endAtMs > 0 && nowMs >= festiveSchedule.endAtMs;
+    if (ended && festiveSchedule.autoTurnOff) {
+      production.winterChristmasEnabled = false;
+      production.activeSeasonalTheme = 'none';
+    } else if (started && !ended) {
+      production.winterChristmasEnabled = true;
+      production.activeSeasonalTheme = 'winter_christmas';
+    }
+  }
   const active = env === 'preview' ? preview : production;
   return {
     environment: env,
     ...active,
     production,
     preview,
+    festiveSchedule,
   };
 }
 
@@ -646,7 +684,7 @@ export async function fetchAppConfig(force = false) {
             Number.isFinite(Number(d.rider_tip_max)) && Number(d.rider_tip_max) > 0
               ? Number(d.rider_tip_max)
               : DEFAULT_APP_CONFIG.riderTipMax,
-          websiteEnhancements: parseWebsiteEnhancements(d.website_enhancements),
+          websiteEnhancements: parseWebsiteEnhancements(d.website_enhancements, d.festive_schedule),
         };
         cachedAt = Date.now();
         return cachedConfig;

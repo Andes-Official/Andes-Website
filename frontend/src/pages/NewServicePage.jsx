@@ -5,7 +5,7 @@ import ServiceFilters from '../components/NewServiceFilters';
 import { useServiceCatalog, toCartItem } from '../utils/serviceCatalog';
 import CartSidebar from '../components/CartSidebar';
 import ServiceDetailsModal from '../components/ServiceDetailsModal';
-import TierMembershipCard from '../components/TierMembershipCard';
+import AndesPassBenefitsCard from '../components/AndesPassBenefitsCard';
 import ConfirmModal from '../components/common/ConfirmModal';
 import {
   fetchAppConfig,
@@ -40,6 +40,13 @@ import {
   PIECE_KEYS,
   PIECE_LABELS,
 } from '../services/subscriptionService';
+import {
+  fetchLiveMembershipStatus,
+  getActivePassSummary,
+  computeClientSteamIroningPassDiscount,
+  computeEffectiveDeliveryMembership,
+  resolvePassAutoUpgradedService,
+} from '../services/passService';
 import NewServiceCard from '../components/NewServiceCard';
 import GroupedServiceCard from '../components/GroupedServiceCard';
 import { groupServicesForDisplay } from '../utils/serviceGroups';
@@ -196,15 +203,21 @@ const NewServicePage = () => {
       return;
     }
     let alive = true;
-    fetchLiveSubscriptionStatus(currentUser.uid)
+    fetchLiveMembershipStatus(currentUser.uid)
       .then((res) => {
         if (alive && res) setLiveSubStatus(res);
       })
-      .catch(() => {});
+      .catch(() => {
+        fetchLiveSubscriptionStatus(currentUser.uid)
+          .then((res) => {
+            if (alive && res) setLiveSubStatus(res);
+          })
+          .catch(() => {});
+      });
     return () => {
       alive = false;
     };
-  }, [currentUser?.uid, currentUser?.subscriptionActive, currentUser?.subscriptionUpdatedAt]);
+  }, [currentUser?.uid, currentUser?.subscriptionActive, currentUser?.subscriptionUpdatedAt, currentUser?.passActive, currentUser?.passUpdatedAt]);
 
   useEffect(() => {
     const paramCat = searchParams.get('category');
@@ -293,8 +306,23 @@ const NewServicePage = () => {
   }, [totalItems]);
 
   const activeSubscription = useMemo(
-    () => getActiveSubscriptionSummary(currentUser, liveSubStatus),
+    () => getActiveSubscriptionSummary(currentUser, liveSubStatus?.subscription || liveSubStatus),
     [currentUser, liveSubStatus]
+  );
+  const activePass = useMemo(
+    () => getActivePassSummary(currentUser, liveSubStatus),
+    [currentUser, liveSubStatus]
+  );
+  const passSteamIroning = useMemo(
+    () =>
+      activeSubscription.unlimited || isPlanCart
+        ? { discount: 0, qty: 0, rate: 10, lineDiscounts: {} }
+        : computeClientSteamIroningPassDiscount(cart, activePass),
+    [activeSubscription.unlimited, isPlanCart, cart, activePass]
+  );
+  const effectiveMembershipForDelivery = useMemo(
+    () => computeEffectiveDeliveryMembership(activePass, activeSubscription),
+    [activePass, activeSubscription]
   );
   const activeTierTheme = activeSubscription.active ? getTierTheme(activeSubscription) : null;
   const planCover = useMemo(
@@ -405,21 +433,22 @@ const NewServicePage = () => {
     Number(effectiveCashback.minOrder || 0),
     Number(appConfig.minimumOrderValue || 149)
   );
+  const effectivePaidItemTotal = Math.max(0, totalPrice - Number(passSteamIroning?.discount || 0));
   const deliveryTerms = useMemo(
     () =>
       resolveEffectiveDeliveryTerms({
         appConfig,
-        activeSubscription,
+        activeSubscription: effectiveMembershipForDelivery,
         userDoc: currentUser,
-        itemTotal: totalPrice,
+        itemTotal: effectivePaidItemTotal,
         cartMode: activeMode,
         planCover,
       }),
-    [appConfig, activeSubscription, currentUser, totalPrice, activeMode, planCover]
+    [appConfig, effectiveMembershipForDelivery, currentUser, effectivePaidItemTotal, activeMode, planCover]
   );
   const mobileBagSubtotal = Math.max(
     0,
-    totalPrice - Number(planCover?.estimatedCoverAmount || 0) - Number(planPercent?.discount || 0)
+    totalPrice - Number(planCover?.estimatedCoverAmount || 0) - Number(planPercent?.discount || 0) - Number(passSteamIroning?.discount || 0)
   );
 
   return (
@@ -447,7 +476,9 @@ const NewServicePage = () => {
                   {deliveryTerms.freeDeliveryThreshold <= 0
                     ? 'Free pickup & drop'
                     : deliveryTerms.freeDeliveryThreshold < 100000
-                      ? `Free pickup & drop on ₹${deliveryTerms.freeDeliveryThreshold}+${deliveryTerms.deliveryFee > 0 ? ` · ₹${deliveryTerms.deliveryFee} below` : ''}`
+                      ? deliveryTerms.freeDeliveryThreshold <= deliveryTerms.minOrderValue
+                        ? `Free pickup & drop on all orders (₹${deliveryTerms.minOrderValue}+ min)`
+                        : `Free pickup & drop on ₹${deliveryTerms.freeDeliveryThreshold}+${deliveryTerms.deliveryFee > 0 ? ` · ₹${deliveryTerms.deliveryFee} below` : ''}`
                       : `₹${deliveryTerms.deliveryFee} pickup & drop`}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
@@ -516,9 +547,15 @@ const NewServicePage = () => {
 
       {/* Main 2-Column Catalog + Sticky Bag */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-8">
-        {activeSubscription.active && (
+        {(activeSubscription.active || (activePass.active && !activePass.inheritedFromEmployeeBenefit)) && (
           <div className="mb-4 lg:hidden">
-            <TierMembershipCard variant="compact" activeSub={activeSubscription} />
+            <AndesPassBenefitsCard
+              variant="compact"
+              activeSubscription={activeSubscription}
+              activePass={activePass}
+              cashbackConfig={effectiveCashback}
+              effectiveCashbackMinOrder={effectiveCashbackMinOrder}
+            />
           </div>
         )}
         {isInstant && (
@@ -658,6 +695,7 @@ const NewServicePage = () => {
                             serviceMode={activeMode}
                             onShowInfo={setInfoService}
                             activeSubscription={activeSubscription}
+                            activePass={activePass}
                             onCartConflict={setCartConflict}
                           />
                         ) : (
@@ -667,6 +705,7 @@ const NewServicePage = () => {
                             serviceMode={activeMode}
                             onShowInfo={setInfoService}
                             activeSubscription={activeSubscription}
+                            activePass={activePass}
                             onCartConflict={setCartConflict}
                           />
                         )
@@ -691,6 +730,7 @@ const NewServicePage = () => {
                           serviceMode={activeMode}
                           onShowInfo={setInfoService}
                           activeSubscription={activeSubscription}
+                          activePass={activePass}
                           onCartConflict={setCartConflict}
                         />
                       ) : (
@@ -700,6 +740,7 @@ const NewServicePage = () => {
                           serviceMode={activeMode}
                           onShowInfo={setInfoService}
                           activeSubscription={activeSubscription}
+                          activePass={activePass}
                           onCartConflict={setCartConflict}
                         />
                       )
@@ -757,62 +798,68 @@ const NewServicePage = () => {
           </div>
 
           {/* Sticky Bag Sidebar (4 cols) */}
-          <div className="hidden lg:block lg:col-span-4 space-y-4">
-            {activeSubscription.active ? (
-              <TierMembershipCard variant="sidebar" activeSub={activeSubscription} />
-            ) : (
-              appConfig.subscriptionsEnabled !== false && (
-                <Link
-                  to="/dashboard/subscriptions"
-                  className="block rounded-2xl bg-[#07172C] hover:bg-[#0B2545] text-white px-4 py-3.5 shadow-sm transition-colors group"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#7CC4FF] font-semibold">
-                        <FaCrown size={9} /> Monthly Passes · From ₹{lowestPassPrice}
-                      </p>
-                      <p className="font-display text-sm font-bold leading-snug mt-0.5">
-                        Dry cleaning + bonus ironing included
-                      </p>
-                      <p className="text-[11px] text-slate-300 mt-0.5">
-                        Save up to 35% every month vs pay-per-order
-                      </p>
-                    </div>
-                    <FaArrowRight
-                      size={12}
-                      className="text-[#7CC4FF] group-hover:translate-x-0.5 transition-transform shrink-0"
-                    />
-                  </div>
-                </Link>
-              )
-            )}
-            {effectiveCashback.enabled && !activeSubscription.unlimited && (
-              <div className="rounded-2xl bg-[#0A6FD8] text-white px-4 py-3.5 shadow-sm flex items-center justify-between gap-3">
+          <div className="hidden lg:block lg:col-span-4 lg:sticky lg:top-[142px] space-y-3">
+            {activeSubscription.active || (activePass.active && !activePass.inheritedFromEmployeeBenefit) ? (
+              <AndesPassBenefitsCard
+                variant="sidebar"
+                activeSubscription={activeSubscription}
+                activePass={activePass}
+                cashbackConfig={effectiveCashback}
+                effectiveCashbackMinOrder={effectiveCashbackMinOrder}
+              />
+            ) : effectiveCashback.enabled ? (
+              <div className="rounded-2xl bg-[#0A6FD8] text-white px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="font-display text-sm font-bold leading-snug">
+                  <p className="font-display text-[13px] font-bold leading-snug">
                     Earn {effectiveCashback.percent}% wallet cashback
                   </p>
-                  <p className="text-[11px] text-blue-100 mt-0.5">
+                  <p className="text-[11px] text-blue-100 leading-tight mt-0.5">
                     {effectiveCashback.cap > 0
                       ? `Up to ₹${effectiveCashback.cap} back on paid orders ₹${effectiveCashbackMinOrder}+`
                       : `On paid orders ₹${effectiveCashbackMinOrder}+`}
                   </p>
                 </div>
-                <span className="px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold shrink-0">
-                  {effectiveCashback.fromPlan ? 'PASS' : 'LIVE'}
+                <span className="px-2 py-0.5 rounded-full bg-white/15 text-[10.5px] font-bold shrink-0">
+                  LIVE
                 </span>
               </div>
-            )}
+            ) : null}
             <CartSidebar
               freeDeliveryThreshold={deliveryTerms.freeDeliveryThreshold}
               deliveryFee={deliveryTerms.deliveryFee}
               minOrderValue={deliveryTerms.minOrderValue}
               standardTurnaroundHours={appConfig.standardTurnaroundHours}
               activeSubscription={activeSubscription}
+              activePass={activePass}
+              passSteamIroning={passSteamIroning}
               planCover={planCover}
               planPercent={planPercent}
               passUpsell={passUpsell}
             />
+            {!activeSubscription.active && appConfig.subscriptionsEnabled !== false && (
+              <Link
+                to="/dashboard/subscriptions"
+                className="block rounded-2xl bg-[#07172C] hover:bg-[#0B2545] text-white px-4 py-3 shadow-sm transition-colors group"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#7CC4FF] font-semibold">
+                      <FaCrown size={9} /> Monthly Passes · From ₹{lowestPassPrice}
+                    </p>
+                    <p className="font-display text-[13.5px] font-bold leading-snug mt-0.5">
+                      Dry cleaning + bonus ironing included
+                    </p>
+                    <p className="text-[11px] text-slate-300 mt-0.5">
+                      Save up to 35% every month vs pay-per-order
+                    </p>
+                  </div>
+                  <FaArrowRight
+                    size={12}
+                    className="text-[#7CC4FF] group-hover:translate-x-0.5 transition-transform shrink-0"
+                  />
+                </div>
+              </Link>
+            )}
           </div>
         </div>
       </main>
@@ -822,12 +869,21 @@ const NewServicePage = () => {
         serviceMode={activeMode}
         configServiceDetails={appConfig.serviceDetails}
         activeSubscription={activeSubscription}
+        activePass={activePass}
         cart={cart}
         cartBillingMode={cartBillingMode}
         onClose={() => setInfoService(null)}
         onAdd={(svc, opts = {}) => {
           const asPlan = typeof opts.asPlan === 'boolean' ? opts.asPlan : Boolean(activeSubscription?.unlimited);
-          const itemPayload = toCartItem(svc);
+          const { service: targetSvc, upgradedFrom, passRate } = resolvePassAutoUpgradedService(
+            svc,
+            services,
+            activePass,
+            activeSubscription,
+            activeMode,
+            asPlan
+          );
+          const itemPayload = toCartItem(targetSvc);
           const res = addToCart(itemPayload, 1, activeMode, {
             asPlan,
             unlimited: Boolean(activeSubscription?.unlimited),
@@ -840,11 +896,13 @@ const NewServicePage = () => {
               serviceMode: activeMode,
               asPlan,
             });
+          } else if (upgradedFrom) {
+            toast.success(`Upgraded to Steam Iron (₹${passRate}/piece with Andes Pass)`, { autoClose: 1800 });
           } else {
             toast.success(
               asPlan && !activeSubscription?.unlimited
-                ? `${svc.displayName} added from your pass (₹0)`
-                : `${svc.displayName} added to cart`,
+                ? `${targetSvc.displayName} added from your plan (₹0)`
+                : `${targetSvc.displayName} added to cart`,
               { autoClose: 1200 }
             );
           }
@@ -880,7 +938,7 @@ const NewServicePage = () => {
           });
           toast.success(
             cartConflict.asPlan && !activeSubscription?.unlimited
-              ? `${cartConflict.item.displayName} added from your pass (₹0)`
+              ? `${cartConflict.item.displayName} added from your plan (₹0)`
               : `${cartConflict.item.displayName} added to cart`,
             { autoClose: 1200 }
           );
@@ -903,7 +961,7 @@ const NewServicePage = () => {
                 </span>
                 {isPlanCart && !activeSubscription?.unlimited && (
                   <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${activeTierTheme?.subMobileTag || 'bg-white/15 text-sky-200 border border-white/20'}`}>
-                    Pass order
+                    {activeTierTheme?.shortName || 'Plan'} order
                   </span>
                 )}
               </p>
