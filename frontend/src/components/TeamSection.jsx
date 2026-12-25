@@ -2045,7 +2045,7 @@ const TeamSection = ({ highlightedSlug = null }) => {
           </div>
         )}
 
-        {/* Preview mock: Software Interns tier */}
+        {/* Software Interns tier */}
         <div className="relative z-20 mt-14 sm:mt-16 pt-12 sm:pt-14 border-t border-[#E5E1D8]">
           <div className="max-w-xl space-y-2">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0A6FD8]">
