@@ -92,7 +92,7 @@ const OrderPlacement = () => {
   const [selectedWindow, setSelectedWindow] = useState(
     dateOptions[0]?.windows?.find((w) => !w.passed)?.label ||
       dateOptions[0]?.windows?.[0]?.label ||
-      '6:00 PM - 10:00 PM'
+      '18:00 - 22:00'
   );
 
   // Wallet state
@@ -440,6 +440,15 @@ const OrderPlacement = () => {
     }
     if (!selectedAddress) {
       toast.error('Please select or add a Pune pickup address.');
+      return;
+    }
+    const isExactPinned =
+      selectedAddress.location?.isManual === false ||
+      ['web_map_pin', 'web_gps', 'gps_auto', 'map_pin'].includes(
+        String(selectedAddress.location?.selectionSource || '').toLowerCase()
+      );
+    if (!isExactPinned) {
+      toast.error('Please adjust and confirm your exact GPS pin on the map before placing the order.');
       return;
     }
     if (!serviceability.ok) {

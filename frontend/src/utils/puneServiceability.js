@@ -181,17 +181,37 @@ export function formatSlotDateLabel(date, offsetDays = 0) {
 }
 
 export const PICKUP_TIME_WINDOWS = [
-  { id: 'evening', label: '6:00 PM - 10:00 PM', startHour: 18, endHour: 22 },
+  { id: 'evening', label: '18:00 - 22:00', startHour: 18, endHour: 22 },
 ];
 
+export function formatSlot24h(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  return s.replace(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/gi, (_, hStr, mStr, ap) => {
+    let h = Number(hStr);
+    const m = mStr ? String(mStr).padStart(2, '0') : '00';
+    const upper = String(ap).toUpperCase();
+    if (upper === 'PM' && h < 12) h += 12;
+    if (upper === 'AM' && h === 12) h = 0;
+    return `${String(h).padStart(2, '0')}:${m}`;
+  });
+}
+
 function parseSlotEndHour(label, fallback = 22) {
-  const m = String(label || '').match(/-\s*(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/i);
-  if (!m) return fallback;
-  let hr = Number(m[1]);
-  const ampm = m[3].toUpperCase();
-  if (ampm === 'PM' && hr < 12) hr += 12;
-  if (ampm === 'AM' && hr === 12) hr = 0;
-  return hr;
+  const m12 = String(label || '').match(/-\s*(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/i);
+  if (m12) {
+    let hr = Number(m12[1]);
+    const ampm = m12[3].toUpperCase();
+    if (ampm === 'PM' && hr < 12) hr += 12;
+    if (ampm === 'AM' && hr === 12) hr = 0;
+    return hr;
+  }
+  const m24 = String(label || '').match(/[-–]\s*(\d{1,2})(?::(\d{2}))?/);
+  if (m24) {
+    const hr = Number(m24[1]);
+    if (Number.isFinite(hr) && hr >= 0 && hr <= 24) return hr;
+  }
+  return fallback;
 }
 
 function normalizeConfigSlots(configTimeSlots) {
@@ -202,21 +222,21 @@ function normalizeConfigSlots(configTimeSlots) {
     .filter((s) => (typeof s === 'string' ? s.trim().length > 0 : s && s.active !== false && (s.label || s.slot)))
     .map((s, idx) => {
       if (typeof s === 'string') {
-        const label = s.trim();
+        const raw = s.trim();
         return {
           id: `slot_${idx}`,
-          label,
-          endHour: parseSlotEndHour(label, 22),
+          label: formatSlot24h(raw),
+          endHour: parseSlotEndHour(raw, 22),
         };
       }
-      const label = String(s.label || s.slot).trim();
+      const raw = String(s.label || s.slot).trim();
       return {
         id: s.id || `slot_${idx}`,
-        label,
+        label: formatSlot24h(raw),
         startHour: Number.isFinite(Number(s.startHour)) ? Number(s.startHour) : undefined,
         endHour: Number.isFinite(Number(s.endHour))
           ? Number(s.endHour)
-          : parseSlotEndHour(label, 22),
+          : parseSlotEndHour(raw, 22),
       };
     });
   return parsed.length > 0 ? parsed : PICKUP_TIME_WINDOWS;
@@ -267,6 +287,6 @@ export function buildDropSlotInfo(pickupDateIso, pickupWindowLabel, isInstant = 
   );
   return {
     dropDate: formatIsoDate(dropDate),
-    dropTime: `${formatSlotDateLabel(dropDate, diffDays)} · 6:00 PM - 10:00 PM`,
+    dropTime: `${formatSlotDateLabel(dropDate, diffDays)} · 18:00 - 22:00`,
   };
 }

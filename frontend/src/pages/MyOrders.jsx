@@ -15,6 +15,7 @@ import {
 } from '../services/orderService';
 import { checkPhonePePaymentStatus } from '../services/paymentService';
 import { fetchAppConfig } from '../services/appConfigService';
+import { formatSlot24h } from '../utils/puneServiceability';
 import { getActiveSubscriptionSummary } from '../services/subscriptionService';
 import { getTierTheme } from '../utils/tierTheme';
 import ConfirmModal from '../components/common/ConfirmModal';
@@ -91,15 +92,15 @@ function getPickupScheduleInfo(order) {
     isFutureDay = true;
   }
 
-  // Extract time window (e.g. "6:00 PM - 8:00 PM") and combine with actual date if pickupTime just says "Today"/"Tomorrow"
-  const windowMatch = rawPickup.match(/(\d{1,2}:\d{2}\s*[AP]M\s*[-–]\s*\d{1,2}:\d{2}\s*[AP]M)/i);
+  // Extract time window (e.g. "18:00 - 22:00" or legacy "6:00 PM - 10:00 PM") and combine with actual date
+  const windowMatch = rawPickup.match(/(\d{1,2}:\d{2}(?:\s*[AP]M)?\s*[-–]\s*\d{1,2}:\d{2}(?:\s*[AP]M)?)/i);
   const displayPickup =
     formattedDateLabel && windowMatch
-      ? `${formattedDateLabel} · ${windowMatch[1]}`
-      : rawPickup || (formattedDateLabel ? formattedDateLabel : 'Scheduled');
+      ? `${formattedDateLabel} · ${formatSlot24h(windowMatch[1])}`
+      : formatSlot24h(rawPickup) || (formattedDateLabel ? formattedDateLabel : 'Scheduled');
 
   const displayDrop =
-    String(order?.dropTime || '').trim() ||
+    formatSlot24h(String(order?.dropTime || '').trim()) ||
     (order?.ultraFastDelivery ? 'Within 4 hours of pickup' : '24–48h after pickup');
 
   return { isFutureDay, displayPickup, displayDrop };
@@ -142,6 +143,7 @@ function formatOrderDate(order) {
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    hour12: false,
   });
 }
 

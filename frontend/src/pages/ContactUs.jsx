@@ -19,7 +19,7 @@ const CONTACT_DETAILS = [
   {
     label: "Customer care & Shreya AI",
     value: "+91 86260 76578",
-    helper: "Shreya AI available 24/7 · Pune operations team 8:00 AM – 10:00 PM",
+    helper: "Shreya AI available 24/7 · Pune operations team 08:00 – 22:00",
     href: "tel:+918626076578",
     icon: FaPhoneAlt,
   },
@@ -101,7 +101,7 @@ const ContactUs = () => {
         <title>Contact Andes &amp; 24/7 Shreya AI | Andes Laundry Pune</title>
         <meta
           name="description"
-          content="Call Shreya, our 24/7 AI voice assistant on +91 86260 76578, or reach our Pune team (8 AM – 10 PM) on WhatsApp and care@andes.co.in."
+          content="Call Shreya, our 24/7 AI voice assistant on +91 86260 76578, or reach our Pune team (08:00 – 22:00) on WhatsApp and care@andes.co.in."
         />
         <link rel="canonical" href="https://andes.co.in/contact" />
         <meta property="og:type" content="website" />
@@ -109,7 +109,7 @@ const ContactUs = () => {
         <meta property="og:title" content="Contact Andes & 24/7 Shreya AI | Andes Laundry Pune" />
         <meta
           property="og:description"
-          content="Call Shreya, our 24/7 AI voice assistant on +91 86260 76578, or reach our Pune team (8 AM – 10 PM) on WhatsApp and care@andes.co.in."
+          content="Call Shreya, our 24/7 AI voice assistant on +91 86260 76578, or reach our Pune team (08:00 – 22:00) on WhatsApp and care@andes.co.in."
         />
         <meta property="og:image" content="https://andes.co.in/og/contact.jpg?v=1" />
         <meta name="twitter:card" content="summary_large_image" />
@@ -117,7 +117,7 @@ const ContactUs = () => {
         <meta name="twitter:title" content="Contact Andes & 24/7 Shreya AI | Andes Laundry Pune" />
         <meta
           name="twitter:description"
-          content="Call Shreya, our 24/7 AI voice assistant on +91 86260 76578, or reach our Pune team (8 AM – 10 PM) on WhatsApp and care@andes.co.in."
+          content="Call Shreya, our 24/7 AI voice assistant on +91 86260 76578, or reach our Pune team (08:00 – 22:00) on WhatsApp and care@andes.co.in."
         />
         <meta name="twitter:image" content="https://andes.co.in/og/contact.jpg?v=1" />
       </Helmet>
@@ -134,7 +134,7 @@ const ContactUs = () => {
             <div className="lg:col-span-6 space-y-5">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-medium text-white/90">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                <span>Shreya AI 24/7 · Pune Ops Team 8:00 AM – 10:00 PM</span>
+                <span>Shreya AI 24/7 · Pune Ops Team 08:00 – 22:00</span>
               </div>
 
               <h1 className="font-display text-[2.35rem] sm:text-5xl lg:text-[3.5rem] font-extrabold text-white tracking-[-0.04em] leading-[1.04]">
@@ -169,7 +169,7 @@ const ContactUs = () => {
                         </span>
                       </div>
                       <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
-                        Available 24/7 · Live Pune operations team 8:00 AM – 10:00 PM
+                        Available 24/7 · Live Pune operations team 08:00 – 22:00
                       </p>
                     </div>
                   </div>

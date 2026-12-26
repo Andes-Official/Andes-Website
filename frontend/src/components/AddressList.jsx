@@ -12,7 +12,10 @@ import {
   FaHome,
   FaBriefcase,
   FaTimes,
+  FaCheckCircle,
+  FaExclamationTriangle,
 } from 'react-icons/fa';
+import LocationPinPicker from './LocationPinPicker';
 import {
   subscribeToUserAddresses,
   saveUserAddress,
@@ -54,6 +57,23 @@ const EMPTY_FORM = {
   latitude: null,
   longitude: null,
   usedGps: false,
+  pinConfirmed: false,
+  selectionSource: '',
+};
+
+const hasConfirmedExactPin = (addr) => {
+  const loc = addr?.location || {};
+  const lat = Number(loc.latitude);
+  const lng = Number(loc.longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return false;
+  const src = String(loc.selectionSource || '').toLowerCase();
+  return (
+    loc.isManual === false ||
+    src === 'web_map_pin' ||
+    src === 'web_gps' ||
+    src === 'gps_auto' ||
+    src === 'map_pin'
+  );
 };
 
 const AddressList = ({
@@ -117,6 +137,7 @@ const AddressList = ({
 
   const openEditForm = (addr, e) => {
     e?.stopPropagation();
+    const isPinned = hasConfirmedExactPin(addr);
     setEditingId(addr.id);
     setFormError('');
     setFormData({
@@ -129,7 +150,9 @@ const AddressList = ({
       isDefault: Boolean(addr.isDefault),
       latitude: addr.location?.latitude ?? null,
       longitude: addr.location?.longitude ?? null,
-      usedGps: false,
+      usedGps: String(addr.location?.selectionSource || '').toLowerCase() === 'web_gps',
+      pinConfirmed: isPinned,
+      selectionSource: addr.location?.selectionSource || (isPinned ? 'web_map_pin' : ''),
     });
     setShowForm(true);
   };
@@ -143,6 +166,22 @@ const AddressList = ({
       latitude: preset?.latitude ?? prev.latitude,
       longitude: preset?.longitude ?? prev.longitude,
       usedGps: false,
+      pinConfirmed: false,
+      selectionSource: '',
+    }));
+  };
+
+  const handlePinChange = (pin) => {
+    setFormError('');
+    setFormData((prev) => ({
+      ...prev,
+      latitude: pin.latitude,
+      longitude: pin.longitude,
+      area: selectableAreas.includes(pin.area) ? pin.area : prev.area,
+      pincode: pin.pincode || prev.pincode,
+      pinConfirmed: Boolean(pin.pinConfirmed),
+      usedGps: pin.selectionSource === 'web_gps',
+      selectionSource: pin.selectionSource || 'web_map_pin',
     }));
   };
 
@@ -201,6 +240,11 @@ const AddressList = ({
     const addrErr = validateMeaningfulAddress(formData.address);
     if (addrErr) {
       setFormError(addrErr);
+      return;
+    }
+
+    if (!formData.pinConfirmed || !Number.isFinite(Number(formData.latitude)) || !Number.isFinite(Number(formData.longitude))) {
+      setFormError('Please tap the map, drag the pin, or click "Use my GPS" to place an exact location pin before saving.');
       return;
     }
 
@@ -368,6 +412,19 @@ const AddressList = ({
                                 {addr.pincode}
                               </span>
                             )}
+                            {hasConfirmedExactPin(addr) ? (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-full">
+                                <FaCheckCircle size={9} /> Exact pin set
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={(e) => openEditForm(addr, e)}
+                                className="inline-flex items-center gap-1 text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full hover:bg-amber-100"
+                              >
+                                <FaExclamationTriangle size={9} /> Pin needed · Adjust
+                              </button>
+                            )}
                           </div>
                           <p className="text-sm text-[#475569] mt-1 leading-snug">{addr.address}</p>
                           {(addr.landmark || addr.area) && (
@@ -445,16 +502,6 @@ const AddressList = ({
               >
                 &larr; Back to saved addresses
               </button>
-
-              <button
-                type="button"
-                onClick={handleUseCurrentLocation}
-                disabled={locating}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand bg-brand-light px-3 py-1.5 rounded-lg hover:bg-brand hover:text-white transition-colors disabled:opacity-60"
-              >
-                <FaCrosshairs size={11} />
-                <span>{locating ? 'Detecting...' : 'Use GPS location'}</span>
-              </button>
             </div>
 
             {formError && (
@@ -462,6 +509,15 @@ const AddressList = ({
                 {formError}
               </div>
             )}
+
+            <LocationPinPicker
+              latitude={formData.latitude}
+              longitude={formData.longitude}
+              pinConfirmed={formData.pinConfirmed}
+              area={formData.area}
+              appConfig={appConfig}
+              onChange={handlePinChange}
+            />
 
             {/* Address Type */}
             <div>
@@ -591,7 +647,7 @@ const AddressList = ({
               >
                 Cancel
               </button>
-              <button type="submit" disabled={saving || !pinValid} className="btn-primary flex-1">
+              <button type="submit" disabled={saving || !pinValid || !formData.pinConfirmed} className="btn-primary flex-1">
                 {saving ? 'Saving...' : editingId ? 'Update address' : 'Save address'}
               </button>
             </div>

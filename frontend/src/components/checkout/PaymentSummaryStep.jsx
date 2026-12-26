@@ -155,6 +155,26 @@ const PaymentSummaryStep = ({
                   .join(' • ')}
               </p>
             )}
+            {selectedAddress &&
+              !(
+                selectedAddress.location?.isManual === false ||
+                ['web_map_pin', 'web_gps', 'gps_auto', 'map_pin'].includes(
+                  String(selectedAddress.location?.selectionSource || '').toLowerCase()
+                )
+              ) && (
+                <div className="mt-2.5 flex items-center justify-between gap-2 text-xs bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5">
+                  <p className="font-semibold text-amber-950">
+                    Exact GPS map pin needed so our rider reaches the right gate.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddressModal(true)}
+                    className="shrink-0 px-2.5 py-1 rounded-lg bg-amber-600 text-white font-semibold hover:bg-amber-700"
+                  >
+                    Pin now
+                  </button>
+                </div>
+              )}
             {!serviceability.ok && (
               <div className="mt-2.5 text-xs bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 space-y-0.5">
                 {serviceability.title && (
@@ -877,7 +897,17 @@ const PaymentSummaryStep = ({
           <button
             type="button"
             onClick={onPlaceOrder}
-            disabled={loading || !selectedAddress || !serviceability.ok}
+            disabled={
+              loading ||
+              !selectedAddress ||
+              !serviceability.ok ||
+              !(
+                selectedAddress.location?.isManual === false ||
+                ['web_map_pin', 'web_gps', 'gps_auto', 'map_pin'].includes(
+                  String(selectedAddress.location?.selectionSource || '').toLowerCase()
+                )
+              )
+            }
             className="btn-primary px-6 sm:px-8 py-3.5 text-sm sm:text-base min-w-[165px] sm:min-w-[200px]"
           >
             {loading

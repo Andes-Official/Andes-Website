@@ -51,7 +51,7 @@ const AndesPassSpotlight = () => {
     },
     {
       label: 'Pickup slots',
-      regular: '6–10 PM fixed',
+      regular: '18:00–22:00 fixed',
       pass: 'Priority',
     },
     {

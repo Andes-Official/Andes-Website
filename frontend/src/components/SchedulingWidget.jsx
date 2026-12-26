@@ -27,7 +27,7 @@ const SchedulingWidget = () => {
                         </div>
                         <div>
                             <p className="text-[10px] text-brand-dark font-bold uppercase tracking-wider mb-0.5">Daily Pickup & Drop</p>
-                            <p className="text-slate-800 font-bold text-base group-hover:text-brand transition-colors ease-in-out duration-300">6:00 PM - 10:00 PM</p>
+                            <p className="text-slate-800 font-bold text-base group-hover:text-brand transition-colors ease-in-out duration-300">18:00 - 22:00</p>
                         </div>
                     </div>
                     <FaChevronRight className="text-gray-300 font-bold text-sm group-hover:text-brand" />

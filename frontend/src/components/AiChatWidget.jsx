@@ -62,7 +62,7 @@ const buildGuestReply = (rawText) => {
 
   if (/\b(pickup|pick up|how|work|works|otp|slot|time|turnaround|instant|4\s*h|24\s*h|deliver|delivery)\b/.test(q)) {
     return {
-      text: 'How Andes works:\n1. Book the 6–10 PM slot (Standard 48h or 4h Andes Instant).\n2. Hand over your bag at the door with your private 6-digit pickup OTP.\n3. Every order is washed separately in RO water and returned folded or steam-pressed with a delivery OTP.',
+      text: 'How Andes works:\n1. Book the 18:00–22:00 slot (Standard 48h or 4h Andes Instant).\n2. Hand over your bag at the door with your private 6-digit pickup OTP.\n3. Every order is washed separately in RO water and returned folded or steam-pressed with a delivery OTP.',
       action: { label: 'Schedule a pickup →', to: '/services' },
     };
   }
@@ -83,7 +83,7 @@ const buildGuestReply = (rawText) => {
 
   if (/\b(call|phone|contact|whatsapp|support|number|talk|human|agent|hour|hours|open|timing|time)\b/.test(q)) {
     return {
-      text: 'Shreya AI is available 24/7 on chat and voice (+91 86260 76578). Our Pune operations team is active daily from 8:00 AM to 10:00 PM for live pickups, deliveries, and order support.',
+      text: 'Shreya AI is available 24/7 on chat and voice (+91 86260 76578). Our Pune operations team is active daily from 08:00 to 22:00 for live pickups, deliveries, and order support.',
       action: { label: 'Call +91 86260 76578', href: 'tel:+918626076578' },
     };
   }
@@ -331,7 +331,7 @@ const AiChatWidget = () => {
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-300 truncate mt-0.5">
-                  {activeTopic || (handoff ? 'Pune ops team (8 AM – 10 PM)' : '24/7 AI · Pune ops 8 AM – 10 PM')}
+                  {activeTopic || (handoff ? 'Pune ops team (08:00 – 22:00)' : '24/7 AI · Pune ops 08:00 – 22:00')}
                 </p>
               </div>
             </div>
