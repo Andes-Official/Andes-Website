@@ -21,6 +21,7 @@ import {
 import AddressList from '../AddressList';
 import RiderTipCard from './RiderTipCard';
 import { getTierTheme } from '../../utils/tierTheme';
+import { hasConfirmedGpsPin } from '../../utils/puneServiceability';
 
 const PaymentSummaryStep = ({
   totalPrice,
@@ -91,8 +92,20 @@ const PaymentSummaryStep = ({
   finalTotal,
   onPlaceOrder,
   loading,
+  addressModalOpen,
+  setAddressModalOpen,
+  editingPinAddress,
+  setEditingPinAddress,
 }) => {
-  const [showAddressModal, setShowAddressModal] = useState(false);
+  const [internalAddressModalOpen, setInternalAddressModalOpen] = useState(false);
+  const [internalEditingPinAddress, setInternalEditingPinAddress] = useState(null);
+  const showAddressModal =
+    typeof addressModalOpen === 'boolean' ? addressModalOpen : internalAddressModalOpen;
+  const setShowAddressModal = setAddressModalOpen || setInternalAddressModalOpen;
+  const currentEditingPinAddress =
+    editingPinAddress !== undefined ? editingPinAddress : internalEditingPinAddress;
+  const updateEditingPinAddress = setEditingPinAddress || setInternalEditingPinAddress;
+  const addressHasPin = selectedAddress ? hasConfirmedGpsPin(selectedAddress) : false;
   const [couponInput, setCouponInput] = useState('');
   const [showCouponsList, setShowCouponsList] = useState(false);
   const [showBillDetails, setShowBillDetails] = useState(true);
@@ -155,6 +168,23 @@ const PaymentSummaryStep = ({
                   .filter(Boolean)
                   .join(' • ')}
               </p>
+            )}
+            {selectedAddress && !addressHasPin && (
+              <div className="mt-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 text-xs bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5">
+                <p className="font-semibold text-amber-950">
+                  GPS map pin required so we detect your exact area and assign the right rider.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateEditingPinAddress(selectedAddress);
+                    setShowAddressModal(true);
+                  }}
+                  className="shrink-0 px-3 py-1.5 rounded-lg bg-amber-600 text-white font-semibold hover:bg-amber-700"
+                >
+                  Place pin on map
+                </button>
+              </div>
             )}
             {!serviceability.ok && (
               <div className="mt-2.5 text-xs bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 space-y-0.5">
@@ -877,6 +907,8 @@ const PaymentSummaryStep = ({
           >
             {loading
               ? 'Placing order...'
+              : selectedAddress && !addressHasPin
+              ? 'Place pin to order'
               : finalTotal <= 0
               ? 'Confirm order (₹0)'
               : paymentMethod === 'phonepe' && finalTotal > 0
@@ -890,7 +922,10 @@ const PaymentSummaryStep = ({
       {showAddressModal && (
         <div
           className="fixed inset-0 z-[110] bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
-          onClick={() => setShowAddressModal(false)}
+          onClick={() => {
+            updateEditingPinAddress(null);
+            setShowAddressModal(false);
+          }}
         >
           <div
             className="w-full sm:max-w-lg max-h-[88vh] bg-white rounded-t-2xl sm:rounded-2xl overflow-hidden flex flex-col shadow-xl"
@@ -898,11 +933,19 @@ const PaymentSummaryStep = ({
           >
             <AddressList
               selectedAddressId={selectedAddress?.id || null}
+              initialEditAddress={currentEditingPinAddress}
+              requirePinOnSelect={true}
               onSelectAddress={(addr) => {
                 setSelectedAddress(addr);
-                if (addr) setShowAddressModal(false);
+                if (addr) {
+                  updateEditingPinAddress(null);
+                  setShowAddressModal(false);
+                }
               }}
-              onClose={() => setShowAddressModal(false)}
+              onClose={() => {
+                updateEditingPinAddress(null);
+                setShowAddressModal(false);
+              }}
             />
           </div>
         </div>

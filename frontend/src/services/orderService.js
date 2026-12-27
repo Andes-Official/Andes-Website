@@ -12,7 +12,13 @@ import {
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '../firebase';
-import { DEFAULT_PUNE_COORDS, extractAreaFromText, getCoordsForArea } from '../utils/puneServiceability';
+import {
+  DEFAULT_PUNE_COORDS,
+  extractAreaFromText,
+  getCoordsForArea,
+  hasConfirmedGpsPin,
+  resolveAreaFromCoordsAndText,
+} from '../utils/puneServiceability';
 
 // Exact cancellation reason codes matching CANCELLATION_REASONS in rider Cloud Functions
 // and andes_now_user/lib/services/firebase_order_service.dart
@@ -140,12 +146,21 @@ export function buildCartDetailsPayload({
     ? `${addressObj.address}, Near ${addressObj.landmark}${addressObj.area ? `, ${addressObj.area}` : ''}${addressObj.pincode ? ` - ${addressObj.pincode}` : ''}`
     : `${addressObj?.address || ''}${addressObj?.area ? `, ${addressObj.area}` : ''}${addressObj?.pincode ? ` - ${addressObj.pincode}` : ''}`;
 
-  const area = addressObj?.area || extractAreaFromText(fullAddressText) || 'Pune';
-  const fallbackCoords = getCoordsForArea(area);
   const rawLat = addressObj?.location?.latitude;
   const rawLng = addressObj?.location?.longitude;
   const parsedLat = rawLat !== null && rawLat !== undefined && rawLat !== '' ? Number(rawLat) : NaN;
   const parsedLng = rawLng !== null && rawLng !== undefined && rawLng !== '' ? Number(rawLng) : NaN;
+  const area =
+    resolveAreaFromCoordsAndText({
+      lat: parsedLat,
+      lng: parsedLng,
+      text: fullAddressText,
+      pincode: addressObj?.pincode || '',
+    }) ||
+    addressObj?.area ||
+    extractAreaFromText(fullAddressText) ||
+    'Pune';
+  const fallbackCoords = getCoordsForArea(area);
   const latitude = Number.isFinite(parsedLat) && parsedLat !== 0
     ? parsedLat
     : fallbackCoords.latitude ?? DEFAULT_PUNE_COORDS.latitude;
@@ -259,8 +274,11 @@ export function buildCartDetailsPayload({
  * Place a COD (or wallet-covered) order directly into `cartdetails` matching mobile app 100%.
  */
 export async function placeCartDetailsOrder(params) {
-  const { user, couponCode } = params;
+  const { user, couponCode, addressObj } = params;
   if (!user?.uid) throw new Error('Please sign in to place your order.');
+  if (!hasConfirmedGpsPin(addressObj)) {
+    throw new Error('Please move the pin on the map to set your exact GPS location before placing your order.');
+  }
 
   let orderNumber = 0;
   try {

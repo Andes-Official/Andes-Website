@@ -23,6 +23,7 @@ import { subscribeToUserAddresses } from '../services/addressService';
 import {
   buildPickupDateOptions,
   buildDropSlotInfo,
+  hasConfirmedGpsPin,
 } from '../utils/puneServiceability';
 import {
   subscribeToWallet,
@@ -80,6 +81,8 @@ const OrderPlacement = () => {
   const [appConfig, setAppConfig] = useState(DEFAULT_APP_CONFIG);
   const [riderTip, setRiderTip] = useState(10);
   const [selectedAddress, setSelectedAddress] = useState(null);
+  const [addressModalOpen, setAddressModalOpen] = useState(false);
+  const [editingPinAddress, setEditingPinAddress] = useState(null);
   const [customerName, setCustomerName] = useState('');
   const [contactPhone, setContactPhone] = useState('');
   const [proceedWithIroningAnyway, setProceedWithIroningAnyway] = useState(false);
@@ -150,7 +153,8 @@ const OrderPlacement = () => {
     if (!currentUser?.uid) return;
     const unsub = subscribeToUserAddresses(currentUser.uid, (list) => {
       setSelectedAddress((prev) => {
-        if (prev && list.some((a) => a.id === prev.id)) return prev;
+        const fresh = prev ? list.find((a) => a.id === prev.id) : null;
+        if (fresh) return fresh;
         return list.find((a) => a.isDefault) || list[0] || null;
       });
     });
@@ -443,6 +447,12 @@ const OrderPlacement = () => {
     }
     if (!selectedAddress) {
       toast.error('Please select or add a Pune pickup address.');
+      return;
+    }
+    if (!hasConfirmedGpsPin(selectedAddress)) {
+      toast.info('Please place your GPS pin on the map so we can detect your exact area.');
+      setEditingPinAddress(selectedAddress);
+      setAddressModalOpen(true);
       return;
     }
     if (!serviceability.ok) {
@@ -755,6 +765,10 @@ const OrderPlacement = () => {
             finalTotal={finalTotal}
             onPlaceOrder={handlePlaceOrder}
             loading={loading}
+            addressModalOpen={addressModalOpen}
+            setAddressModalOpen={setAddressModalOpen}
+            editingPinAddress={editingPinAddress}
+            setEditingPinAddress={setEditingPinAddress}
           />
         )}
       </div>
