@@ -7,7 +7,7 @@ import {
   DEFAULT_PUNE_COORDS,
   getActivePuneAreas,
   isCoordsInPune,
-  extractAreaFromText,
+  resolveAreaFromCoordsAndText,
 } from '../utils/puneServiceability';
 import { checkAddressServiceability } from '../services/appConfigService';
 
@@ -108,13 +108,18 @@ const LocationPinPicker = ({
         formattedAddress = String(data?.display_name || '').split(',').slice(0, 4).join(',').trim();
         const rawPin = String(addr.postcode || '').replace(/\D/g, '').slice(0, 6);
         if (rawPin.length === 6) detectedPin = rawPin;
-        const fromText = extractAreaFromText(
-          [addr.suburb, addr.neighbourhood, addr.city_district, addr.road, formattedAddress]
-            .filter(Boolean)
-            .join(' ')
-        );
-        if (fromText && activeAreasRef.current.includes(fromText)) {
-          detectedArea = fromText;
+        const textBlob = [addr.suburb, addr.neighbourhood, addr.city_district, addr.road, formattedAddress]
+          .filter(Boolean)
+          .join(' ');
+        const gpsFirstArea = resolveAreaFromCoordsAndText({
+          lat,
+          lng,
+          text: textBlob,
+          pincode: detectedPin,
+          activeAreas: activeAreasRef.current,
+        });
+        if (gpsFirstArea && activeAreasRef.current.includes(gpsFirstArea)) {
+          detectedArea = gpsFirstArea;
         }
       }
     } catch {
@@ -122,6 +127,16 @@ const LocationPinPicker = ({
     }
 
     if (seq !== revSeqRef.current) return;
+
+    const finalArea =
+      resolveAreaFromCoordsAndText({
+        lat,
+        lng,
+        text: formattedAddress,
+        pincode: detectedPin,
+        activeAreas: activeAreasRef.current,
+      }) || detectedArea;
+    detectedArea = finalArea;
 
     if (!inPune) {
       setPinStatus({

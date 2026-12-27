@@ -39,21 +39,38 @@ export const PUNE_AREA_COORDS = {
   'Sadashiv Peth': { latitude: 18.5094, longitude: 73.8475, pincode: '411030' },
 };
 
-export const SERVICEABLE_PINCODES = new Set(
-  Object.values(PUNE_AREA_COORDS).map((info) => info.pincode)
-);
+export const SERVICEABLE_PINCODES = new Set([
+  ...Object.values(PUNE_AREA_COORDS).map((info) => info.pincode),
+  '411068', // Nanded City
+  '411051', // Sinhagad Road
+]);
+
+export const PINCODE_TO_AREA = {
+  '411038': 'Kothrud',
+  '411052': 'Karve Nagar',
+  '411058': 'Warje',
+  '411021': 'Bavdhan',
+  '411004': 'Deccan',
+  '411005': 'Shivajinagar',
+  '411016': 'SB Road',
+  '411041': 'Nanded',
+  '411068': 'Nanded',
+  '411051': 'Sinhagad Road',
+  '411023': 'Shivane',
+  '411030': 'Sadashiv Peth',
+};
 
 const AREA_ALIASES = {
-  Kothrud: ['kothrud', 'dahanukar', 'mayur colony', 'paud road', 'vanaz', 'karve road', 'mit college', 'bhusari', 'hingne'],
+  Kothrud: ['kothrud', 'dahanukar', 'mayur colony', 'paud road', 'vanaz', 'karve road', 'mit college', 'bhusari', 'hingne budruk'],
   'Karve Nagar': ['karve nagar', 'karvenagar', 'cummins college'],
   Warje: ['warje', 'warje malwadi', 'atul nagar'],
   'Burhani Colony': ['burhani colony', 'burhani'],
-  'Sinhagad Road': ['sinhagad road', 'sinhgad road', 'hingne khurd', 'manik baug', 'sun city', 'anand nagar'],
+  'Sinhagad Road': ['sinhagad road', 'sinhgad road', 'hingne khurd', 'manik baug', 'sun city', 'anand nagar', 'dhayari'],
   Bavdhan: ['bavdhan'],
   'Chandani Chowk': ['chandani chowk', 'chandni chowk'],
   'NDA Road': ['nda road', 'uttam nagar'],
   Shivane: ['shivane', 'shivne'],
-  Nanded: ['nanded', 'nanded city'],
+  Nanded: ['nanded', 'nanded city', 'nanded phata', 'kirkatwadi', 'mangal bhairav', 'sargam', 'destination centre', 'lalit nanded', 'pancham nanded', 'asavari nanded', 'bageshree nanded'],
   Erandwane: ['erandwane', 'erandwana', 'law college', 'nal stop', 'prabhat road'],
   Deccan: ['deccan', 'deccan gymkhana', 'garware', 'goodluck'],
   Shivajinagar: ['shivajinagar', 'shivaji nagar', 'bmcc'],
@@ -64,6 +81,37 @@ const AREA_ALIASES = {
   'JM Road': ['jm road', 'jangli maharaj'],
   'Sadashiv Peth': ['sadashiv peth', 'tilak road', 'perugate'],
 };
+
+const UNICODE_AREA_ALIASES = {
+  'कोथरूड': 'Kothrud',
+  'कर्वेनगर': 'Karve Nagar',
+  'कर्वे नगर': 'Karve Nagar',
+  'शिवाजीनगर': 'Shivajinagar',
+  'शिवाजी नगर': 'Shivajinagar',
+  'डेक्कन': 'Deccan',
+  'वारजे': 'Warje',
+  'एरंडवणे': 'Erandwane',
+  'बावधन': 'Bavdhan',
+  'सदाशिव पेठ': 'Sadashiv Peth',
+  'सिंहगड रोड': 'Sinhagad Road',
+  'नांदेड सिटी': 'Nanded',
+  'नांदेड': 'Nanded',
+  'शिवणे': 'Shivane',
+  'धायरी': 'Sinhagad Road',
+};
+
+const ARTERIAL_ROAD_AREAS = new Set(['Sinhagad Road', 'SB Road', 'FC Road', 'JM Road', 'NDA Road']);
+
+function haversineKmInternal(lat1, lng1, lat2, lng2) {
+  const R = 6371;
+  const toRad = (d) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 /**
  * Returns active Pune areas filtered by live `dark_store_config/layout.deliveryAreas`
@@ -144,14 +192,86 @@ export function isCoordsInPune(lat, lng) {
 }
 
 export function extractAreaFromText(text) {
-  const lower = String(text || '').toLowerCase();
-  if (!lower) return null;
+  const raw = String(text || '').trim();
+  if (!raw) return null;
+  for (const [uKey, canonical] of Object.entries(UNICODE_AREA_ALIASES)) {
+    if (raw.includes(uKey)) return canonical;
+  }
+  const lower = raw.toLowerCase();
+  const matched = [];
   for (const [canonical, aliases] of Object.entries(AREA_ALIASES)) {
     if (aliases.some((alias) => lower.includes(alias))) {
-      return canonical;
+      matched.push(canonical);
     }
   }
-  return null;
+  if (matched.length === 0) return null;
+  // Prefer specific neighborhoods (e.g. Nanded) over arterial roads (e.g. Sinhagad Road)
+  const specific = matched.find((m) => !ARTERIAL_ROAD_AREAS.has(m));
+  return specific || matched[0];
+}
+
+/**
+ * GPS-first canonical area resolver across the 19 Pune operational areas.
+ * Valid Pune GPS coordinates ALWAYS win (border tie-breaker only when the
+ * text neighborhood is within 2.2 km of the pin and within 1.0 km of nearest).
+ */
+export function resolveAreaFromCoordsAndText({ lat, lng, text = '', pincode = '', activeAreas = null } = {}) {
+  const candidates =
+    Array.isArray(activeAreas) && activeAreas.length > 0
+      ? activeAreas.filter((n) => Boolean(PUNE_AREA_COORDS[n]))
+      : Object.keys(PUNE_AREA_COORDS);
+  const textMatch = extractAreaFromText(text);
+  const nLat = Number(lat);
+  const nLng = Number(lng);
+  if (Number.isFinite(nLat) && Number.isFinite(nLng) && nLat !== 0 && nLng !== 0 && isCoordsInPune(nLat, nLng)) {
+    let nearest = null;
+    for (const name of candidates) {
+      const info = PUNE_AREA_COORDS[name];
+      if (!info) continue;
+      const dist = haversineKmInternal(nLat, nLng, info.latitude, info.longitude);
+      if (!nearest || dist < nearest.dist) nearest = { name, dist, pincode: info.pincode };
+    }
+    if (nearest) {
+      if (textMatch && textMatch !== nearest.name && candidates.includes(textMatch)) {
+        const textInfo = PUNE_AREA_COORDS[textMatch];
+        if (textInfo) {
+          const textDist = haversineKmInternal(nLat, nLng, textInfo.latitude, textInfo.longitude);
+          if (textDist <= 2.2 && textDist - nearest.dist <= 1.0) {
+            return textMatch;
+          }
+        }
+      }
+      return nearest.name;
+    }
+  }
+  if (textMatch && candidates.includes(textMatch)) return textMatch;
+  const cleanPin = String(pincode || '').replace(/\D/g, '').slice(0, 6);
+  if (cleanPin && PINCODE_TO_AREA[cleanPin] && candidates.includes(PINCODE_TO_AREA[cleanPin])) {
+    return PINCODE_TO_AREA[cleanPin];
+  }
+  return textMatch || PINCODE_TO_AREA[cleanPin] || null;
+}
+
+/**
+ * Returns true ONLY when the address has real confirmed Pune GPS coordinates
+ * from map pin / GPS detection (not missing, zero, outside Pune, or default fallback).
+ */
+export function hasConfirmedGpsPin(addr) {
+  const loc = addr?.location || {};
+  const lat = Number(loc.latitude);
+  const lng = Number(loc.longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return false;
+  if (!isCoordsInPune(lat, lng)) return false;
+  if (loc.hasStoredCoords === false) return false;
+  const src = String(loc.selectionSource || '').toLowerCase();
+  return (
+    loc.isManual === false ||
+    src === 'web_map_pin' ||
+    src === 'web_gps' ||
+    src === 'gps_auto' ||
+    src === 'map_pin' ||
+    src === 'map_tap'
+  );
 }
 
 export function getCoordsForArea(area) {

@@ -8,7 +8,6 @@ import {
   FaCheck,
   FaEdit,
   FaStar,
-  FaCrosshairs,
   FaHome,
   FaBriefcase,
   FaTimes,
@@ -29,6 +28,8 @@ import {
   isServiceablePunePincode,
   isCoordsInPune,
   extractAreaFromText,
+  resolveAreaFromCoordsAndText,
+  hasConfirmedGpsPin,
   validateMeaningfulAddress,
 } from '../utils/puneServiceability';
 import {
@@ -61,26 +62,13 @@ const EMPTY_FORM = {
   selectionSource: '',
 };
 
-const hasConfirmedExactPin = (addr) => {
-  const loc = addr?.location || {};
-  const lat = Number(loc.latitude);
-  const lng = Number(loc.longitude);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return false;
-  const src = String(loc.selectionSource || '').toLowerCase();
-  return (
-    loc.isManual === false ||
-    src === 'web_map_pin' ||
-    src === 'web_gps' ||
-    src === 'gps_auto' ||
-    src === 'map_pin'
-  );
-};
-
 const AddressList = ({
   onSelectAddress,
   selectedAddressId = null,
   onClose = null,
   selectable = true,
+  initialEditAddress = null,
+  requirePinOnSelect = false,
 }) => {
   const { currentUser } = useAuth();
   const [addresses, setAddresses] = useState([]);
@@ -88,7 +76,6 @@ const AddressList = ({
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [locating, setLocating] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [formError, setFormError] = useState('');
@@ -124,6 +111,34 @@ const AddressList = ({
     return () => unsub();
   }, [currentUser?.uid]);
 
+  useEffect(() => {
+    if (!initialEditAddress) return;
+    const isPinned = hasConfirmedGpsPin(initialEditAddress);
+    setEditingId(initialEditAddress.id);
+    setFormError(
+      requirePinOnSelect && !isPinned
+        ? 'Please tap the map, drag the pin, or click "Use my GPS" to confirm GPS coordinates before ordering.'
+        : ''
+    );
+    setFormData({
+      addressType: initialEditAddress.addressType || 'Home',
+      address: initialEditAddress.address || '',
+      landmark: initialEditAddress.landmark || '',
+      area: PUNE_AREAS.includes(initialEditAddress.area) ? initialEditAddress.area : 'Kothrud',
+      pincode: initialEditAddress.pincode || '411038',
+      phoneNumber: initialEditAddress.phoneNumber || currentUser?.mobile || '',
+      isDefault: Boolean(initialEditAddress.isDefault),
+      latitude: initialEditAddress.location?.latitude ?? null,
+      longitude: initialEditAddress.location?.longitude ?? null,
+      usedGps:
+        String(initialEditAddress.location?.selectionSource || '').toLowerCase() === 'web_gps',
+      pinConfirmed: isPinned,
+      selectionSource:
+        initialEditAddress.location?.selectionSource || (isPinned ? 'web_map_pin' : ''),
+    });
+    setShowForm(true);
+  }, [initialEditAddress, requirePinOnSelect, currentUser?.mobile]);
+
   const openAddForm = () => {
     setEditingId(null);
     setFormError('');
@@ -137,7 +152,7 @@ const AddressList = ({
 
   const openEditForm = (addr, e) => {
     e?.stopPropagation();
-    const isPinned = hasConfirmedExactPin(addr);
+    const isPinned = hasConfirmedGpsPin(addr);
     setEditingId(addr.id);
     setFormError('');
     setFormData({
@@ -185,53 +200,6 @@ const AddressList = ({
     }));
   };
 
-  const handleUseCurrentLocation = () => {
-    if (!navigator.geolocation) {
-      toast.error('Location access is not supported by this browser.');
-      return;
-    }
-    setLocating(true);
-    setFormError('');
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const { latitude, longitude } = pos.coords;
-        if (!isCoordsInPune(latitude, longitude)) {
-          setFormError(
-            'Your current GPS location appears to be outside Pune. You can still enter a serviceable Pune (411xxx) pickup address manually.'
-          );
-          setLocating(false);
-          return;
-        }
-        // Pick closest Pune area for convenience
-        let closestArea = formData.area;
-        let minDist = Infinity;
-        for (const [name, c] of Object.entries(PUNE_AREA_COORDS)) {
-          const d = Math.hypot(c.latitude - latitude, c.longitude - longitude);
-          if (d < minDist) {
-            minDist = d;
-            closestArea = name;
-          }
-        }
-        const preset = PUNE_AREA_COORDS[closestArea];
-        setFormData((prev) => ({
-          ...prev,
-          area: closestArea,
-          pincode: preset?.pincode || prev.pincode,
-          latitude,
-          longitude,
-          usedGps: true,
-        }));
-        toast.success(`Pinned location near ${closestArea}, Pune`);
-        setLocating(false);
-      },
-      () => {
-        toast.error('Could not detect your location. Please pick your Pune area and pincode manually.');
-        setLocating(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!currentUser?.uid) return;
@@ -243,13 +211,25 @@ const AddressList = ({
       return;
     }
 
-    if (!formData.pinConfirmed || !Number.isFinite(Number(formData.latitude)) || !Number.isFinite(Number(formData.longitude))) {
-      setFormError('Please tap the map, drag the pin, or click "Use my GPS" to place an exact location pin before saving.');
+    if (!formData.pinConfirmed || !isCoordsInPune(formData.latitude, formData.longitude)) {
+      setFormError(
+        'Please tap the map, drag the pin, or click "Use my GPS" to confirm your exact location pin before saving.'
+      );
       return;
     }
 
     const pin = String(formData.pincode || '').trim();
-    const detectedArea = formData.area || extractAreaFromText(formData.address) || 'Pune';
+    const detectedArea =
+      resolveAreaFromCoordsAndText({
+        lat: formData.latitude,
+        lng: formData.longitude,
+        text: `${formData.address} ${formData.landmark || ''}`,
+        pincode: pin,
+        activeAreas: selectableAreas,
+      }) ||
+      formData.area ||
+      extractAreaFromText(formData.address) ||
+      'Pune';
     const svcCheck = checkAddressServiceability(
       {
         address: formData.address,
@@ -277,12 +257,15 @@ const AddressList = ({
     setSaving(true);
     try {
       if (editingId) {
-        await updateUserAddress(currentUser.uid, editingId, {
+        const updated = await updateUserAddress(currentUser.uid, editingId, {
           ...formData,
           area: detectedArea,
           pincode: pin,
         });
         toast.success('Address updated');
+        if (selectable && onSelectAddress) {
+          onSelectAddress(updated);
+        }
       } else {
         const saved = await saveUserAddress(
           currentUser.uid,
@@ -379,7 +362,17 @@ const AddressList = ({
                 return (
                   <div
                     key={addr.id}
-                    onClick={() => selectable && onSelectAddress?.(addr)}
+                    onClick={() => {
+                      if (!selectable) return;
+                      if (requirePinOnSelect && !hasConfirmedGpsPin(addr)) {
+                        openEditForm(addr);
+                        setFormError(
+                          'Please move or tap the map pin to confirm GPS coordinates for this address before ordering.'
+                        );
+                        return;
+                      }
+                      onSelectAddress?.(addr);
+                    }}
                     className={`rounded-xl border p-4 transition-all ${
                       selectable ? 'cursor-pointer' : ''
                     } ${
@@ -412,7 +405,7 @@ const AddressList = ({
                                 {addr.pincode}
                               </span>
                             )}
-                            {hasConfirmedExactPin(addr) ? (
+                            {hasConfirmedGpsPin(addr) ? (
                               <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-full">
                                 <FaCheckCircle size={9} /> Exact pin set
                               </span>
@@ -422,7 +415,7 @@ const AddressList = ({
                                 onClick={(e) => openEditForm(addr, e)}
                                 className="inline-flex items-center gap-1 text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full hover:bg-amber-100"
                               >
-                                <FaExclamationTriangle size={9} /> Pin needed · Adjust
+                                <FaExclamationTriangle size={9} /> Pin needed · Place pin
                               </button>
                             )}
                           </div>
@@ -636,6 +629,12 @@ const AddressList = ({
               <span>Set as default pickup address</span>
             </label>
 
+            {!formData.pinConfirmed && (
+              <p className="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                Confirm your exact pin on the map above to enable saving.
+              </p>
+            )}
+
             <div className="flex items-center gap-3 pt-2">
               <button
                 type="button"
@@ -647,7 +646,11 @@ const AddressList = ({
               >
                 Cancel
               </button>
-              <button type="submit" disabled={saving || !pinValid || !formData.pinConfirmed} className="btn-primary flex-1">
+              <button
+                type="submit"
+                disabled={saving || !pinValid || !formData.pinConfirmed}
+                className="btn-primary flex-1"
+              >
                 {saving ? 'Saving...' : editingId ? 'Update address' : 'Save address'}
               </button>
             </div>

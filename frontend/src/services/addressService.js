@@ -17,7 +17,9 @@ import {
   DEFAULT_PUNE_COORDS,
   extractAreaFromText,
   getCoordsForArea,
+  isCoordsInPune,
   isServiceablePunePincode,
+  resolveAreaFromCoordsAndText,
 } from '../utils/puneServiceability';
 
 /**
@@ -30,9 +32,16 @@ export function normalizeAddressDoc(docSnap, source = 'top') {
   const addressText = d.address || d.scAddress || '';
   const pincode = d.pincode || d.location?.pincode || d.scZip || '';
   const area = d.area || d.location?.area || extractAreaFromText(addressText) || d.scCity || 'Pune';
-  const coords = d.location && typeof d.location.latitude === 'number' && typeof d.location.longitude === 'number'
+  const hasRealStoredCoords =
+    d.location &&
+    typeof d.location.latitude === 'number' &&
+    typeof d.location.longitude === 'number' &&
+    Number.isFinite(d.location.latitude) &&
+    Number.isFinite(d.location.longitude) &&
+    !(d.location.latitude === 0 && d.location.longitude === 0);
+  const coords = hasRealStoredCoords
     ? d.location
-    : { ...getCoordsForArea(area), address: addressText, pincode, area };
+    : { ...getCoordsForArea(area), address: addressText, pincode, area, isManual: true };
 
   return {
     id,
@@ -42,6 +51,7 @@ export function normalizeAddressDoc(docSnap, source = 'top') {
     address: addressText,
     landmark: d.landmark || '',
     area,
+    areaKey: d.areaKey || area,
     pincode,
     city: d.city || d.scCity || 'Pune',
     phoneNumber: d.phoneNumber || '',
@@ -52,8 +62,11 @@ export function normalizeAddressDoc(docSnap, source = 'top') {
       address: coords.address || addressText,
       pincode: coords.pincode || pincode,
       area: coords.area || area,
-      isManual: typeof coords.isManual === 'boolean' ? coords.isManual : true,
-      selectionSource: coords.selectionSource || '',
+      hasStoredCoords: Boolean(hasRealStoredCoords),
+      isManual: hasRealStoredCoords
+        ? (typeof d.location?.isManual === 'boolean' ? d.location.isManual : false)
+        : true,
+      selectionSource: hasRealStoredCoords ? (d.location?.selectionSource || '') : '',
     },
     createdAt: d.createdAt || null,
     // Keep legacy fields for any older reader
@@ -128,14 +141,20 @@ export async function saveUserAddress(uid, payload, existingCount = 0) {
     throw new Error('Please enter your complete flat / street address.');
   }
 
-  const area = String(payload.area || extractAreaFromText(address) || 'Pune').trim();
-  const fallbackCoords = getCoordsForArea(area);
-  const latitude = Number.isFinite(Number(payload.latitude))
-    ? Number(payload.latitude)
-    : fallbackCoords.latitude;
-  const longitude = Number.isFinite(Number(payload.longitude))
-    ? Number(payload.longitude)
-    : fallbackCoords.longitude;
+  const latitude = Number(payload.latitude);
+  const longitude = Number(payload.longitude);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || !isCoordsInPune(latitude, longitude)) {
+    throw new Error('Please place your exact GPS pin inside Pune on the map before saving.');
+  }
+
+  const area =
+    resolveAreaFromCoordsAndText({
+      lat: latitude,
+      lng: longitude,
+      text: `${address} ${payload.landmark || ''}`,
+      pincode,
+    }) ||
+    String(payload.area || extractAreaFromText(address) || 'Pune').trim();
 
   const shouldBeDefault = Boolean(payload.isDefault) || existingCount === 0;
 
@@ -156,8 +175,9 @@ export async function saveUserAddress(uid, payload, existingCount = 0) {
       address,
       pincode,
       area,
-      isManual: payload.pinConfirmed ? false : !payload.usedGps,
-      selectionSource: payload.selectionSource || (payload.usedGps ? 'web_gps' : payload.pinConfirmed ? 'web_map_pin' : 'website'),
+      hasStoredCoords: true,
+      isManual: false,
+      selectionSource: payload.selectionSource || (payload.usedGps ? 'web_gps' : 'web_map_pin'),
     },
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -182,16 +202,22 @@ export async function updateUserAddress(uid, addressId, payload) {
     throw new Error('Please enter your complete flat / street address.');
   }
 
-  const area = String(payload.area || extractAreaFromText(address) || 'Pune').trim();
-  const fallbackCoords = getCoordsForArea(area);
-  const latitude = Number.isFinite(Number(payload.latitude))
-    ? Number(payload.latitude)
-    : fallbackCoords.latitude;
-  const longitude = Number.isFinite(Number(payload.longitude))
-    ? Number(payload.longitude)
-    : fallbackCoords.longitude;
+  const latitude = Number(payload.latitude);
+  const longitude = Number(payload.longitude);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || !isCoordsInPune(latitude, longitude)) {
+    throw new Error('Please place your exact GPS pin inside Pune on the map before saving.');
+  }
 
-  await updateDoc(doc(db, 'addresses', addressId), {
+  const area =
+    resolveAreaFromCoordsAndText({
+      lat: latitude,
+      lng: longitude,
+      text: `${address} ${payload.landmark || ''}`,
+      pincode,
+    }) ||
+    String(payload.area || extractAreaFromText(address) || 'Pune').trim();
+
+  const updatedData = {
     userId: uid,
     address,
     landmark: String(payload.landmark || '').trim(),
@@ -201,21 +227,28 @@ export async function updateUserAddress(uid, addressId, payload) {
     areaKey: area,
     pincode,
     city: 'Pune',
+    isDefault: Boolean(payload.isDefault),
     location: {
       latitude,
       longitude,
       address,
       pincode,
       area,
-      isManual: payload.pinConfirmed ? false : !payload.usedGps,
-      selectionSource: payload.selectionSource || (payload.usedGps ? 'web_gps' : payload.pinConfirmed ? 'web_map_pin' : 'website'),
+      hasStoredCoords: true,
+      isManual: false,
+      selectionSource: payload.selectionSource || (payload.usedGps ? 'web_gps' : 'web_map_pin'),
     },
+  };
+
+  await updateDoc(doc(db, 'addresses', addressId), {
+    ...updatedData,
     updatedAt: serverTimestamp(),
   });
 
   if (payload.isDefault) {
     await enforceSingleDefault(uid, addressId, address);
   }
+  return { id: addressId, ...updatedData };
 }
 
 export async function setDefaultUserAddress(uid, addressId, addressText) {
