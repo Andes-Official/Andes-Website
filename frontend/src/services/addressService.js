@@ -18,7 +18,9 @@ import {
   extractAreaFromText,
   getCoordsForArea,
   isCoordsInPune,
-  isServiceablePunePincode,
+  isFallbackCentroidCoords,
+  isValidCoordNumber,
+  isValidPunePincode,
   resolveAreaFromCoordsAndText,
 } from '../utils/puneServiceability';
 
@@ -32,15 +34,22 @@ export function normalizeAddressDoc(docSnap, source = 'top') {
   const addressText = d.address || d.scAddress || '';
   const pincode = d.pincode || d.location?.pincode || d.scZip || '';
   const area = d.area || d.location?.area || extractAreaFromText(addressText) || d.scCity || 'Pune';
+  const rawLat = d.location?.latitude ?? d.location?._lat ?? d.location?.lat;
+  const rawLng = d.location?.longitude ?? d.location?._long ?? d.location?.lng;
   const hasRealStoredCoords =
-    d.location &&
-    typeof d.location.latitude === 'number' &&
-    typeof d.location.longitude === 'number' &&
-    Number.isFinite(d.location.latitude) &&
-    Number.isFinite(d.location.longitude) &&
-    !(d.location.latitude === 0 && d.location.longitude === 0);
+    Boolean(d.location) &&
+    isValidCoordNumber(rawLat) &&
+    isValidCoordNumber(rawLng);
+  const parsedLat = hasRealStoredCoords ? Number(rawLat) : null;
+  const parsedLng = hasRealStoredCoords ? Number(rawLng) : null;
+  const rawSrc = String(d.location?.selectionSource || '').trim();
+  const derivedIsManual = !hasRealStoredCoords
+    ? true
+    : typeof d.location?.isManual === 'boolean'
+    ? d.location.isManual
+    : !rawSrc && isFallbackCentroidCoords(parsedLat, parsedLng);
   const coords = hasRealStoredCoords
-    ? d.location
+    ? { ...d.location, latitude: parsedLat, longitude: parsedLng }
     : { ...getCoordsForArea(area), address: addressText, pincode, area, isManual: true };
 
   return {
@@ -57,16 +66,14 @@ export function normalizeAddressDoc(docSnap, source = 'top') {
     phoneNumber: d.phoneNumber || '',
     isDefault: d.isDefault === true,
     location: {
-      latitude: Number(coords.latitude ?? DEFAULT_PUNE_COORDS.latitude),
-      longitude: Number(coords.longitude ?? DEFAULT_PUNE_COORDS.longitude),
+      latitude: hasRealStoredCoords ? parsedLat : Number(coords.latitude ?? DEFAULT_PUNE_COORDS.latitude),
+      longitude: hasRealStoredCoords ? parsedLng : Number(coords.longitude ?? DEFAULT_PUNE_COORDS.longitude),
       address: coords.address || addressText,
       pincode: coords.pincode || pincode,
       area: coords.area || area,
       hasStoredCoords: Boolean(hasRealStoredCoords),
-      isManual: hasRealStoredCoords
-        ? (typeof d.location?.isManual === 'boolean' ? d.location.isManual : false)
-        : true,
-      selectionSource: hasRealStoredCoords ? (d.location?.selectionSource || '') : '',
+      isManual: derivedIsManual,
+      selectionSource: hasRealStoredCoords ? rawSrc : '',
     },
     createdAt: d.createdAt || null,
     // Keep legacy fields for any older reader
@@ -132,7 +139,7 @@ async function enforceSingleDefault(uid, defaultId, defaultAddressText) {
 export async function saveUserAddress(uid, payload, existingCount = 0) {
   if (!uid) throw new Error('You must be signed in to save an address.');
   const pincode = String(payload.pincode || '').trim();
-  if (!isServiceablePunePincode(pincode)) {
+  if (!isValidPunePincode(pincode)) {
     throw new Error('Andes currently serves Pune (pincodes 411xxx). Please enter a valid Pune pincode.');
   }
 
@@ -141,9 +148,12 @@ export async function saveUserAddress(uid, payload, existingCount = 0) {
     throw new Error('Please enter your complete flat / street address.');
   }
 
+  if (!isValidCoordNumber(payload.latitude) || !isValidCoordNumber(payload.longitude)) {
+    throw new Error('Please place your exact GPS pin inside Pune on the map before saving.');
+  }
   const latitude = Number(payload.latitude);
   const longitude = Number(payload.longitude);
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || !isCoordsInPune(latitude, longitude)) {
+  if (!isCoordsInPune(latitude, longitude)) {
     throw new Error('Please place your exact GPS pin inside Pune on the map before saving.');
   }
 
@@ -193,7 +203,7 @@ export async function saveUserAddress(uid, payload, existingCount = 0) {
 export async function updateUserAddress(uid, addressId, payload) {
   if (!uid || !addressId) throw new Error('Missing address details.');
   const pincode = String(payload.pincode || '').trim();
-  if (!isServiceablePunePincode(pincode)) {
+  if (!isValidPunePincode(pincode)) {
     throw new Error('Andes currently serves Pune (pincodes 411xxx). Please enter a valid Pune pincode.');
   }
 
@@ -202,9 +212,12 @@ export async function updateUserAddress(uid, addressId, payload) {
     throw new Error('Please enter your complete flat / street address.');
   }
 
+  if (!isValidCoordNumber(payload.latitude) || !isValidCoordNumber(payload.longitude)) {
+    throw new Error('Please place your exact GPS pin inside Pune on the map before saving.');
+  }
   const latitude = Number(payload.latitude);
   const longitude = Number(payload.longitude);
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || !isCoordsInPune(latitude, longitude)) {
+  if (!isCoordsInPune(latitude, longitude)) {
     throw new Error('Please place your exact GPS pin inside Pune on the map before saving.');
   }
 

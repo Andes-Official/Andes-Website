@@ -136,11 +136,42 @@ export function getActivePuneAreas(appConfig = null) {
   });
 }
 
+export function isValidPunePincode(pincode, appConfig = null) {
+  const clean = String(pincode || '').trim();
+  if (!PUNE_PINCODE_REGEX.test(clean)) return false;
+  if (appConfig?.highDemandAreas?.pincodes?.includes(clean)) return false;
+  return true;
+}
+
 export function isServiceablePunePincode(pincode, appConfig = null) {
   const clean = String(pincode || '').trim();
   if (!PUNE_PINCODE_REGEX.test(clean)) return false;
   if (appConfig?.highDemandAreas?.pincodes?.includes(clean)) return false;
   return SERVICEABLE_PINCODES.has(clean);
+}
+
+export function isValidCoordNumber(v) {
+  if (v === null || v === undefined || v === '') return false;
+  const n = Number(v);
+  return Number.isFinite(n) && n !== 0;
+}
+
+export function isFallbackCentroidCoords(lat, lng) {
+  if (!isValidCoordNumber(lat) || !isValidCoordNumber(lng)) return false;
+  const nLat = Number(lat);
+  const nLng = Number(lng);
+  const eps = 0.00001;
+  if (
+    Math.abs(nLat - DEFAULT_PUNE_COORDS.latitude) <= eps &&
+    Math.abs(nLng - DEFAULT_PUNE_COORDS.longitude) <= eps
+  ) {
+    return true;
+  }
+  return Object.values(PUNE_AREA_COORDS).some(
+    (info) =>
+      Math.abs(nLat - info.latitude) <= eps &&
+      Math.abs(nLng - info.longitude) <= eps
+  );
 }
 
 /**
@@ -252,26 +283,36 @@ export function resolveAreaFromCoordsAndText({ lat, lng, text = '', pincode = ''
   return textMatch || PINCODE_TO_AREA[cleanPin] || null;
 }
 
+const CONFIRMED_PIN_SOURCES = new Set([
+  'web_map_pin',
+  'web_gps',
+  'web_search',
+  'gps_auto',
+  'map_pin',
+  'map_tap',
+  'search_result',
+]);
+
 /**
  * Returns true ONLY when the address has real confirmed Pune GPS coordinates
- * from map pin / GPS detection (not missing, zero, outside Pune, or default fallback).
+ * from map pin / GPS detection / place search (not missing, zero, outside Pune,
+ * legacy website save, or area centroid fallback).
  */
 export function hasConfirmedGpsPin(addr) {
   const loc = addr?.location || {};
-  const lat = Number(loc.latitude);
-  const lng = Number(loc.longitude);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return false;
+  const rawLat = loc.latitude ?? loc._lat ?? loc.lat;
+  const rawLng = loc.longitude ?? loc._long ?? loc.lng;
+  if (!isValidCoordNumber(rawLat) || !isValidCoordNumber(rawLng)) return false;
+  const lat = Number(rawLat);
+  const lng = Number(rawLng);
   if (!isCoordsInPune(lat, lng)) return false;
   if (loc.hasStoredCoords === false) return false;
-  const src = String(loc.selectionSource || '').toLowerCase();
-  return (
-    loc.isManual === false ||
-    src === 'web_map_pin' ||
-    src === 'web_gps' ||
-    src === 'gps_auto' ||
-    src === 'map_pin' ||
-    src === 'map_tap'
-  );
+  const src = String(loc.selectionSource || '').toLowerCase().trim();
+  if (CONFIRMED_PIN_SOURCES.has(src)) return true;
+  if (loc.isManual === true) return false;
+  if (src === 'website') return false;
+  if (isFallbackCentroidCoords(lat, lng)) return false;
+  return loc.isManual === false;
 }
 
 export function getCoordsForArea(area) {
