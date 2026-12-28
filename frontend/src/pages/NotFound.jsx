@@ -57,6 +57,7 @@ const NotFound = () => {
   return (
     <div className="holiday-winter-section min-h-[88vh] bg-[#F6F4EF] pt-24 pb-16 sm:pt-32 sm:pb-24 px-4 sm:px-6 lg:px-8 font-sans text-[#081B33] flex items-center">
       <Helmet>
+        <meta name="robots" content="noindex, nofollow" />
         <title>404 — Page Not Found | Andes Laundry</title>
         <meta
           name="description"

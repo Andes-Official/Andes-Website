@@ -9,7 +9,9 @@
 - **Active Pune areas:** Kothrud, Karve Nagar, Warje, Chandani Chowk, Erandwane, Deccan, Shivajinagar, Model Colony, Gokhale Nagar, SB Road, FC Road, JM Road, Bavdhan
 - **Customer care & Shreya AI:** +91 86260 76578 (Shreya AI available 24/7 on voice and web chat; Pune operations team active 8:00 AM to 10:00 PM IST daily)
 - **Email:** care@andes.co.in
-- **Minimum order & free doorstep pickup/delivery:** ₹149+
+- **Minimum order value:** ₹150 (Free pickup & delivery on orders above ₹149 with Andes Pass)
+- **Tagline:** No laundry load with Andes on board
+- **Pune Dark Store:** 7/1/A/28, Dnydeep Colony, Wanawari, Hingne Budrukh, Karvenagar, Pune, Maharashtra 411052
 - **Payment:** Pay on delivery via UPI QR (no-cash policy), Andes Wallet, or online checkout
 - **Apps:**
   - iOS: https://apps.apple.com/in/app/andes/id6747010488
@@ -25,8 +27,8 @@
 - **Footwear / Shoe Care:** From ₹199/pair
 - **Andes Pass (VIP perk membership, separate from Subscriptions):** ₹49 Christmas Week offer (regular ₹99), 30-day validity — free pickup & delivery above ₹149, 100% separate wash, ₹10/cloth steam ironing upgrade, priority slots, priority support, and 120-min guaranteed issue resolution.
 - **Monthly Subscriptions (30-day validity, auto-applied at ₹0 checkout):**
-  - Plus Subscription: ₹499 (2 Dry Cleaning pieces + 15 Ironing pieces, 3 pickups, 48h turnaround, 5% wallet cashback on orders above ₹300)
-  - Premium Subscription: ₹999 (5 Dry Cleaning pieces + 30 Ironing pieces, 48h turnaround, 20% wallet cashback on orders above ₹300)
+  - Plus Subscription: ₹499 (2 Dry Cleaning pieces + 15 Ironing pieces, 3 pickups, 24h turnaround, 5% wallet cashback on orders above ₹300)
+  - Premium Subscription: ₹999 (5 Dry Cleaning pieces + 30 Ironing pieces, 24h turnaround, 20% wallet cashback on orders above ₹300)
 
 ## Andes Assured Quality Guarantee
 - 100% separate RO-water wash drums per customer (garments are never mixed)
@@ -58,3 +60,12 @@
 - [Wallet](https://andes.co.in/dashboard/wallet): Check Andes Wallet balance and transaction history
 - [Offers & Referrals](https://andes.co.in/dashboard/offers): View live coupons and referral rewards
 - Full step-by-step agent ordering guide: https://andes.co.in/llms-full.txt
+
+## Pune Local Service Pages
+- [Laundry & Dry Cleaning in Kothrud, Pune](https://andes.co.in/laundry-in-kothrud)
+- [Laundry & Dry Cleaning in Karve Nagar, Pune](https://andes.co.in/laundry-in-karve-nagar)
+- [Laundry & Dry Cleaning in Bavdhan, Pune](https://andes.co.in/laundry-in-bavdhan)
+- [Laundry & Dry Cleaning in Shivaji Nagar, Pune](https://andes.co.in/laundry-in-shivaji-nagar)
+- [Laundry & Dry Cleaning in Nanded City, Pune](https://andes.co.in/laundry-in-nanded-city)
+- [Dry Cleaning in Pune](https://andes.co.in/dry-cleaning-in-pune)
+- [Shoe & Sneaker Cleaning in Pune](https://andes.co.in/shoe-care-in-pune)

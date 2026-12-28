@@ -15,7 +15,7 @@ const PricingSection = () => {
             <div className="w-12 h-12 mb-2 flex items-center justify-center">
               <FaShippingFast className="w-10 h-10 text-brand-light opacity-90" />
             </div>
-            <p className="text-lg font-semibold">Free 48h delivery</p>
+            <p className="text-lg font-semibold">Free 24h delivery</p>
           </div>
 
           {/* Feature 2 */}

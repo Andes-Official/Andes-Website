@@ -66,7 +66,7 @@ const sections = [
             title: "Delivery Terms",
             icon: FaClock,
             content: [
-                "• Standard delivery timelines: 24–48 hours.",
+                "• Standard delivery timelines: 24 hours.",
                 "• Timelines may vary based on service type and operational conditions.",
                 "Delivery Attempts: Up to three (3) attempts will be made. If unsuccessful due to customer unavailability, the order may be marked as completed and additional charges may apply."
             ]

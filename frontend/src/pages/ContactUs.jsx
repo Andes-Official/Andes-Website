@@ -31,9 +31,16 @@ const CONTACT_DETAILS = [
     icon: FaEnvelope,
   },
   {
-    label: "Registered office",
+    label: "Pune Dark Store & Operations Hub",
+    value: "7/1/A/28, Dnydeep Colony, Wanawari, Hingne Budrukh, Karvenagar, Pune, Maharashtra 411052",
+    helper: "Serving Kothrud, Karve Nagar, Bavdhan, Shivaji Nagar, Nanded City & 10 km Pune radius",
+    href: "https://maps.google.com/?q=7/1/A/28,+Dnydeep+Colony,+Hingne+Budrukh,+Karvenagar,+Pune,+Maharashtra+411052",
+    icon: FaMapMarkerAlt,
+  },
+  {
+    label: "Registered Corporate Office",
     value: "Lodha Supremus, Tower II, B-603, Wagle Industrial Estate, Thane West, Maharashtra 400604",
-    helper: "ANDES Services Private Limited · Serving Pune (411xxx)",
+    helper: "ANDES Services Private Limited · Corporate & Legal Correspondence",
     href: "https://maps.google.com/?q=Lodha+Supremus+Tower+II+Wagle+Industrial+Estate+Thane+West+400604",
     icon: FaMapMarkerAlt,
   },
@@ -98,10 +105,10 @@ const ContactUs = () => {
   return (
     <div className="holiday-winter-section min-h-screen bg-[#F6F4EF] font-sans text-[#081B33]">
       <Helmet>
-        <title>Contact Andes &amp; 24/7 Shreya AI | Andes Laundry Pune</title>
+        <title>Contact Andes Pune — Karvenagar Dark Store &amp; 24/7 Shreya AI | Andes Laundry</title>
         <meta
           name="description"
-          content="Call Shreya, our 24/7 AI voice assistant on +91 86260 76578, or reach our Pune team (8 AM – 10 PM) on WhatsApp and care@andes.co.in."
+          content="Visit or contact Andes Laundry Pune (Karvenagar 411052 dark store). Call 24/7 Shreya AI on +91 86260 76578, WhatsApp our Pune team (8 AM – 10 PM), or email care@andes.co.in."
         />
         <link rel="canonical" href="https://andes.co.in/contact" />
         <meta property="og:type" content="website" />

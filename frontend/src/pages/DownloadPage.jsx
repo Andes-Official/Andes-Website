@@ -10,7 +10,7 @@ const HIGHLIGHTS = [
   {
     num: '01',
     title: 'Book in under a minute',
-    body: 'Schedule Regular 48-hour or 4-hour Instant pickups with your saved Pune addresses.',
+    body: 'Schedule Regular 24-hour or 4-hour Instant pickups with your saved Pune addresses.',
   },
   {
     num: '02',
@@ -28,10 +28,10 @@ const DownloadPage = () => {
   return (
     <div className="min-h-screen bg-white font-sans text-[#0B2545]">
       <Helmet>
-        <title>Download the Andes App (iOS &amp; Android) | Andes Laundry</title>
+        <title>Download the Andes App (Android &amp; iOS) — Pune 24-Hour Laundry App | Andes</title>
         <meta
           name="description"
-          content="Book 48h Standard or 4h Instant pickups, track your rider live, view doorstep OTPs, and sync your Andes Wallet, Pass, and monthly subscriptions across web and mobile."
+          content="Book 24h Standard or 4h Instant pickups, track your rider live, view doorstep OTPs, and sync your Andes Wallet, Pass, and monthly subscriptions across web and mobile."
         />
         <link rel="canonical" href="https://andes.co.in/download" />
         <meta property="og:type" content="website" />
@@ -39,7 +39,7 @@ const DownloadPage = () => {
         <meta property="og:title" content="Download the Andes App (iOS & Android) | Andes Laundry" />
         <meta
           property="og:description"
-          content="Book 48h Standard or 4h Instant pickups, track your rider live, view doorstep OTPs, and sync your Andes Wallet, Pass, and monthly subscriptions across web and mobile."
+          content="Book 24h Standard or 4h Instant pickups, track your rider live, view doorstep OTPs, and sync your Andes Wallet, Pass, and monthly subscriptions across web and mobile."
         />
         <meta property="og:image" content="https://andes.co.in/og/download.jpg?v=1" />
         <meta name="twitter:card" content="summary_large_image" />
@@ -47,7 +47,7 @@ const DownloadPage = () => {
         <meta name="twitter:title" content="Download the Andes App (iOS & Android) | Andes Laundry" />
         <meta
           name="twitter:description"
-          content="Book 48h Standard or 4h Instant pickups, track your rider live, view doorstep OTPs, and sync your Andes Wallet, Pass, and monthly subscriptions across web and mobile."
+          content="Book 24h Standard or 4h Instant pickups, track your rider live, view doorstep OTPs, and sync your Andes Wallet, Pass, and monthly subscriptions across web and mobile."
         />
         <meta name="twitter:image" content="https://andes.co.in/og/download.jpg?v=1" />
       </Helmet>
@@ -77,7 +77,7 @@ const DownloadPage = () => {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2.5 h-11 px-4 rounded-xl bg-[#0B2545] hover:bg-black text-white transition-all hover:-translate-y-0.5 shadow-sm"
                 >
-                  <img src={appStoreIcon} alt="" className="w-6 h-6 rounded-md shrink-0" />
+                  <img src={appStoreIcon} alt="Apple App Store" className="w-6 h-6 rounded-md shrink-0" />
                   <span className="flex flex-col text-left leading-none">
                     <span className="text-[9px] text-slate-300 font-medium">Download on the</span>
                     <span className="text-[13px] font-bold tracking-tight mt-0.5">App Store</span>
@@ -90,7 +90,7 @@ const DownloadPage = () => {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2.5 h-11 px-4 rounded-xl bg-[#0B2545] hover:bg-black text-white transition-all hover:-translate-y-0.5 shadow-sm"
                 >
-                  <img src={playStoreIcon} alt="" className="w-6 h-6 shrink-0" />
+                  <img src={playStoreIcon} alt="Google Play Store" className="w-6 h-6 shrink-0" />
                   <span className="flex flex-col text-left leading-none">
                     <span className="text-[9px] text-slate-300 font-medium uppercase">Get it on</span>
                     <span className="text-[13px] font-bold tracking-tight mt-0.5">Google Play</span>
@@ -144,7 +144,7 @@ const DownloadPage = () => {
 
                   <div className="rounded-2xl bg-[#0B2545] text-white p-4 space-y-1.5">
                     <div className="flex items-center justify-between text-[11px] text-slate-300">
-                      <span className="font-semibold text-[#7CC4FF]">48h Standard</span>
+                      <span className="font-semibold text-[#7CC4FF]">24h Standard</span>
                       <span>Free Pickup</span>
                     </div>
                     <p className="font-display text-sm font-bold">

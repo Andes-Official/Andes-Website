@@ -95,7 +95,7 @@ const AndesAssured = () => {
   return (
     <div className="bg-white min-h-screen font-sans text-[#081B33]">
       <Helmet>
-        <title>Andes Assured — Our Garment Care Guarantee | Andes Laundry</title>
+        <title>Andes Assured — 10× Garment Protection &amp; Separate RO Wash in Pune | Andes</title>
         <meta
           name="description"
           content="Every order is protected by Andes Assured: up to 10× garment damage cover, free 24-hour re-wash guarantee, 5-point inspection, and 100% separate RO-water drums."

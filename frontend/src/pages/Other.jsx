@@ -18,8 +18,8 @@ const Other = () => {
                         Delivery Timeframes
                     </h2>
                     <ul className="list-disc list-inside text-gray-700">
-                        <li>Laundry Deliveries: Will be made within 48 hours.</li>
-                        <li>Ironing Services: Will be delivered within 48 hours.</li>
+                        <li>Laundry Deliveries: Will be made within 24 hours.</li>
+                        <li>Ironing Services: Will be delivered within 24 hours.</li>
                         <li>
                             Ultra-Fast Delivery: Available in 120 minutes for ironing
                             services, with a minimal delivery fee.
@@ -192,8 +192,8 @@ const Other = () => {
                         Delivery Timeframes
                     </h2>
                     <ul className="list-disc list-inside text-gray-700">
-                        <li>Laundry Deliveries: Will be made within 48 hours.</li>
-                        <li>Ironing Services: Will be delivered within 48 hours.</li>
+                        <li>Laundry Deliveries: Will be made within 24 hours.</li>
+                        <li>Ironing Services: Will be delivered within 24 hours.</li>
                         <li>
                             Ultra-Fast Delivery: Available in 120 minutes for ironing
                             services, with a minimal delivery fee.

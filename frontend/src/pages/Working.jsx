@@ -13,7 +13,7 @@ const PROCESS_STEPS = [
     title: "Schedule a 3-hour slot",
     description:
       "Pick Wash & Fold, Steam Press, or Dry Cleaning on andes.co.in or the mobile app and choose a pickup window that fits your day.",
-    detail: "Standard 48-hour delivery or 4-hour Andes Instant.",
+    detail: "Standard 24-hour delivery or 4-hour Andes Instant.",
   },
   {
     num: "02",
@@ -48,10 +48,10 @@ const Working = () => {
   return (
     <div className="bg-white font-sans text-[#081B33] overflow-x-hidden">
       <Helmet>
-        <title>How It Works — 4 Steps from Doorstep to Crisp | Andes Laundry</title>
+        <title>How Andes Works — 24-Hour Doorstep Laundry in Pune | Andes Laundry</title>
         <meta
           name="description"
-          content="Schedule a 3-hour slot, hand over with your private 6-digit OTP, get 100% separate RO-water washing, and receive neatly packed laundry back in 48h Standard or 4h Instant."
+          content="Schedule a 3-hour slot, hand over with your private 6-digit OTP, get 100% separate RO-water washing, and receive neatly packed laundry back in 24h Standard or 4h Instant."
         />
         <link rel="canonical" href="https://andes.co.in/how-it-works" />
         <meta property="og:type" content="website" />
@@ -59,7 +59,7 @@ const Working = () => {
         <meta property="og:title" content="How It Works — 4 Steps from Doorstep to Crisp | Andes Laundry" />
         <meta
           property="og:description"
-          content="Schedule a 3-hour slot, hand over with your private 6-digit OTP, get 100% separate RO-water washing, and receive neatly packed laundry back in 48h Standard or 4h Instant."
+          content="Schedule a 3-hour slot, hand over with your private 6-digit OTP, get 100% separate RO-water washing, and receive neatly packed laundry back in 24h Standard or 4h Instant."
         />
         <meta property="og:image" content="https://andes.co.in/og/how-it-works.jpg?v=1" />
         <meta name="twitter:card" content="summary_large_image" />
@@ -67,7 +67,7 @@ const Working = () => {
         <meta name="twitter:title" content="How It Works — 4 Steps from Doorstep to Crisp | Andes Laundry" />
         <meta
           name="twitter:description"
-          content="Schedule a 3-hour slot, hand over with your private 6-digit OTP, get 100% separate RO-water washing, and receive neatly packed laundry back in 48h Standard or 4h Instant."
+          content="Schedule a 3-hour slot, hand over with your private 6-digit OTP, get 100% separate RO-water washing, and receive neatly packed laundry back in 24h Standard or 4h Instant."
         />
         <meta name="twitter:image" content="https://andes.co.in/og/how-it-works.jpg?v=1" />
       </Helmet>
