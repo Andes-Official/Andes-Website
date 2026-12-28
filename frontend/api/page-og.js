@@ -22,7 +22,7 @@ const PAGES = {
   'how-it-works': {
     title: 'How It Works — 4 Steps from Doorstep to Crisp | Andes Laundry',
     description:
-      'Schedule a 3-hour slot, hand over with your private 6-digit OTP, get 100% separate RO-water washing, and receive neatly packed laundry back in 48h Standard or 4h Instant.',
+      'Schedule a 3-hour slot, hand over with your private 6-digit OTP, get 100% separate RO-water washing, and receive neatly packed laundry back in 24h Standard or 4h Instant.',
     imagePath: '/og/how-it-works.jpg?v=1',
     imageAlt: 'How Andes doorstep laundry works in Pune',
     path: '/how-it-works',
@@ -49,7 +49,7 @@ const PAGES = {
   download: {
     title: 'Download the Andes App (iOS & Android) | Andes Laundry',
     description:
-      'Book 48h Standard or 4h Instant pickups, track your rider live, view doorstep OTPs, and sync your Andes Wallet, Pass, and monthly subscriptions across web and mobile.',
+      'Book 24h Standard or 4h Instant pickups, track your rider live, view doorstep OTPs, and sync your Andes Wallet, Pass, and monthly subscriptions across web and mobile.',
     imagePath: '/og/download.jpg?v=1',
     imageAlt: 'Download the Andes Laundry mobile app for iOS and Android',
     path: '/download',

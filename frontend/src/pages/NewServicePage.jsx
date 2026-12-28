@@ -338,7 +338,7 @@ const NewServicePage = () => {
     [cart, regularPlans, activeSubscription, activeMode]
   );
   const lowestPassPrice = useMemo(
-    () => (regularPlans.length > 0 ? Math.min(...regularPlans.map((p) => p.price)) : 349),
+    () => (regularPlans.length > 0 ? Math.min(...regularPlans.map((p) => p.price)) : 499),
     [regularPlans]
   );
 
@@ -431,7 +431,7 @@ const NewServicePage = () => {
   );
   const effectiveCashbackMinOrder = Math.max(
     Number(effectiveCashback.minOrder || 0),
-    Number(appConfig.minimumOrderValue || 149)
+    Number(appConfig.minimumOrderValue || 150)
   );
   const effectivePaidItemTotal = Math.max(0, totalPrice - Number(passSteamIroning?.discount || 0));
   const deliveryTerms = useMemo(
@@ -454,10 +454,10 @@ const NewServicePage = () => {
   return (
     <div className="min-h-[100dvh] bg-[#F6F4EF] font-sans text-[#081B33] pt-[60px] md:pt-[72px] pb-36 lg:pb-20">
       <Helmet>
-        <title>Services &amp; Live Pune Rates | Andes Laundry</title>
+        <title>Laundry, Dry Cleaning &amp; Shoe Care Rates in Pune (Kothrud &amp; Karve Nagar) | Andes</title>
         <meta
           name="description"
-          content="Browse live doorstep laundry, steam ironing, dry cleaning, shoe care, and 4-hour instant pricing across Pune. Wash & Fold ₹59/kg, Wash & Iron ₹89/kg, Steam Iron ₹10/pc, Dry Clean ₹49+."
+          content="No laundry load with Andes on board. Live Pune rates for doorstep Wash & Fold (₹59/kg), Wash & Iron (₹89/kg), Steam Iron (₹10/pc), Dry Cleaning (₹49+) & Shoe Care. Back in 24h across Kothrud, Karve Nagar & Pune."
         />
         <link rel="canonical" href="https://andes.co.in/services" />
         <meta property="og:type" content="website" />
@@ -1029,7 +1029,7 @@ const ServiceModeToggle = ({
   cartMode,
   instantEnabled = true,
   instantPausedMessage = '',
-  standardTurnaroundHours = 48,
+  standardTurnaroundHours = 24,
   onSwitch,
 }) => {
   const isLocked = Boolean(cartMode);
@@ -1050,7 +1050,7 @@ const ServiceModeToggle = ({
           } ${isLocked && cartMode !== 'regular' ? 'opacity-45 cursor-not-allowed' : ''}`}
         >
           <FaClock className={activeMode === 'regular' ? 'text-[#7CC4FF]' : 'text-slate-400'} size={11} />
-          <span>Standard · {Number(standardTurnaroundHours || 48)}h</span>
+          <span>Standard · {Number(standardTurnaroundHours || 24)}h</span>
         </button>
 
         <button

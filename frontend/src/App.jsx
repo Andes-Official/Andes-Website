@@ -26,6 +26,7 @@ import AboutPage from "./pages/AboutPage";
 import ContactUs from "./pages/ContactUs";
 import SmartQrRedirect from "./pages/SmartQrRedirect";
 import AndesPassPage from "./pages/AndesPassPage";
+const PuneLocalSeoPage = lazy(() => import("./pages/PuneLocalSeoPage"));
 
 // Secondary, legal, checkout & logged-in dashboard pages stay code-split
 const TermsAndConditions = lazy(() => import("./pages/TermsAndConditions"));
@@ -189,6 +190,13 @@ function App() {
                 <Route path="/download" element={<DownloadPage />} />
                 <Route path="/services" element={<NewServicePage />} />
                 <Route path="/contact" element={<ContactUs />} />
+          <Route path="/laundry-in-kothrud" element={<PuneLocalSeoPage routePath="/laundry-in-kothrud" />} />
+          <Route path="/laundry-in-karve-nagar" element={<PuneLocalSeoPage routePath="/laundry-in-karve-nagar" />} />
+          <Route path="/laundry-in-bavdhan" element={<PuneLocalSeoPage routePath="/laundry-in-bavdhan" />} />
+          <Route path="/laundry-in-shivaji-nagar" element={<PuneLocalSeoPage routePath="/laundry-in-shivaji-nagar" />} />
+          <Route path="/laundry-in-nanded-city" element={<PuneLocalSeoPage routePath="/laundry-in-nanded-city" />} />
+          <Route path="/dry-cleaning-in-pune" element={<PuneLocalSeoPage routePath="/dry-cleaning-in-pune" />} />
+          <Route path="/shoe-care-in-pune" element={<PuneLocalSeoPage routePath="/shoe-care-in-pune" />} />
                 <Route path="/cococalculator" element={<Calculator />} />
 
                 {/* Public Auth & Checkout Routes */}

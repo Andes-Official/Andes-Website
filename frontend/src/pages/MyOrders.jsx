@@ -100,7 +100,7 @@ function getPickupScheduleInfo(order) {
 
   const displayDrop =
     String(order?.dropTime || '').trim() ||
-    (order?.ultraFastDelivery ? 'Within 4 hours of pickup' : '24–48h after pickup');
+    (order?.ultraFastDelivery ? 'Within 4 hours of pickup' : 'Within 24 hours of pickup');
 
   return { isFutureDay, displayPickup, displayDrop };
 }

@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
+import { Helmet } from "react-helmet-async";
 import { httpsCallable } from 'firebase/functions';
 import { functions, db } from '../firebase';
 import { collection, addDoc, onSnapshot, serverTimestamp, getDocs, query, where, Timestamp } from 'firebase/firestore';
@@ -590,6 +591,10 @@ export default function TeamOrderSummary() {
 
   return (
     <div className="team-order-page">
+      <Helmet>
+        <title>Team Order Summary | Andes Laundry</title>
+        <meta name="robots" content="noindex, nofollow" />
+      </Helmet>
       {/* Header */}
       <header className="team-order-header">
         <div className="team-order-header-left">

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { LOCAL_SEO_LINKS } from "../data/seoRoutes";
 import {
   FaInstagram,
   FaLinkedin,
@@ -49,13 +50,21 @@ const MyFooter = () => {
             </Link>
 
             <p className="text-sm text-slate-400 leading-relaxed max-w-sm">
-              Doorstep laundry, steam press, and dry cleaning across Pune—collected on time, washed separately, and returned ready to wear.
+              No laundry load with Andes on board. 24-hour doorstep laundry, steam press, dry cleaning, and shoe care across Kothrud, Karve Nagar, and Pune.
             </p>
 
             <ul className="space-y-2.5 text-sm text-slate-300">
               <li className="flex items-start gap-3">
+                <FaMapMarkerAlt className="text-[#7CC4FF] mt-1 shrink-0" />
+                <span>
+                  <strong className="text-white font-semibold">Pune Dark Store:</strong>{" "}
+                  7/1/A/28, Dnydeep Colony, Wanawari, Hingne Budrukh, Karvenagar, Pune, Maharashtra 411052
+                </span>
+              </li>
+              <li className="flex items-start gap-3">
                 <FaMapMarkerAlt className="text-slate-500 mt-1 shrink-0" />
                 <span>
+                  <strong className="text-slate-200 font-semibold">Registered Office:</strong>{" "}
                   Lodha Supremus, Tower II, B-603, Wagle Industrial Estate, Thane West, Maharashtra 400604
                 </span>
               </li>
@@ -224,7 +233,7 @@ const MyFooter = () => {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2.5 h-11 px-3.5 rounded-xl bg-black/80 hover:bg-black border border-white/15 text-white transition-all hover:-translate-y-0.5"
                 >
-                  <img src={appStoreIcon} alt="" className="w-6 h-6 rounded-md shrink-0" />
+                  <img src={appStoreIcon} alt="Apple App Store" className="w-6 h-6 rounded-md shrink-0" />
                   <span className="flex flex-col text-left leading-none">
                     <span className="text-[9px] text-slate-300 font-medium">Download on the</span>
                     <span className="text-[13px] font-bold tracking-tight mt-0.5">App Store</span>
@@ -236,7 +245,7 @@ const MyFooter = () => {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2.5 h-11 px-3.5 rounded-xl bg-black/80 hover:bg-black border border-white/15 text-white transition-all hover:-translate-y-0.5"
                 >
-                  <img src={playStoreIcon} alt="" className="w-6 h-6 shrink-0" />
+                  <img src={playStoreIcon} alt="Google Play Store" className="w-6 h-6 shrink-0" />
                   <span className="flex flex-col text-left leading-none">
                     <span className="text-[9px] text-slate-300 font-medium uppercase">Get it on</span>
                     <span className="text-[13px] font-bold tracking-tight mt-0.5">Google Play</span>
@@ -244,6 +253,26 @@ const MyFooter = () => {
                 </a>
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Areas We Serve in Pune (Local SEO Interlinking) */}
+      <div className="border-t border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3">
+            Areas We Serve in Pune (Kothrud, Karve Nagar &amp; 10 km Radius)
+          </p>
+          <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-300">
+            {LOCAL_SEO_LINKS.map((item) => (
+              <Link
+                key={item.path}
+                to={item.path}
+                className="hover:text-[#7CC4FF] transition-colors"
+              >
+                {item.shortLabel}
+              </Link>
+            ))}
           </div>
         </div>
       </div>

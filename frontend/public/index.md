@@ -1,6 +1,6 @@
-# Andes Laundry — Doorstep Laundry, Steam Press & Dry Cleaning in Pune
+# No laundry load with Andes on board — Andes Laundry — Doorstep Laundry, Steam Press & Dry Cleaning in Pune
 
-> 24-hour Standard and 4-hour Instant doorstep laundry across Pune. Separate RO-water wash drums per customer, OTP-verified handovers, and free pickup & delivery on orders ₹149+.
+> 24-hour Standard and 4-hour Instant doorstep laundry across Pune. Separate RO-water wash drums per customer, OTP-verified handovers, and free pickup & delivery on orders ₹150 minimum order (free pickup & delivery above ₹149 with Andes Pass).
 
 ## Quick Links
 - [Services & Live Pricing](https://andes.co.in/services)

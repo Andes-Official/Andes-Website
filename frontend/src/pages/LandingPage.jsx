@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { AREA_NAME_TO_SEO_PATH, LOCAL_SEO_LINKS } from "../data/seoRoutes";
 import { Helmet } from "react-helmet-async";
 import {
   FaArrowRight,
@@ -101,9 +102,9 @@ const HOW_IT_WORKS = [
     tabLabel: "Book slot",
     title: "Schedule a doorstep window",
     description:
-      "Pick your Pune address, choose 48-hour Standard or 4-hour Instant, and lock your 6–10 PM slot. No weighing or pre-counting needed.",
+      "Pick your Pune address, choose 24-hour Standard or 4-hour Instant, and lock your 6–10 PM slot. No weighing or pre-counting needed.",
     points: [
-      "Regular 48h or 4-hour Andes Instant",
+      "Regular 24h or 4-hour Andes Instant",
       "Free pickup & drop on ₹300+ (₹149+ with Pass)",
     ],
     caption: "Tagged at your doorstep, zero sorting required",
@@ -136,7 +137,7 @@ const HOW_IT_WORKS = [
       "Up to 10× Andes Assured garment cover",
       "Free 24-hour re-wash if anything is missed",
     ],
-    caption: "OTP-verified doorstep return in 48 hours",
+    caption: "OTP-verified doorstep return in 24 hours",
     image: ironPhoto,
     video: "/media/delivery.mp4",
     alt: "Freshly pressed garments ready for doorstep delivery",
@@ -412,7 +413,7 @@ const LandingPage = () => {
         catalogItem: wf,
         category: "everyday",
         title: "Wash & Fold",
-        turnaround: "48h · 4h Instant",
+        turnaround: "24h · 4h Instant",
         price: wf ? Math.round(Number(wf.price)) : 59,
         unit: "kg",
         pricePrefix: "",
@@ -425,7 +426,7 @@ const LandingPage = () => {
         catalogItem: wi,
         category: "everyday",
         title: "Wash & Iron",
-        turnaround: "48h · 4h Instant",
+        turnaround: "24h · 4h Instant",
         price: wi ? Math.round(Number(wi.price)) : 89,
         unit: "kg",
         pricePrefix: "",
@@ -438,7 +439,7 @@ const LandingPage = () => {
         catalogItem: null,
         category: "dryclean",
         title: "Dry Cleaning",
-        turnaround: "48h care",
+        turnaround: "24h care",
         price: minDryClean,
         unit: "pc",
         pricePrefix: "From ",
@@ -451,7 +452,7 @@ const LandingPage = () => {
         catalogItem: shoe,
         category: "footwear",
         title: "Shoe & Bag Care",
-        turnaround: "48h care",
+        turnaround: "24h care",
         price: shoe ? Math.round(Number(shoe.price)) : 199,
         unit: "pair",
         pricePrefix: "From ",
@@ -464,7 +465,7 @@ const LandingPage = () => {
         catalogItem: steamIron,
         category: "everyday",
         title: "Steam Iron",
-        turnaround: "48h · 4h Instant",
+        turnaround: "24h · 4h Instant",
         price: steamIron ? Math.round(Number(steamIron.price)) : 10,
         unit: "pc",
         pricePrefix: "",
@@ -477,7 +478,7 @@ const LandingPage = () => {
         catalogItem: curtain,
         category: "home",
         title: "Home & Curtains",
-        turnaround: "48h care",
+        turnaround: "24h care",
         price: curtain ? Math.round(Number(curtain.price)) : 149,
         unit: "pc",
         pricePrefix: "From ",
@@ -629,10 +630,10 @@ const LandingPage = () => {
   return (
     <div className="bg-white text-[#081B33] font-sans overflow-x-hidden">
       <Helmet>
-        <title>Andes Laundry — Pune&apos;s Doorstep Laundry &amp; Dry Cleaning</title>
+        <title>Andes Laundry Pune — Laundry, Dry Cleaning &amp; Shoe Care in Kothrud &amp; Karve Nagar</title>
         <meta
           name="description"
-          content="Schedule doorstep laundry, wash & iron, steam press, and dry cleaning in Pune. Automatic location check, free pickup & delivery, 48-hour standard or 4-hour Andes Instant."
+          content="No laundry load with Andes on board. Doorstep laundry, steam ironing, dry cleaning &amp; shoe care in Kothrud, Karve Nagar, Bavdhan, Shivaji Nagar, Nanded City &amp; Pune. Back in 24 hours, separate RO wash, min order ₹150."
         />
         <link rel="canonical" href="https://andes.co.in/" />
       </Helmet>
@@ -690,7 +691,7 @@ const LandingPage = () => {
               ) : (
                 <>
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                  <span>Pune Doorstep Laundry</span>
+                  <span>No laundry load with Andes on board</span>
                 </>
               )}
               <span className="text-white/35">·</span>
@@ -711,7 +712,7 @@ const LandingPage = () => {
 
               <p className="text-[14px] sm:text-[18px] text-slate-200/90 leading-[1.55] max-w-xl font-normal">
                 Collected at your door, washed in your own RO drum, and returned folded or steam-pressed{" "}
-                {isInstant ? "within 4 hours." : "within 48 hours."}
+                {isInstant ? "within 4 hours." : "within 24 hours."}
               </p>
             </div>
 
@@ -729,7 +730,7 @@ const LandingPage = () => {
                     }`}
                   >
                     <FaClock size={10} className={!isInstant ? "text-[#0A6FD8]" : ""} />
-                    <span>Standard · 48h</span>
+                    <span>Standard · 24h</span>
                   </button>
                   <button
                     type="button"
@@ -1447,6 +1448,18 @@ const LandingPage = () => {
                   </button>
                 ))}
               </div>
+              <div className="pt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+                <span className="font-semibold text-[#64748B]">Dedicated Pune guides:</span>
+                {LOCAL_SEO_LINKS.map((item) => (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    className="font-semibold text-[#0A6FD8] hover:underline"
+                  >
+                    {item.shortLabel}
+                  </Link>
+                ))}
+              </div>
             </div>
 
             {/* Right: Partner Stays */}
@@ -1624,7 +1637,7 @@ const LandingPage = () => {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2.5 h-11 px-3.5 rounded-xl bg-[#081B33] hover:bg-black text-white transition-all hover:-translate-y-0.5"
                 >
-                  <img src={appStoreIcon} alt="" className="w-6 h-6 rounded-md shrink-0" />
+                  <img src={appStoreIcon} alt="Apple App Store" className="w-6 h-6 rounded-md shrink-0" />
                   <span className="flex flex-col text-left leading-none">
                     <span className="text-[9px] text-slate-300 font-medium">Download on the</span>
                     <span className="text-[13px] font-bold tracking-tight mt-0.5">App Store</span>
@@ -1637,7 +1650,7 @@ const LandingPage = () => {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2.5 h-11 px-3.5 rounded-xl bg-[#081B33] hover:bg-black text-white transition-all hover:-translate-y-0.5"
                 >
-                  <img src={playStoreIcon} alt="" className="w-6 h-6 shrink-0" />
+                  <img src={playStoreIcon} alt="Google Play Store" className="w-6 h-6 shrink-0" />
                   <span className="flex flex-col text-left leading-none">
                     <span className="text-[9px] text-slate-300 font-medium uppercase">
                       Get it on
@@ -1689,7 +1702,7 @@ const LandingPage = () => {
 
                 <div className="rounded-2xl bg-[#F4F8FD] p-3.5 space-y-1">
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="font-mono text-[#0A6FD8] font-semibold">48H STANDARD</span>
+                    <span className="font-mono text-[#0A6FD8] font-semibold">24H STANDARD</span>
                     <span className="text-[#526071]">Free pickup</span>
                   </div>
                   <p className="font-display text-xs font-bold text-[#081B33]">

@@ -43,7 +43,7 @@ const MonthlyPassesSpotlight = ({ compact = false }) => {
             <span className="font-serif-accent italic font-normal">Ironing included.</span>
           </h2>
           <p className="text-sm text-[#526071] leading-relaxed">
-            Prepaid monthly laundry subscriptions that auto-apply ₹0 at checkout across web and app, with 48-hour turnaround and wallet cashback up to 20%.
+            Prepaid monthly laundry subscriptions that auto-apply ₹0 at checkout across web and app, with 24-hour turnaround and wallet cashback up to 20%.
           </p>
         </div>
 

@@ -25,12 +25,12 @@ const AboutPage = () => {
     ? `${highlightedMember.name} — ${highlightedMember.title} | Andes Laundry`
     : isInternsSection
     ? "Software Interns | Andes Laundry"
-    : "About Us | Andes Laundry";
+    : "About Andes — Pune's 24-Hour Doorstep Laundry & Dry Cleaning Team";
   const pageDescription = highlightedMember
     ? `${highlightedMember.name}, ${highlightedMember.title} at Andes Laundry in Pune.`
     : isInternsSection
     ? "Meet our software interns in Pune, Satya Siba Nayak and Saichandan Gorli, building web, mobile, and dark-store systems at Andes."
-    : "Our leadership team in Pune running daily store operations, logistics, experience, and engineering.";
+    : "No laundry load with Andes on board. Meet the Pune team running our Karvenagar dark store, doorstep logistics, garment care & engineering across Kothrud, Karve Nagar & Pune.";
   const canonicalUrl = highlightedMember
     ? `https://andes.co.in/about/${highlightedMember.slug}`
     : isInternsSection
