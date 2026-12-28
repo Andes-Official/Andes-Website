@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
 import { useHoliday } from '../../context/HolidayContext';
+import { NY_CALIBRATION_PRESETS } from '../../services/appConfigService';
 
 const MAX_BURSTS = 220;
 
@@ -118,13 +118,7 @@ function createNewYearSprites() {
   return sprites;
 }
 
-const NY_INTENSITY_MULTIPLIERS = {
-  gentle: { density: 0.5, speed: 0.8, sway: 0.85 },
-  normal: { density: 1.0, speed: 1.0, sway: 1.0 },
-  celebration: { density: 1.6, speed: 1.25, sway: 1.25 },
-};
-
-function makeFallingParticle(width, height, { randomY = false } = {}) {
+function makeFallingParticle(width, height, { randomY = false, sizeMul = 1, speedMul = 1 } = {}) {
   const z = 0.25 + Math.random() * 0.75;
   const r = Math.random();
   let spriteIdx = 2; // gold ribbon
@@ -134,11 +128,11 @@ function makeFallingParticle(width, height, { randomY = false } = {}) {
   else if (r > 0.24) spriteIdx = 0; // bokeh orb
 
   const baseSize =
-    spriteIdx === 1
+    (spriteIdx === 1
       ? 11 + z * 11
       : spriteIdx === 0
       ? 7 + z * 10
-      : 8 + z * 8.5;
+      : 8 + z * 8.5) * sizeMul;
 
   return {
     kind: 'fall',
@@ -146,7 +140,7 @@ function makeFallingParticle(width, height, { randomY = false } = {}) {
     y: randomY ? Math.random() * height : -18 - Math.random() * 80,
     z,
     vx: (Math.random() - 0.5) * 14 * z,
-    vy: (spriteIdx === 0 ? 18 + Math.random() * 20 : 26 + Math.random() * 34) * (0.5 + z * 0.65),
+    vy: (spriteIdx === 0 ? 18 + Math.random() * 20 : 26 + Math.random() * 34) * (0.5 + z * 0.65) * speedMul,
     size: baseSize,
     swayPhase: Math.random() * Math.PI * 2,
     swayAmp: (0.28 + Math.random() * 0.55) * z,
@@ -159,15 +153,15 @@ function makeFallingParticle(width, height, { randomY = false } = {}) {
   };
 }
 
-function makeBubbleParticle(width, height, { randomY = false } = {}) {
+function makeBubbleParticle(width, height, { randomY = false, sizeMul = 1, speedMul = 1 } = {}) {
   const z = 0.25 + Math.random() * 0.65;
   return {
     kind: 'bubble',
     x: Math.random() * width,
     y: randomY ? Math.random() * height : height + 10 + Math.random() * 50,
     z,
-    vy: -(16 + Math.random() * 22) * (0.5 + z * 0.7),
-    r: 1.5 + z * 2.8,
+    vy: -(16 + Math.random() * 22) * (0.5 + z * 0.7) * speedMul,
+    r: (1.5 + z * 2.8) * sizeMul,
     swayPhase: Math.random() * Math.PI * 2,
     alpha: 0.22 + z * 0.32,
   };
@@ -177,7 +171,18 @@ export default function NewYearSparklesCanvas() {
   const { isNewYear, flurryActive, newYearFeatures } = useHoliday();
   const active = isNewYear && newYearFeatures?.confettiSparkles !== false;
   const intensityKey = newYearFeatures?.intensity || 'normal';
-  const location = useLocation();
+  const preset = NY_CALIBRATION_PRESETS[intensityKey] || NY_CALIBRATION_PRESETS.normal;
+  const rawCal = newYearFeatures?.calibration || preset;
+  const cal = {
+    confettiCount: typeof rawCal.confettiCount === 'number' ? rawCal.confettiCount : preset.confettiCount,
+    mobileConfettiCount: typeof rawCal.mobileConfettiCount === 'number' ? rawCal.mobileConfettiCount : preset.mobileConfettiCount,
+    bubblesCount: typeof rawCal.bubblesCount === 'number' ? rawCal.bubblesCount : preset.bubblesCount,
+    speed: typeof rawCal.speed === 'number' ? rawCal.speed : preset.speed,
+    size: typeof rawCal.size === 'number' ? rawCal.size : preset.size,
+    sway: typeof rawCal.sway === 'number' ? rawCal.sway : preset.sway,
+    opacity: typeof rawCal.opacity === 'number' ? rawCal.opacity : preset.opacity,
+  };
+  const calKey = `${cal.confettiCount}|${cal.mobileConfettiCount}|${cal.bubblesCount}|${cal.speed}|${cal.size}|${cal.sway}|${cal.opacity}`;
   const canvasRef = useRef(null);
   const flurryRef = useRef(flurryActive);
 
@@ -193,8 +198,6 @@ export default function NewYearSparklesCanvas() {
     if (!ctx) return undefined;
 
     const sprites = createNewYearSprites();
-    const intensity =
-      NY_INTENSITY_MULTIPLIERS[intensityKey] || NY_INTENSITY_MULTIPLIERS.normal;
     const prefersReduced =
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -203,15 +206,15 @@ export default function NewYearSparklesCanvas() {
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     const getFallCount = () => {
-      if (prefersReduced) return Math.max(12, Math.round(18 * intensity.density));
-      const base = width >= 768 ? 58 : 32;
-      return Math.max(16, Math.round(base * intensity.density));
+      const target = width >= 768 ? cal.confettiCount : cal.mobileConfettiCount;
+      if (target <= 0) return 0;
+      if (prefersReduced) return Math.round(target * 0.35);
+      return Math.round(target);
     };
 
     const getBubbleCount = () => {
-      if (prefersReduced) return 0;
-      const base = width >= 768 ? 22 : 12;
-      return Math.max(8, Math.round(base * intensity.density));
+      if (prefersReduced || cal.bubblesCount <= 0) return 0;
+      return Math.round(width >= 768 ? cal.bubblesCount : cal.bubblesCount * 0.55);
     };
 
     const resize = () => {
@@ -228,11 +231,11 @@ export default function NewYearSparklesCanvas() {
 
     const particles = [];
     for (let i = 0; i < getFallCount(); i++) {
-      particles.push(makeFallingParticle(width, height, { randomY: true }));
+      particles.push(makeFallingParticle(width, height, { randomY: true, sizeMul: cal.size, speedMul: cal.speed }));
     }
     const bubbles = [];
     for (let i = 0; i < getBubbleCount(); i++) {
-      bubbles.push(makeBubbleParticle(width, height, { randomY: true }));
+      bubbles.push(makeBubbleParticle(width, height, { randomY: true, sizeMul: cal.size, speedMul: cal.speed }));
     }
     const burstPool = [];
 
@@ -298,12 +301,14 @@ export default function NewYearSparklesCanvas() {
       resize();
       const wantFall = getFallCount();
       while (particles.length < wantFall) {
-        particles.push(makeFallingParticle(width, height, { randomY: true }));
+        particles.push(makeFallingParticle(width, height, { randomY: true, sizeMul: cal.size, speedMul: cal.speed }));
       }
+      if (particles.length > wantFall) particles.length = wantFall;
       const wantBub = getBubbleCount();
       while (bubbles.length < wantBub) {
-        bubbles.push(makeBubbleParticle(width, height, { randomY: true }));
+        bubbles.push(makeBubbleParticle(width, height, { randomY: true, sizeMul: cal.size, speedMul: cal.speed }));
       }
+      if (bubbles.length > wantBub) bubbles.length = wantBub;
     };
 
     window.addEventListener('resize', onResize, { passive: true });
@@ -328,20 +333,20 @@ export default function NewYearSparklesCanvas() {
       const isFlurry = flurryRef.current;
       mouseBreeze += (mouseBreezeTarget - mouseBreeze) * Math.min(1, dt * 3);
       const wind =
-        (Math.sin(elapsed * 0.4) * (isFlurry ? 30 : 10) + mouseBreeze) * intensity.sway;
+        (Math.sin(elapsed * 0.4) * (isFlurry ? 30 : 10) + mouseBreeze) * cal.sway;
 
       ctx.clearRect(0, 0, width, height);
 
       // Background layer: slow rising champagne effervescence micro-bubbles
       for (let i = 0; i < bubbles.length; i++) {
         const b = bubbles[i];
-        b.y += b.vy * intensity.speed * dt;
-        b.x += Math.sin(elapsed * 1.1 + b.swayPhase) * 10 * dt;
+        b.y += b.vy * dt;
+        b.x += Math.sin(elapsed * 1.1 + b.swayPhase) * 10 * cal.sway * dt;
         if (b.y < -12) {
-          Object.assign(b, makeBubbleParticle(width, height, { randomY: false }));
+          Object.assign(b, makeBubbleParticle(width, height, { randomY: false, sizeMul: cal.size, speedMul: cal.speed }));
           continue;
         }
-        ctx.globalAlpha = b.alpha;
+        ctx.globalAlpha = Math.min(1, b.alpha * cal.opacity);
         ctx.strokeStyle = '#EAB308';
         ctx.lineWidth = 0.85;
         ctx.fillStyle = 'rgba(255, 251, 235, 0.55)';
@@ -354,8 +359,8 @@ export default function NewYearSparklesCanvas() {
       // Main layer: drifting metallic confetti ribbons & crisp gold starlight
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
-        const sway = Math.sin(elapsed * 1.2 + p.swayPhase) * p.swayAmp * 30 * intensity.sway;
-        const speedMul = (isFlurry ? 1.55 : prefersReduced ? 0.55 : 1) * intensity.speed;
+        const sway = Math.sin(elapsed * 1.2 + p.swayPhase) * p.swayAmp * 30 * cal.sway;
+        const speedMul = isFlurry ? 1.55 : prefersReduced ? 0.55 : 1;
 
         p.x += (p.vx + wind * p.z + sway) * dt;
         p.y += p.vy * speedMul * dt;
@@ -366,14 +371,14 @@ export default function NewYearSparklesCanvas() {
         else if (p.x > width + 28) p.x = -24;
 
         if (p.y > height + 26) {
-          Object.assign(p, makeFallingParticle(width, height, { randomY: false }));
+          Object.assign(p, makeFallingParticle(width, height, { randomY: false, sizeMul: cal.size, speedMul: cal.speed }));
           continue;
         }
 
         const sprite = sprites[p.spriteIdx];
         const twinkle =
           p.spriteIdx === 1 ? 0.72 + 0.28 * Math.sin(elapsed * 3.4 + p.swayPhase) : 1;
-        ctx.globalAlpha = p.alpha * twinkle;
+        ctx.globalAlpha = Math.min(1, p.alpha * twinkle * cal.opacity);
 
         ctx.save();
         ctx.translate(p.x, p.y);
@@ -434,7 +439,7 @@ export default function NewYearSparklesCanvas() {
       window.removeEventListener('andes:snow-puff', onFestiveBurst);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [active, intensityKey, location.pathname]);
+  }, [active, calKey]);
 
   if (!active) return null;
 

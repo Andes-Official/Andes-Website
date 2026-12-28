@@ -1,9 +1,16 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { db } from '../firebase';
 import {
   DEFAULT_NEW_YEAR_FEATURES,
   DEFAULT_WINTER_FEATURES,
+  NY_CALIBRATION_PRESETS,
+  SNOW_CALIBRATION_PRESETS,
   fetchAppConfig,
   getWebsiteEnvironment,
+  parseNyCalibration,
+  parseSnowCalibration,
+  parseWebsiteEnhancements,
 } from '../services/appConfigService';
 
 /**
@@ -13,7 +20,7 @@ import {
 export const HOLIDAY_SEASON_ACTIVE = true;
 
 const STORAGE_KEY = 'andes_holiday_theme_v1';
-const REMOTE_CACHE_KEY = `andes_remote_theme_v3_${getWebsiteEnvironment()}`;
+const REMOTE_CACHE_KEY = `andes_remote_theme_v4_${getWebsiteEnvironment()}`;
 const LEGACY_REMOTE_CACHE_KEY = 'andes_remote_winter_v1';
 const REMOTE_REFRESH_THROTTLE_MS = 30000;
 const FLURRY_DURATION_MS = 6000;
@@ -75,17 +82,27 @@ function readInitialRemoteState() {
     if (saved) {
       const parsed = JSON.parse(saved);
       if (parsed && typeof parsed === 'object') {
+        const parsedFeatures = parsed.features && typeof parsed.features === 'object' ? parsed.features : {};
+        const parsedNy = parsed.newYearFeatures && typeof parsed.newYearFeatures === 'object' ? parsed.newYearFeatures : {};
         return {
           activeTheme: normalizeThemeKey(parsed.activeTheme),
           features: {
             ...DEFAULT_WINTER_FEATURES,
-            ...(parsed.features && typeof parsed.features === 'object' ? parsed.features : {}),
+            ...parsedFeatures,
+            snowCalibration: parseSnowCalibration(
+              parsedFeatures.snowCalibration,
+              SNOW_CALIBRATION_PRESETS[parsedFeatures.snowIntensity || 'normal'] || DEFAULT_WINTER_FEATURES.snowCalibration,
+              parsedFeatures.snowIntensity || 'normal'
+            ),
           },
           newYearFeatures: {
             ...DEFAULT_NEW_YEAR_FEATURES,
-            ...(parsed.newYearFeatures && typeof parsed.newYearFeatures === 'object'
-              ? parsed.newYearFeatures
-              : {}),
+            ...parsedNy,
+            calibration: parseNyCalibration(
+              parsedNy.calibration,
+              NY_CALIBRATION_PRESETS[parsedNy.intensity || 'normal'] || DEFAULT_NEW_YEAR_FEATURES.calibration,
+              parsedNy.intensity || 'normal'
+            ),
           },
         };
       }
@@ -193,48 +210,83 @@ export function HolidayProvider({ children }) {
     let cancelled = false;
     let lastFetchAt = 0;
 
+    const applyEnhancements = (enh) => {
+      if (cancelled) return;
+      const nextTheme = enh?.activeSeasonalTheme
+        ? normalizeThemeKey(enh.activeSeasonalTheme)
+        : enh?.winterChristmasEnabled === false
+        ? 'none'
+        : 'winter_christmas';
+      const nextFeatures = enh?.features && typeof enh.features === 'object' ? enh.features : {};
+      const nextNy = enh?.newYearFeatures && typeof enh.newYearFeatures === 'object' ? enh.newYearFeatures : {};
+      const nextState = {
+        activeTheme: nextTheme,
+        features: {
+          ...DEFAULT_WINTER_FEATURES,
+          ...nextFeatures,
+          snowCalibration: parseSnowCalibration(
+            nextFeatures.snowCalibration,
+            SNOW_CALIBRATION_PRESETS[nextFeatures.snowIntensity || 'normal'] || DEFAULT_WINTER_FEATURES.snowCalibration,
+            nextFeatures.snowIntensity || 'normal'
+          ),
+        },
+        newYearFeatures: {
+          ...DEFAULT_NEW_YEAR_FEATURES,
+          ...nextNy,
+          calibration: parseNyCalibration(
+            nextNy.calibration,
+            NY_CALIBRATION_PRESETS[nextNy.intensity || 'normal'] || DEFAULT_NEW_YEAR_FEATURES.calibration,
+            nextNy.intensity || 'normal'
+          ),
+        },
+      };
+      setRemoteState(nextState);
+      try {
+        window.sessionStorage.setItem(REMOTE_CACHE_KEY, JSON.stringify(nextState));
+      } catch {
+        // Ignore storage write errors
+      }
+    };
+
     const syncRemote = async (force = false) => {
       const now = Date.now();
       if (force && now - lastFetchAt < REMOTE_REFRESH_THROTTLE_MS) return;
       lastFetchAt = now;
       try {
         const cfg = await fetchAppConfig(force);
-        if (cancelled) return;
-        const enh = cfg?.websiteEnhancements;
-        const nextTheme = enh?.activeSeasonalTheme
-          ? normalizeThemeKey(enh.activeSeasonalTheme)
-          : enh?.winterChristmasEnabled === false
-          ? 'none'
-          : 'winter_christmas';
-        const nextState = {
-          activeTheme: nextTheme,
-          features: {
-            ...DEFAULT_WINTER_FEATURES,
-            ...(enh?.features && typeof enh.features === 'object' ? enh.features : {}),
-          },
-          newYearFeatures: {
-            ...DEFAULT_NEW_YEAR_FEATURES,
-            ...(enh?.newYearFeatures && typeof enh.newYearFeatures === 'object'
-              ? enh.newYearFeatures
-              : {}),
-          },
-        };
-        setRemoteState(nextState);
-        try {
-          window.sessionStorage.setItem(REMOTE_CACHE_KEY, JSON.stringify(nextState));
-        } catch {
-          // Ignore storage write errors
-        }
+        applyEnhancements(cfg?.websiteEnhancements);
       } catch {
         // Keep cached or default value if Firestore is temporarily unreachable
       }
     };
 
     syncRemote(false);
+
+    let unsubscribe = null;
+    if (getWebsiteEnvironment() === 'preview') {
+      try {
+        unsubscribe = onSnapshot(
+          doc(db, 'store_settings', 'config'),
+          (snap) => {
+            if (!snap.exists()) return;
+            const d = snap.data() || {};
+            const enh = parseWebsiteEnhancements(d.website_enhancements, d.festive_schedule);
+            applyEnhancements(enh);
+          },
+          () => {
+            // Silently ignore snapshot errors if offline or blocked
+          }
+        );
+      } catch {
+        // Ignore listener setup errors
+      }
+    }
+
     const onFocus = () => syncRemote(true);
     window.addEventListener('focus', onFocus);
     return () => {
       cancelled = true;
+      if (unsubscribe) unsubscribe();
       window.removeEventListener('focus', onFocus);
     };
   }, []);

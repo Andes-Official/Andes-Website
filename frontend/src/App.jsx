@@ -18,6 +18,7 @@ import HolidayLights from "./components/holiday/HolidayLights";
 import SleighFlyby from "./components/holiday/SleighFlyby";
 import NewYearSparklesCanvas from "./components/holiday/NewYearSparklesCanvas";
 import NewYearFireworks from "./components/holiday/NewYearFireworks";
+import NewYearGlobeEasterEgg from "./components/holiday/NewYearGlobeEasterEgg";
 
 // Core top-bar public pages imported eagerly so switching nav tabs never suspends or flashes a loader
 import LandingPage from "./pages/LandingPage";
@@ -113,6 +114,7 @@ function App() {
         <SleighFlyby />
         <NewYearSparklesCanvas />
         <NewYearFireworks />
+        <NewYearGlobeEasterEgg />
       </>
     );
   }
@@ -141,6 +143,7 @@ function App() {
         <SleighFlyby />
         <NewYearSparklesCanvas />
         <NewYearFireworks />
+        <NewYearGlobeEasterEgg />
         <HolidayToggle />
       </>
     );
@@ -167,6 +170,7 @@ function App() {
         <SleighFlyby />
         <NewYearSparklesCanvas />
         <NewYearFireworks />
+        <NewYearGlobeEasterEgg />
         <HolidayToggle />
       </>
     );
@@ -220,6 +224,7 @@ function App() {
       <SleighFlyby />
       <NewYearSparklesCanvas />
       <NewYearFireworks />
+      <NewYearGlobeEasterEgg />
       <HolidayToggle />
     </>
   );

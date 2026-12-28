@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ANDES_BASKET_PATH, ANDES_ROOF_PATH, ANDES_SMILE_PATH } from "./andesLogoPaths";
-import { useHoliday } from "../context/HolidayContext";
+import { emitSnowPuff, useHoliday } from "../context/HolidayContext";
 
 const EASTER_EGG_CLICKS = 10;
 
@@ -97,13 +97,19 @@ export default function AndesLogo({
     }, 5000);
 
     clicksRef.current += 1;
+    if (showNewYearCrown && clicksRef.current >= 7 && clicksRef.current < EASTER_EGG_CLICKS) {
+      const rect = e.currentTarget?.getBoundingClientRect?.();
+      if (rect) {
+        emitSnowPuff(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5, 4);
+      }
+    }
     if (clicksRef.current >= EASTER_EGG_CLICKS) {
       clicksRef.current = 0;
       setParty(true);
       if (showHat && typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent("andes:sleigh-flyby"));
       } else if (showNewYearCrown && typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("andes:new-year-fireworks"));
+        window.dispatchEvent(new CustomEvent("andes:new-year-globe"));
       }
       if (partyTimerRef.current) clearTimeout(partyTimerRef.current);
       partyTimerRef.current = setTimeout(() => {

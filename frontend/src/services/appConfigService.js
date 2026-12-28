@@ -7,9 +7,62 @@ import { db } from '../firebase';
  * so web, mobile, and Admin Portal share the exact same thresholds, time slots,
  * cashback, service details, high-demand areas, active Pune areas, and plan rules.
  */
+export const SNOW_CALIBRATION_PRESETS = {
+  gentle: { count: 24, mobileCount: 14, speed: 0.72, size: 0.85, wind: 0.7, opacity: 0.75 },
+  normal: { count: 48, mobileCount: 26, speed: 0.95, size: 0.95, wind: 0.9, opacity: 0.88 },
+  blizzard: { count: 95, mobileCount: 48, speed: 1.35, size: 1.1, wind: 1.4, opacity: 0.95 },
+};
+
+export const NY_CALIBRATION_PRESETS = {
+  gentle: { confettiCount: 18, mobileConfettiCount: 10, bubblesCount: 8, speed: 0.75, size: 0.85, sway: 0.75, opacity: 0.75 },
+  normal: { confettiCount: 34, mobileConfettiCount: 18, bubblesCount: 14, speed: 0.95, size: 0.95, sway: 0.95, opacity: 0.88 },
+  celebration: { confettiCount: 68, mobileConfettiCount: 34, bubblesCount: 26, speed: 1.25, size: 1.1, sway: 1.25, opacity: 0.96 },
+};
+
+function clampNum(val, min, max, fallback) {
+  if (val === '' || val === null || val === undefined) return fallback;
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+export function parseSnowCalibration(raw, fallback = null, intensity = 'normal') {
+  const preset = SNOW_CALIBRATION_PRESETS[intensity] || SNOW_CALIBRATION_PRESETS.normal;
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const fb = fallback && typeof fallback === 'object' ? fallback : {};
+  const pick = (camel, snake) =>
+    src[camel] !== undefined ? src[camel] : src[snake] !== undefined ? src[snake] : fb[camel] !== undefined ? fb[camel] : fb[snake];
+  return {
+    count: Math.round(clampNum(pick('count', 'count'), 0, 160, preset.count)),
+    mobileCount: Math.round(clampNum(pick('mobileCount', 'mobile_count'), 0, 90, preset.mobileCount)),
+    speed: Number(clampNum(pick('speed', 'speed'), 0.25, 2.5, preset.speed).toFixed(2)),
+    size: Number(clampNum(pick('size', 'size'), 0.4, 2.0, preset.size).toFixed(2)),
+    wind: Number(clampNum(pick('wind', 'wind'), 0, 2.0, preset.wind).toFixed(2)),
+    opacity: Number(clampNum(pick('opacity', 'opacity'), 0.15, 1.0, preset.opacity).toFixed(2)),
+  };
+}
+
+export function parseNyCalibration(raw, fallback = null, intensity = 'normal') {
+  const preset = NY_CALIBRATION_PRESETS[intensity] || NY_CALIBRATION_PRESETS.normal;
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const fb = fallback && typeof fallback === 'object' ? fallback : {};
+  const pick = (camel, snake) =>
+    src[camel] !== undefined ? src[camel] : src[snake] !== undefined ? src[snake] : fb[camel] !== undefined ? fb[camel] : fb[snake];
+  return {
+    confettiCount: Math.round(clampNum(pick('confettiCount', 'confetti_count'), 0, 140, preset.confettiCount)),
+    mobileConfettiCount: Math.round(clampNum(pick('mobileConfettiCount', 'mobile_confetti_count'), 0, 80, preset.mobileConfettiCount)),
+    bubblesCount: Math.round(clampNum(pick('bubblesCount', 'bubbles_count'), 0, 60, preset.bubblesCount)),
+    speed: Number(clampNum(pick('speed', 'speed'), 0.25, 2.5, preset.speed).toFixed(2)),
+    size: Number(clampNum(pick('size', 'size'), 0.4, 2.0, preset.size).toFixed(2)),
+    sway: Number(clampNum(pick('sway', 'sway'), 0, 2.0, preset.sway).toFixed(2)),
+    opacity: Number(clampNum(pick('opacity', 'opacity'), 0.15, 1.0, preset.opacity).toFixed(2)),
+  };
+}
+
 export const DEFAULT_WINTER_FEATURES = {
   snowfall: true,
   snowIntensity: 'normal',
+  snowCalibration: SNOW_CALIBRATION_PRESETS.normal,
   fairyLights: true,
   santaHatLogo: true,
   footerScene: true,
@@ -22,6 +75,7 @@ export const DEFAULT_WINTER_FEATURES = {
 export const DEFAULT_NEW_YEAR_FEATURES = {
   confettiSparkles: true,
   intensity: 'normal',
+  calibration: NY_CALIBRATION_PRESETS.normal,
   galaLights: true,
   logoCrown: true,
   footerScene: true,
@@ -186,6 +240,7 @@ function parseEnvEnhancements(node, fallbackNode = null) {
     features: {
       snowfall: parseBoolFlag(src.snowfall, fb.snowfall, true),
       snowIntensity,
+      snowCalibration: parseSnowCalibration(src.snow_calibration, fb.snow_calibration, snowIntensity),
       fairyLights: parseBoolFlag(src.fairy_lights, fb.fairy_lights, true),
       santaHatLogo: parseBoolFlag(src.santa_hat_logo, fb.santa_hat_logo, true),
       footerScene: parseBoolFlag(src.footer_scene, fb.footer_scene, true),
@@ -197,6 +252,7 @@ function parseEnvEnhancements(node, fallbackNode = null) {
     newYearFeatures: {
       confettiSparkles: parseBoolFlag(src.ny_confetti_sparkles, fb.ny_confetti_sparkles, true),
       intensity: nyIntensity,
+      calibration: parseNyCalibration(src.ny_calibration, fb.ny_calibration, nyIntensity),
       galaLights: parseBoolFlag(src.ny_gala_lights, fb.ny_gala_lights, true),
       logoCrown: parseBoolFlag(src.ny_logo_crown, fb.ny_logo_crown, true),
       footerScene: parseBoolFlag(src.ny_footer_scene, fb.ny_footer_scene, true),
@@ -223,7 +279,7 @@ function parseFestiveSchedule(raw) {
   };
 }
 
-function parseWebsiteEnhancements(raw, rawSchedule = null) {
+export function parseWebsiteEnhancements(raw, rawSchedule = null) {
   const env = getWebsiteEnvironment();
   const festiveSchedule = parseFestiveSchedule(rawSchedule);
   if (!raw || typeof raw !== 'object') {
