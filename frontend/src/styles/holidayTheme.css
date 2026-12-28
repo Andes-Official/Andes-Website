@@ -193,6 +193,115 @@ html[data-holiday-theme="winter"] .btn-primary:hover::after {
   animation: holiday-frost-sweep 0.85s ease-out forwards;
 }
 
+/* ── Andes New Year 2027 — Midnight Champagne & Gold Theme ───────────────── */
+/* Strictly scoped to html[data-holiday-theme="new_year"] so Winter and off   */
+/* modes remain 100% untouched.                                               */
+
+@keyframes holiday-gold-sweep {
+  0%   { transform: translateX(-120%) skewX(-20deg); }
+  100% { transform: translateX(220%) skewX(-20deg); }
+}
+
+@keyframes holiday-ny-shimmer {
+  0%, 100% { opacity: 0.7; }
+  50%      { opacity: 1; }
+}
+
+@keyframes holiday-ny-clink {
+  0%, 100% { transform: rotate(0deg); }
+  50%      { transform: rotate(5deg); }
+}
+
+@keyframes holiday-ny-bubble-rise {
+  0%   { transform: translateY(0); opacity: 0; }
+  25%  { opacity: 0.9; }
+  100% { transform: translateY(-16px); opacity: 0; }
+}
+
+@keyframes holiday-ny-orb-float {
+  0%   { transform: translateY(130px) scale(0.9); opacity: 0; }
+  20%  { opacity: 0.95; }
+  80%  { opacity: 0.7; }
+  100% { transform: translateY(-10px) scale(1.05); opacity: 0; }
+}
+
+.holiday-ny-clink {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: holiday-ny-clink 3.4s ease-in-out infinite;
+}
+
+.holiday-ny-bubble {
+  animation-name: holiday-ny-bubble-rise;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.holiday-ny-orb-mote {
+  animation-name: holiday-ny-orb-float;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.holiday-ny-shimmer {
+  animation: holiday-ny-shimmer 2.8s ease-in-out infinite;
+}
+
+html[data-holiday-theme="new_year"] body {
+  background-color: #FAF8F2;
+}
+
+html[data-holiday-theme="new_year"] .holiday-winter-section {
+  background-color: #F7F4EC !important;
+  border-color: #E7DEC8 !important;
+}
+
+html[data-holiday-theme="new_year"] .card {
+  position: relative;
+  border-color: #E6DCBF;
+  box-shadow:
+    inset 0 1.5px 0 rgba(253, 230, 138, 0.55),
+    0 12px 28px -16px rgba(180, 135, 30, 0.16);
+}
+
+html[data-holiday-theme="new_year"]:not([data-holiday-sparkle="off"]) .holiday-auto-snow {
+  position: relative;
+  border-color: #E8DFC8;
+}
+
+html[data-holiday-theme="new_year"]:not([data-holiday-sparkle="off"]) .holiday-auto-snow::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 18px;
+  height: 2px;
+  pointer-events: none;
+  z-index: 15;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent, #E5C158, #FFF7D6, #E5C158, transparent);
+  opacity: 0.85;
+}
+
+html[data-holiday-theme="new_year"] .btn-primary {
+  position: relative;
+  overflow: hidden;
+}
+
+html[data-holiday-theme="new_year"] .btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(253, 230, 138, 0.36), transparent);
+  transform: translateX(-140%) skewX(-20deg);
+  pointer-events: none;
+}
+
+html[data-holiday-theme="new_year"] .btn-primary:hover::after {
+  animation: holiday-gold-sweep 0.85s ease-out forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .holiday-bulb,
   .holiday-flake-spin,
@@ -204,7 +313,12 @@ html[data-holiday-theme="winter"] .btn-primary:hover::after {
   .holiday-sleigh-glide,
   .holiday-globe-flake,
   .holiday-confirm-flake,
-  html[data-holiday-theme="winter"] .btn-primary:hover::after {
+  .holiday-ny-clink,
+  .holiday-ny-bubble,
+  .holiday-ny-orb-mote,
+  .holiday-ny-shimmer,
+  html[data-holiday-theme="winter"] .btn-primary:hover::after,
+  html[data-holiday-theme="new_year"] .btn-primary:hover::after {
     animation: none !important;
   }
 }

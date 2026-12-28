@@ -16,6 +16,8 @@ import WinterSnowfallCanvas from "./components/holiday/WinterSnowfallCanvas";
 import HolidayToggle from "./components/holiday/HolidayToggle";
 import HolidayLights from "./components/holiday/HolidayLights";
 import SleighFlyby from "./components/holiday/SleighFlyby";
+import NewYearSparklesCanvas from "./components/holiday/NewYearSparklesCanvas";
+import NewYearFireworks from "./components/holiday/NewYearFireworks";
 
 // Core top-bar public pages imported eagerly so switching nav tabs never suspends or flashes a loader
 import LandingPage from "./pages/LandingPage";
@@ -109,6 +111,8 @@ function App() {
         <AiChatWidget />
         <WinterSnowfallCanvas />
         <SleighFlyby />
+        <NewYearSparklesCanvas />
+        <NewYearFireworks />
       </>
     );
   }
@@ -135,6 +139,8 @@ function App() {
         <AiChatWidget />
         <WinterSnowfallCanvas />
         <SleighFlyby />
+        <NewYearSparklesCanvas />
+        <NewYearFireworks />
         <HolidayToggle />
       </>
     );
@@ -159,6 +165,8 @@ function App() {
         <AiChatWidget />
         <WinterSnowfallCanvas />
         <SleighFlyby />
+        <NewYearSparklesCanvas />
+        <NewYearFireworks />
         <HolidayToggle />
       </>
     );
@@ -210,6 +218,8 @@ function App() {
       <MobileStickyBtn />
       <WinterSnowfallCanvas />
       <SleighFlyby />
+      <NewYearSparklesCanvas />
+      <NewYearFireworks />
       <HolidayToggle />
     </>
   );

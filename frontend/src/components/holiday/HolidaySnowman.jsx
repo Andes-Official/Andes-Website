@@ -10,7 +10,7 @@ export default function HolidaySnowman({
   className = '',
   interactive = true,
 }) {
-  const { holidayEnabled, features } = useHoliday();
+  const { isWinter, isNewYear, features, newYearFeatures } = useHoliday();
   const rawId = useId();
   const safeId = rawId.replace(/:/g, '');
   const [hopping, setHopping] = useState(false);
@@ -22,7 +22,9 @@ export default function HolidaySnowman({
     };
   }, []);
 
-  if (!holidayEnabled || features?.snowmanMascot === false) return null;
+  const showWinter = isWinter && features?.snowmanMascot !== false;
+  const showNewYear = isNewYear && newYearFeatures?.mascot !== false;
+  if (!showWinter && !showNewYear) return null;
 
   const sizeClass =
     size === 'sm'
@@ -40,6 +42,91 @@ export default function HolidaySnowman({
     const rect = e.currentTarget.getBoundingClientRect();
     emitSnowPuff(rect.left + rect.width / 2, rect.top + rect.height * 0.22, 12);
   };
+
+  if (showNewYear) {
+    return (
+      <button
+        type="button"
+        onClick={handleInteract}
+        tabIndex={interactive ? 0 : -1}
+        aria-label="Cheers to 2027"
+        className={`inline-flex items-center justify-center bg-transparent border-0 p-0 focus:outline-none ${
+          interactive ? 'cursor-pointer' : 'pointer-events-none'
+        } ${hopping ? 'holiday-snowman-hop' : ''} ${sizeClass} ${className}`}
+      >
+        <svg
+          viewBox="0 0 96 116"
+          className="w-full h-full overflow-visible drop-shadow-[0_6px_14px_rgba(180,135,30,0.22)]"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id={`ny-champ-${safeId}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FEF9C3" />
+              <stop offset="55%" stopColor="#FDE68A" />
+              <stop offset="100%" stopColor="#D97706" />
+            </linearGradient>
+            <linearGradient id={`ny-glass-${safeId}`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.92" />
+              <stop offset="50%" stopColor="#FEF3C7" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="#CBD5E1" stopOpacity="0.55" />
+            </linearGradient>
+          </defs>
+
+          {/* Subtle golden halo & radiant 4-point starburst above clinking rims */}
+          <circle cx="48" cy="24" r="16" fill="#FDE68A" fillOpacity="0.24" className="holiday-ny-shimmer" />
+          <path
+            d="M48,10 L50.4,19.6 L60,22 L50.4,24.4 L48,34 L45.6,24.4 L36,22 L45.6,19.6 Z"
+            fill="#FDE68A"
+            stroke="#F59E0B"
+            strokeWidth="0.7"
+            className="holiday-ny-shimmer"
+          />
+
+          {/* Rising champagne effervescence sparks */}
+          <circle cx="41" cy="36" r="1.5" fill="#FEF08A" className="holiday-ny-bubble" style={{ animationDuration: '2.1s', animationDelay: '0s' }} />
+          <circle cx="55" cy="34" r="1.3" fill="#FFFFFF" className="holiday-ny-bubble" style={{ animationDuration: '2.5s', animationDelay: '0.6s' }} />
+          <circle cx="48" cy="31" r="1.2" fill="#FBBF24" className="holiday-ny-bubble" style={{ animationDuration: '1.9s', animationDelay: '1.1s' }} />
+
+          {/* Left tilted crystal champagne flute */}
+          <g transform="translate(36, 86) rotate(-13)">
+            <g className="holiday-ny-clink">
+              <path d="M-8,-54 L8,-54 L6,-26 C5.6,-21 -5.6,-21 -6,-26 Z" fill={`url(#ny-glass-${safeId})`} stroke="#EAB308" strokeWidth="1.2" />
+              <path d="M-6.6,-42 L6.6,-42 L5.4,-26.5 C5,-22 -5,-22 -5.4,-26.5 Z" fill={`url(#ny-champ-${safeId})`} />
+              <line x1="-3.5" y1="-51" x2="-3.5" y2="-28" stroke="#FFFFFF" strokeWidth="1.1" strokeOpacity="0.75" strokeLinecap="round" />
+              <line x1="0" y1="-22" x2="0" y2="-4" stroke="#D4AF37" strokeWidth="2.1" />
+              <ellipse cx="0" cy="-3" rx="9" ry="2.4" fill="#FDE68A" stroke="#B4831D" strokeWidth="0.9" />
+            </g>
+          </g>
+
+          {/* Right tilted crystal champagne flute */}
+          <g transform="translate(60, 86) rotate(13)">
+            <g className="holiday-ny-clink" style={{ animationDirection: 'reverse' }}>
+              <path d="M-8,-54 L8,-54 L6,-26 C5.6,-21 -5.6,-21 -6,-26 Z" fill={`url(#ny-glass-${safeId})`} stroke="#EAB308" strokeWidth="1.2" />
+              <path d="M-6.6,-42 L6.6,-42 L5.4,-26.5 C5,-22 -5,-22 -5.4,-26.5 Z" fill={`url(#ny-champ-${safeId})`} />
+              <line x1="-3.5" y1="-51" x2="-3.5" y2="-28" stroke="#FFFFFF" strokeWidth="1.1" strokeOpacity="0.75" strokeLinecap="round" />
+              <line x1="0" y1="-22" x2="0" y2="-4" stroke="#D4AF37" strokeWidth="2.1" />
+              <ellipse cx="0" cy="-3" rx="9" ry="2.4" fill="#FDE68A" stroke="#B4831D" strokeWidth="0.9" />
+            </g>
+          </g>
+
+          {/* Obsidian & brushed-gold 2027 medallion base */}
+          <rect x="20" y="90" width="56" height="19" rx="9.5" fill="#081B33" stroke="#D4AF37" strokeWidth="1.6" />
+          <text
+            x="48"
+            y="103"
+            textAnchor="middle"
+            fill="#FDE68A"
+            fontSize="11"
+            fontWeight="800"
+            fontFamily="system-ui, -apple-system, sans-serif"
+            letterSpacing="1.4"
+          >
+            2027
+          </text>
+        </svg>
+      </button>
+    );
+  }
 
   return (
     <button

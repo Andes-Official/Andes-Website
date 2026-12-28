@@ -19,6 +19,18 @@ export const DEFAULT_WINTER_FEATURES = {
   visitorToggle: true,
 };
 
+export const DEFAULT_NEW_YEAR_FEATURES = {
+  confettiSparkles: true,
+  intensity: 'normal',
+  galaLights: true,
+  logoCrown: true,
+  footerScene: true,
+  mascot: true,
+  partyWearFilter: true,
+  festiveAccents: true,
+  visitorToggle: true,
+};
+
 export function getWebsiteEnvironment() {
   if (typeof window === 'undefined') return 'production';
   const host = String(window.location.hostname || '').toLowerCase();
@@ -97,17 +109,23 @@ export const DEFAULT_APP_CONFIG = {
   websiteEnhancements: {
     environment: 'production',
     winterChristmasEnabled: true,
+    newYearEnabled: false,
     activeSeasonalTheme: 'winter_christmas',
     features: DEFAULT_WINTER_FEATURES,
+    newYearFeatures: DEFAULT_NEW_YEAR_FEATURES,
     production: {
       winterChristmasEnabled: true,
+      newYearEnabled: false,
       activeSeasonalTheme: 'winter_christmas',
       features: DEFAULT_WINTER_FEATURES,
+      newYearFeatures: DEFAULT_NEW_YEAR_FEATURES,
     },
     preview: {
       winterChristmasEnabled: true,
+      newYearEnabled: false,
       activeSeasonalTheme: 'winter_christmas',
       features: DEFAULT_WINTER_FEATURES,
+      newYearFeatures: DEFAULT_NEW_YEAR_FEATURES,
     },
   },
 };
@@ -118,6 +136,7 @@ let inFlightConfigPromise = null;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 const VALID_SNOW_INTENSITIES = new Set(['gentle', 'normal', 'blizzard']);
+const VALID_NY_INTENSITIES = new Set(['gentle', 'normal', 'celebration']);
 
 function parseBoolFlag(primary, fallback, defVal = true) {
   if (typeof primary === 'boolean') return primary;
@@ -128,24 +147,41 @@ function parseBoolFlag(primary, fallback, defVal = true) {
 function parseEnvEnhancements(node, fallbackNode = null) {
   const src = node && typeof node === 'object' ? node : {};
   const fb = fallbackNode && typeof fallbackNode === 'object' ? fallbackNode : {};
-  const activeRaw = String(src.active_seasonal_theme ?? fb.active_seasonal_theme ?? '').trim();
-  const winterChristmasEnabled =
-    typeof src.winter_christmas_enabled === 'boolean'
-      ? src.winter_christmas_enabled
-      : typeof fb.winter_christmas_enabled === 'boolean'
-      ? fb.winter_christmas_enabled
-      : activeRaw
-      ? activeRaw !== 'none'
-      : true;
-  const activeSeasonalTheme =
-    activeRaw || (winterChristmasEnabled ? 'winter_christmas' : 'none');
+  const activeRaw = String(src.active_seasonal_theme ?? fb.active_seasonal_theme ?? '')
+    .toLowerCase()
+    .trim();
+
+  let activeSeasonalTheme = 'winter_christmas';
+  if (activeRaw === 'new_year') {
+    activeSeasonalTheme = 'new_year';
+  } else if (activeRaw === 'none') {
+    activeSeasonalTheme = 'none';
+  } else if (activeRaw === 'winter_christmas') {
+    activeSeasonalTheme = 'winter_christmas';
+  } else if (typeof src.new_year_enabled === 'boolean' && src.new_year_enabled) {
+    activeSeasonalTheme = 'new_year';
+  } else if (typeof src.winter_christmas_enabled === 'boolean') {
+    activeSeasonalTheme = src.winter_christmas_enabled ? 'winter_christmas' : 'none';
+  } else if (typeof fb.winter_christmas_enabled === 'boolean') {
+    activeSeasonalTheme = fb.winter_christmas_enabled ? 'winter_christmas' : 'none';
+  }
+
+  const winterChristmasEnabled = activeSeasonalTheme === 'winter_christmas';
+  const newYearEnabled = activeSeasonalTheme === 'new_year';
+
   const rawIntensity = String(src.snow_intensity ?? fb.snow_intensity ?? 'normal')
     .toLowerCase()
     .trim();
   const snowIntensity = VALID_SNOW_INTENSITIES.has(rawIntensity) ? rawIntensity : 'normal';
 
+  const rawNyIntensity = String(src.ny_intensity ?? fb.ny_intensity ?? 'normal')
+    .toLowerCase()
+    .trim();
+  const nyIntensity = VALID_NY_INTENSITIES.has(rawNyIntensity) ? rawNyIntensity : 'normal';
+
   return {
     winterChristmasEnabled,
+    newYearEnabled,
     activeSeasonalTheme,
     features: {
       snowfall: parseBoolFlag(src.snowfall, fb.snowfall, true),
@@ -157,6 +193,17 @@ function parseEnvEnhancements(node, fallbackNode = null) {
       winterWearFilter: parseBoolFlag(src.winter_wear_filter, fb.winter_wear_filter, true),
       festiveAccents: parseBoolFlag(src.festive_accents, fb.festive_accents, true),
       visitorToggle: parseBoolFlag(src.visitor_toggle, fb.visitor_toggle, true),
+    },
+    newYearFeatures: {
+      confettiSparkles: parseBoolFlag(src.ny_confetti_sparkles, fb.ny_confetti_sparkles, true),
+      intensity: nyIntensity,
+      galaLights: parseBoolFlag(src.ny_gala_lights, fb.ny_gala_lights, true),
+      logoCrown: parseBoolFlag(src.ny_logo_crown, fb.ny_logo_crown, true),
+      footerScene: parseBoolFlag(src.ny_footer_scene, fb.ny_footer_scene, true),
+      mascot: parseBoolFlag(src.ny_mascot, fb.ny_mascot, true),
+      partyWearFilter: parseBoolFlag(src.ny_party_wear_filter, fb.ny_party_wear_filter, true),
+      festiveAccents: parseBoolFlag(src.ny_festive_accents, fb.ny_festive_accents, true),
+      visitorToggle: parseBoolFlag(src.ny_visitor_toggle, fb.ny_visitor_toggle, true),
     },
   };
 }
@@ -202,10 +249,18 @@ function parseWebsiteEnhancements(raw, rawSchedule = null) {
     const ended = festiveSchedule.endAtMs > 0 && nowMs >= festiveSchedule.endAtMs;
     if (ended && festiveSchedule.autoTurnOff) {
       production.winterChristmasEnabled = false;
+      production.newYearEnabled = false;
       production.activeSeasonalTheme = 'none';
     } else if (started && !ended) {
-      production.winterChristmasEnabled = true;
-      production.activeSeasonalTheme = 'winter_christmas';
+      if (festiveSchedule.mobilePreset === 'new_year') {
+        production.winterChristmasEnabled = false;
+        production.newYearEnabled = true;
+        production.activeSeasonalTheme = 'new_year';
+      } else {
+        production.winterChristmasEnabled = true;
+        production.newYearEnabled = false;
+        production.activeSeasonalTheme = 'winter_christmas';
+      }
     }
   }
   const active = env === 'preview' ? preview : production;

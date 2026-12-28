@@ -1,0 +1,448 @@
+import React, { useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useHoliday } from '../../context/HolidayContext';
+
+const MAX_BURSTS = 220;
+
+/**
+ * Pre-renders 5 crisp offscreen canvases once for luxury champagne-gold & pearl
+ * New Year particles so the loop never calls ctx.shadowBlur per frame (60fps on mobile).
+ */
+function createNewYearSprites() {
+  const sprites = [];
+
+  // 0: Warm champagne-gold bokeh orb
+  {
+    const size = 28;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    g.addColorStop(0, 'rgba(255, 251, 235, 0.96)');
+    g.addColorStop(0.38, 'rgba(253, 230, 138, 0.52)');
+    g.addColorStop(0.75, 'rgba(217, 170, 56, 0.16)');
+    g.addColorStop(1, 'rgba(217, 170, 56, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+    ctx.fill();
+    sprites.push(c);
+  }
+
+  // 1: Delicate 4-point crisp gold diamond glint star
+  {
+    const size = 40;
+    const half = size / 2;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(half, half, 0, half, half, half);
+    g.addColorStop(0, 'rgba(255, 253, 240, 0.95)');
+    g.addColorStop(0.32, 'rgba(253, 224, 71, 0.45)');
+    g.addColorStop(1, 'rgba(253, 224, 71, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+
+    ctx.translate(half, half);
+    ctx.fillStyle = '#FFFDF5';
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const r = i % 2 === 0 ? 15 : 2.8;
+      const a = (Math.PI / 4) * i;
+      const px = Math.cos(a) * r;
+      const py = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#FDE68A';
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+    sprites.push(c);
+  }
+
+  // 2: Brushed metallic champagne-gold foil ribbon
+  {
+    const size = 24;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(4, 6, 20, 18);
+    g.addColorStop(0, '#B4831D');
+    g.addColorStop(0.42, '#FDE68A');
+    g.addColorStop(0.68, '#FEF9C3');
+    g.addColorStop(1, '#CA8A04');
+    ctx.fillStyle = g;
+    ctx.fillRect(3, 8, 18, 7);
+    sprites.push(c);
+  }
+
+  // 3: Warm pearl-ivory foil confetti
+  {
+    const size = 22;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(3, 6, 19, 16);
+    g.addColorStop(0, '#E8DCC0');
+    g.addColorStop(0.5, '#FFFDF7');
+    g.addColorStop(1, '#F3E8CC');
+    ctx.fillStyle = g;
+    ctx.fillRect(4, 7, 14, 7);
+    sprites.push(c);
+  }
+
+  // 4: Subtle alpine-sapphire accent confetti (Andes brand nod)
+  {
+    const size = 22;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(3, 6, 19, 16);
+    g.addColorStop(0, '#0A6FD8');
+    g.addColorStop(0.55, '#7DD3FC');
+    g.addColorStop(1, '#0284C7');
+    ctx.fillStyle = g;
+    ctx.fillRect(4, 7, 14, 7);
+    sprites.push(c);
+  }
+
+  return sprites;
+}
+
+const NY_INTENSITY_MULTIPLIERS = {
+  gentle: { density: 0.5, speed: 0.8, sway: 0.85 },
+  normal: { density: 1.0, speed: 1.0, sway: 1.0 },
+  celebration: { density: 1.6, speed: 1.25, sway: 1.25 },
+};
+
+function makeFallingParticle(width, height, { randomY = false } = {}) {
+  const z = 0.25 + Math.random() * 0.75;
+  const r = Math.random();
+  let spriteIdx = 2; // gold ribbon
+  if (r > 0.88) spriteIdx = 4; // sparse sapphire accent (12%)
+  else if (r > 0.64) spriteIdx = 1; // 4-point star
+  else if (r > 0.42) spriteIdx = 3; // pearl ivory ribbon
+  else if (r > 0.24) spriteIdx = 0; // bokeh orb
+
+  const baseSize =
+    spriteIdx === 1
+      ? 11 + z * 11
+      : spriteIdx === 0
+      ? 7 + z * 10
+      : 8 + z * 8.5;
+
+  return {
+    kind: 'fall',
+    x: Math.random() * width,
+    y: randomY ? Math.random() * height : -18 - Math.random() * 80,
+    z,
+    vx: (Math.random() - 0.5) * 14 * z,
+    vy: (spriteIdx === 0 ? 18 + Math.random() * 20 : 26 + Math.random() * 34) * (0.5 + z * 0.65),
+    size: baseSize,
+    swayPhase: Math.random() * Math.PI * 2,
+    swayAmp: (0.28 + Math.random() * 0.55) * z,
+    rot: Math.random() * Math.PI * 2,
+    rotSpeed: (Math.random() - 0.5) * (spriteIdx >= 2 ? 1.8 : 0.6),
+    tilt: Math.random() * Math.PI * 2,
+    tiltSpeed: (1.2 + Math.random() * 2.2) * (Math.random() > 0.5 ? 1 : -1),
+    spriteIdx,
+    alpha: spriteIdx === 1 ? 0.55 + z * 0.4 : 0.36 + z * 0.48,
+  };
+}
+
+function makeBubbleParticle(width, height, { randomY = false } = {}) {
+  const z = 0.25 + Math.random() * 0.65;
+  return {
+    kind: 'bubble',
+    x: Math.random() * width,
+    y: randomY ? Math.random() * height : height + 10 + Math.random() * 50,
+    z,
+    vy: -(16 + Math.random() * 22) * (0.5 + z * 0.7),
+    r: 1.5 + z * 2.8,
+    swayPhase: Math.random() * Math.PI * 2,
+    alpha: 0.22 + z * 0.32,
+  };
+}
+
+export default function NewYearSparklesCanvas() {
+  const { isNewYear, flurryActive, newYearFeatures } = useHoliday();
+  const active = isNewYear && newYearFeatures?.confettiSparkles !== false;
+  const intensityKey = newYearFeatures?.intensity || 'normal';
+  const location = useLocation();
+  const canvasRef = useRef(null);
+  const flurryRef = useRef(flurryActive);
+
+  useEffect(() => {
+    flurryRef.current = flurryActive;
+  }, [flurryActive]);
+
+  useEffect(() => {
+    if (!active) return undefined;
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) return undefined;
+
+    const sprites = createNewYearSprites();
+    const intensity =
+      NY_INTENSITY_MULTIPLIERS[intensityKey] || NY_INTENSITY_MULTIPLIERS.normal;
+    const prefersReduced =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const getFallCount = () => {
+      if (prefersReduced) return Math.max(12, Math.round(18 * intensity.density));
+      const base = width >= 768 ? 58 : 32;
+      return Math.max(16, Math.round(base * intensity.density));
+    };
+
+    const getBubbleCount = () => {
+      if (prefersReduced) return 0;
+      const base = width >= 768 ? 22 : 12;
+      return Math.max(8, Math.round(base * intensity.density));
+    };
+
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(width * dpr));
+      canvas.height = Math.max(1, Math.floor(height * dpr));
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+
+    const particles = [];
+    for (let i = 0; i < getFallCount(); i++) {
+      particles.push(makeFallingParticle(width, height, { randomY: true }));
+    }
+    const bubbles = [];
+    for (let i = 0; i < getBubbleCount(); i++) {
+      bubbles.push(makeBubbleParticle(width, height, { randomY: true }));
+    }
+    const burstPool = [];
+
+    const spawnBurst = (x, y, count = 14) => {
+      const clamped = Math.min(count, 40);
+      for (let i = 0; i < clamped; i++) {
+        if (burstPool.length >= MAX_BURSTS) burstPool.shift();
+        const angle = -Math.PI + Math.random() * Math.PI;
+        const speed = 40 + Math.random() * 140;
+        const roll = Math.random();
+        const spriteIdx = roll > 0.52 ? 1 : roll > 0.25 ? 2 : roll > 0.08 ? 3 : 4;
+        burstPool.push({
+          x: x + (Math.random() - 0.5) * 22,
+          y: y + (Math.random() - 0.5) * 6,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - (25 + Math.random() * 45),
+          size: spriteIdx === 1 ? 10 + Math.random() * 9 : 7 + Math.random() * 6,
+          life: 0,
+          maxLife: 0.78 + Math.random() * 0.42,
+          spriteIdx,
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 4.2,
+        });
+      }
+    };
+
+    const onFestiveBurst = (e) => {
+      const d = e?.detail || {};
+      if (typeof d.x === 'number' && typeof d.y === 'number') {
+        spawnBurst(d.x, d.y, Number(d.count) || 14);
+      }
+    };
+
+    let mouseBreezeTarget = 0;
+    let mouseBreeze = 0;
+    const onPointerMove = (e) => {
+      const norm = (e.clientX / Math.max(1, width)) * 2 - 1;
+      mouseBreezeTarget = norm * 18;
+    };
+
+    const hoverCooldowns = new WeakMap();
+    const onMouseOver = (e) => {
+      if (prefersReduced) return;
+      const target =
+        e.target && typeof e.target.closest === 'function'
+          ? e.target.closest('[data-snow-pile]')
+          : null;
+      if (!target) return;
+      const now = performance.now();
+      const last = hoverCooldowns.get(target) || 0;
+      if (now - last < 350) return;
+      hoverCooldowns.set(target, now);
+      const rect = target.getBoundingClientRect();
+      if (rect.width < 20 || rect.top < 0 || rect.top > height) return;
+      const bx = Math.max(
+        rect.left + 12,
+        Math.min(rect.right - 12, e.clientX || rect.left + rect.width / 2)
+      );
+      spawnBurst(bx, rect.top + 1, 5 + Math.floor(Math.random() * 3));
+    };
+
+    const onResize = () => {
+      resize();
+      const wantFall = getFallCount();
+      while (particles.length < wantFall) {
+        particles.push(makeFallingParticle(width, height, { randomY: true }));
+      }
+      const wantBub = getBubbleCount();
+      while (bubbles.length < wantBub) {
+        bubbles.push(makeBubbleParticle(width, height, { randomY: true }));
+      }
+    };
+
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('mouseover', onMouseOver, { passive: true });
+    window.addEventListener('andes:snow-puff', onFestiveBurst);
+
+    let rafId = null;
+    let lastTime = performance.now();
+    let elapsed = 0;
+
+    const tick = (now) => {
+      if (document.hidden) {
+        lastTime = now;
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      elapsed += dt;
+
+      const isFlurry = flurryRef.current;
+      mouseBreeze += (mouseBreezeTarget - mouseBreeze) * Math.min(1, dt * 3);
+      const wind =
+        (Math.sin(elapsed * 0.4) * (isFlurry ? 30 : 10) + mouseBreeze) * intensity.sway;
+
+      ctx.clearRect(0, 0, width, height);
+
+      // Background layer: slow rising champagne effervescence micro-bubbles
+      for (let i = 0; i < bubbles.length; i++) {
+        const b = bubbles[i];
+        b.y += b.vy * intensity.speed * dt;
+        b.x += Math.sin(elapsed * 1.1 + b.swayPhase) * 10 * dt;
+        if (b.y < -12) {
+          Object.assign(b, makeBubbleParticle(width, height, { randomY: false }));
+          continue;
+        }
+        ctx.globalAlpha = b.alpha;
+        ctx.strokeStyle = '#EAB308';
+        ctx.lineWidth = 0.85;
+        ctx.fillStyle = 'rgba(255, 251, 235, 0.55)';
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Main layer: drifting metallic confetti ribbons & crisp gold starlight
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        const sway = Math.sin(elapsed * 1.2 + p.swayPhase) * p.swayAmp * 30 * intensity.sway;
+        const speedMul = (isFlurry ? 1.55 : prefersReduced ? 0.55 : 1) * intensity.speed;
+
+        p.x += (p.vx + wind * p.z + sway) * dt;
+        p.y += p.vy * speedMul * dt;
+        p.rot += p.rotSpeed * dt;
+        p.tilt += p.tiltSpeed * dt;
+
+        if (p.x < -28) p.x = width + 24;
+        else if (p.x > width + 28) p.x = -24;
+
+        if (p.y > height + 26) {
+          Object.assign(p, makeFallingParticle(width, height, { randomY: false }));
+          continue;
+        }
+
+        const sprite = sprites[p.spriteIdx];
+        const twinkle =
+          p.spriteIdx === 1 ? 0.72 + 0.28 * Math.sin(elapsed * 3.4 + p.swayPhase) : 1;
+        ctx.globalAlpha = p.alpha * twinkle;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        if (p.spriteIdx >= 2) {
+          const scaleY = 0.3 + 0.7 * Math.abs(Math.cos(p.tilt));
+          ctx.scale(1, scaleY);
+        }
+        ctx.drawImage(sprite, -p.size / 2, -p.size / 2, p.size, p.size);
+        ctx.restore();
+      }
+
+      // Interactive sparkle / confetti bursts
+      for (let i = burstPool.length - 1; i >= 0; i--) {
+        const b = burstPool[i];
+        b.life += dt;
+        if (b.life >= b.maxLife) {
+          burstPool.splice(i, 1);
+          continue;
+        }
+        b.vy += 205 * dt;
+        b.vx *= 0.972;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.rot += b.rotSpeed * dt;
+        const alpha = 1 - b.life / b.maxLife;
+        const sprite = sprites[b.spriteIdx];
+        ctx.globalAlpha = alpha * 0.96;
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.rot);
+        ctx.drawImage(sprite, -b.size / 2, -b.size / 2, b.size, b.size);
+        ctx.restore();
+      }
+
+      // Warm champagne mist along bottom 14px viewport edge
+      ctx.globalAlpha = 1;
+      const mist = ctx.createLinearGradient(0, height - 14, 0, height);
+      mist.addColorStop(0, 'rgba(253, 246, 227, 0)');
+      mist.addColorStop(1, 'rgba(253, 246, 227, 0.36)');
+      ctx.fillStyle = mist;
+      ctx.fillRect(0, height - 14, width, 14);
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const onVisibilityChange = () => {
+      if (!document.hidden) lastTime = performance.now();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    rafId = window.requestAnimationFrame(tick);
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('mouseover', onMouseOver);
+      window.removeEventListener('andes:snow-puff', onFestiveBurst);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [active, intensityKey, location.pathname]);
+
+  if (!active) return null;
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="fixed inset-0 pointer-events-none z-[115]"
+    />
+  );
+}

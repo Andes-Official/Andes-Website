@@ -1,18 +1,19 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  DEFAULT_NEW_YEAR_FEATURES,
   DEFAULT_WINTER_FEATURES,
   fetchAppConfig,
   getWebsiteEnvironment,
 } from '../services/appConfigService';
 
 /**
- * Single master fallback switch to enable or retire the seasonal winter / holiday UI.
+ * Master fallback switch to enable or retire seasonal themes on the website.
  * Live Admin Portal toggles override this via `store_settings/config.website_enhancements`.
  */
 export const HOLIDAY_SEASON_ACTIVE = true;
 
 const STORAGE_KEY = 'andes_holiday_theme_v1';
-const REMOTE_CACHE_KEY = `andes_remote_winter_v2_${getWebsiteEnvironment()}`;
+const REMOTE_CACHE_KEY = `andes_remote_theme_v3_${getWebsiteEnvironment()}`;
 const LEGACY_REMOTE_CACHE_KEY = 'andes_remote_winter_v1';
 const REMOTE_REFRESH_THROTTLE_MS = 30000;
 const FLURRY_DURATION_MS = 6000;
@@ -25,8 +26,12 @@ const PILE_STEP_MS = 500;
 const defaultHolidayContext = {
   seasonActive: HOLIDAY_SEASON_ACTIVE,
   holidayEnabled: false,
+  activeTheme: 'none',
+  isWinter: false,
+  isNewYear: false,
   flurryActive: false,
   features: DEFAULT_WINTER_FEATURES,
+  newYearFeatures: DEFAULT_NEW_YEAR_FEATURES,
   toggleHoliday: () => {},
   setHolidayEnabled: () => {},
   triggerFlurry: () => {},
@@ -35,7 +40,7 @@ const defaultHolidayContext = {
 const HolidayContext = createContext(defaultHolidayContext);
 
 /**
- * Dispatches a festive snow-puff burst rendered by WinterSnowfallCanvas.
+ * Dispatches a festive burst rendered by WinterSnowfallCanvas or NewYearSparklesCanvas.
  */
 export function emitSnowPuff(x, y, count = 14) {
   if (typeof window === 'undefined') return;
@@ -46,12 +51,24 @@ export function emitSnowPuff(x, y, count = 14) {
   );
 }
 
+export function emitFestiveBurst(x, y, count = 14) {
+  emitSnowPuff(x, y, count);
+}
+
+function normalizeThemeKey(raw) {
+  const s = String(raw || '').toLowerCase().trim();
+  if (s === 'new_year') return 'new_year';
+  if (s === 'none') return 'none';
+  return 'winter_christmas';
+}
+
 function readInitialRemoteState() {
   const fallback = {
-    enabled: HOLIDAY_SEASON_ACTIVE,
+    activeTheme: HOLIDAY_SEASON_ACTIVE ? 'winter_christmas' : 'none',
     features: DEFAULT_WINTER_FEATURES,
+    newYearFeatures: DEFAULT_NEW_YEAR_FEATURES,
   };
-  if (!HOLIDAY_SEASON_ACTIVE) return { enabled: false, features: DEFAULT_WINTER_FEATURES };
+  if (!HOLIDAY_SEASON_ACTIVE) return fallback;
   if (typeof window === 'undefined') return fallback;
   try {
     const saved = window.sessionStorage.getItem(REMOTE_CACHE_KEY);
@@ -59,17 +76,24 @@ function readInitialRemoteState() {
       const parsed = JSON.parse(saved);
       if (parsed && typeof parsed === 'object') {
         return {
-          enabled: typeof parsed.enabled === 'boolean' ? parsed.enabled : HOLIDAY_SEASON_ACTIVE,
+          activeTheme: normalizeThemeKey(parsed.activeTheme),
           features: {
             ...DEFAULT_WINTER_FEATURES,
             ...(parsed.features && typeof parsed.features === 'object' ? parsed.features : {}),
+          },
+          newYearFeatures: {
+            ...DEFAULT_NEW_YEAR_FEATURES,
+            ...(parsed.newYearFeatures && typeof parsed.newYearFeatures === 'object'
+              ? parsed.newYearFeatures
+              : {}),
           },
         };
       }
     }
     const legacy = window.sessionStorage.getItem(LEGACY_REMOTE_CACHE_KEY);
-    if (legacy === 'off') return { enabled: false, features: DEFAULT_WINTER_FEATURES };
-    if (legacy === 'on') return { enabled: true, features: DEFAULT_WINTER_FEATURES };
+    if (legacy === 'off') {
+      return { ...fallback, activeTheme: 'none' };
+    }
   } catch {
     // Storage unavailable; fall back to seasonal default
   }
@@ -95,8 +119,12 @@ export function HolidayProvider({ children }) {
   const [flurryActive, setFlurryActive] = useState(false);
 
   const features = remoteState.features || DEFAULT_WINTER_FEATURES;
-  const seasonActive = HOLIDAY_SEASON_ACTIVE && remoteState.enabled;
+  const newYearFeatures = remoteState.newYearFeatures || DEFAULT_NEW_YEAR_FEATURES;
+  const activeTheme = HOLIDAY_SEASON_ACTIVE ? (remoteState.activeTheme || 'none') : 'none';
+  const seasonActive = HOLIDAY_SEASON_ACTIVE && activeTheme !== 'none';
   const holidayEnabled = seasonActive && localEnabled;
+  const isWinter = holidayEnabled && activeTheme === 'winter_christmas';
+  const isNewYear = holidayEnabled && activeTheme === 'new_year';
 
   const flurryTimerRef = useRef(null);
   const pileTimerRef = useRef(null);
@@ -130,10 +158,15 @@ export function HolidayProvider({ children }) {
   }, [setHolidayEnabled]);
 
   const triggerFlurry = useCallback(() => {
-    if (!seasonActive || features.snowfall === false) return;
+    if (!seasonActive) return;
+    if (activeTheme === 'winter_christmas' && features.snowfall === false) return;
+    if (activeTheme === 'new_year' && newYearFeatures.confettiSparkles === false) return;
+
     setHolidayEnabled(true);
     setFlurryActive(true);
-    setPileScale(PILE_FLURRY_SCALE);
+    if (activeTheme === 'winter_christmas') {
+      setPileScale(PILE_FLURRY_SCALE);
+    }
 
     if (typeof window !== 'undefined') {
       const w = window.innerWidth || 1200;
@@ -147,12 +180,14 @@ export function HolidayProvider({ children }) {
     }
     flurryTimerRef.current = window.setTimeout(() => {
       setFlurryActive(false);
-      setPileScale(PILE_MAX_SCALE);
+      if (activeTheme === 'winter_christmas') {
+        setPileScale(PILE_MAX_SCALE);
+      }
       flurryTimerRef.current = null;
     }, FLURRY_DURATION_MS);
-  }, [seasonActive, features.snowfall, setHolidayEnabled, setPileScale]);
+  }, [seasonActive, activeTheme, features.snowfall, newYearFeatures.confettiSparkles, setHolidayEnabled, setPileScale]);
 
-  // Sync live Admin Portal toggle & granular feature flags from Firestore store_settings/config
+  // Sync live Admin Portal theme & granular feature flags from Firestore store_settings/config
   useEffect(() => {
     if (!HOLIDAY_SEASON_ACTIVE || typeof window === 'undefined') return undefined;
     let cancelled = false;
@@ -166,11 +201,22 @@ export function HolidayProvider({ children }) {
         const cfg = await fetchAppConfig(force);
         if (cancelled) return;
         const enh = cfg?.websiteEnhancements;
+        const nextTheme = enh?.activeSeasonalTheme
+          ? normalizeThemeKey(enh.activeSeasonalTheme)
+          : enh?.winterChristmasEnabled === false
+          ? 'none'
+          : 'winter_christmas';
         const nextState = {
-          enabled: enh?.winterChristmasEnabled !== false,
+          activeTheme: nextTheme,
           features: {
             ...DEFAULT_WINTER_FEATURES,
             ...(enh?.features && typeof enh.features === 'object' ? enh.features : {}),
+          },
+          newYearFeatures: {
+            ...DEFAULT_NEW_YEAR_FEATURES,
+            ...(enh?.newYearFeatures && typeof enh.newYearFeatures === 'object'
+              ? enh.newYearFeatures
+              : {}),
           },
         };
         setRemoteState(nextState);
@@ -193,23 +239,31 @@ export function HolidayProvider({ children }) {
     };
   }, []);
 
-  // Sync root theme attribute & gentle snow accumulation growth
+  // Sync root theme attributes & gentle snow accumulation growth (Winter only)
   useEffect(() => {
     if (typeof document === 'undefined') return undefined;
     const root = document.documentElement;
-    root.dataset.holidayTheme = holidayEnabled ? 'winter' : 'off';
-    root.dataset.holidaySnow = holidayEnabled && features.snowfall !== false ? 'on' : 'off';
+    root.dataset.holidayTheme = !holidayEnabled
+      ? 'off'
+      : activeTheme === 'new_year'
+      ? 'new_year'
+      : 'winter';
+    root.dataset.holidaySnow = isWinter && features.snowfall !== false ? 'on' : 'off';
+    root.dataset.holidaySparkle =
+      isNewYear && newYearFeatures.confettiSparkles !== false ? 'on' : 'off';
 
     if (pileTimerRef.current) {
       window.clearInterval(pileTimerRef.current);
       pileTimerRef.current = null;
     }
 
-    if (!holidayEnabled || features.snowfall === false) {
-      setFlurryActive(false);
-      if (flurryTimerRef.current) {
-        window.clearTimeout(flurryTimerRef.current);
-        flurryTimerRef.current = null;
+    if (!isWinter || features.snowfall === false) {
+      if (!holidayEnabled) {
+        setFlurryActive(false);
+        if (flurryTimerRef.current) {
+          window.clearTimeout(flurryTimerRef.current);
+          flurryTimerRef.current = null;
+        }
       }
       root.style.removeProperty('--snow-pile-scale');
       return undefined;
@@ -247,7 +301,7 @@ export function HolidayProvider({ children }) {
         pileTimerRef.current = null;
       }
     };
-  }, [holidayEnabled, features.snowfall, setPileScale]);
+  }, [holidayEnabled, activeTheme, isWinter, isNewYear, features.snowfall, newYearFeatures.confettiSparkles, setPileScale]);
 
   useEffect(() => {
     return () => {
@@ -260,8 +314,12 @@ export function HolidayProvider({ children }) {
     () => ({
       seasonActive,
       holidayEnabled,
+      activeTheme,
+      isWinter,
+      isNewYear,
       flurryActive,
       features,
+      newYearFeatures,
       toggleHoliday,
       setHolidayEnabled,
       triggerFlurry,
@@ -269,8 +327,12 @@ export function HolidayProvider({ children }) {
     [
       seasonActive,
       holidayEnabled,
+      activeTheme,
+      isWinter,
+      isNewYear,
       flurryActive,
       features,
+      newYearFeatures,
       toggleHoliday,
       setHolidayEnabled,
       triggerFlurry,

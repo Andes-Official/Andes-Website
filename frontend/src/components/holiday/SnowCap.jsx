@@ -245,12 +245,41 @@ function PineTreeSilhouette({ x, y, scale = 1 }) {
   );
 }
 
+function MidnightFlutesSilhouette() {
+  return (
+    <svg
+      viewBox="0 0 110 86"
+      aria-hidden="true"
+      className="pointer-events-none select-none w-20 sm:w-28 h-[62px] sm:h-[78px]"
+    >
+      <circle cx="55" cy="24" r="20" fill="#FDE68A" fillOpacity="0.16" className="holiday-ny-shimmer" />
+      <path
+        d="M55,6 L57.5,16.5 L68,19 L57.5,21.5 L55,32 L52.5,21.5 L42,19 L52.5,16.5 Z"
+        fill="#FDE68A"
+        className="holiday-ny-shimmer"
+      />
+      <g transform="translate(42, 78) rotate(-14)">
+        <path d="M-8,-46 L8,-46 L5.5,-20 C5,-16 -5,-16 -5.5,-20 Z" fill="#FDE68A" fillOpacity="0.28" stroke="#FDE68A" strokeWidth="1.5" />
+        <path d="M-6.4,-35 L6.4,-35 L5,-20 C4.5,-16.5 -4.5,-16.5 -5,-20 Z" fill="#F59E0B" fillOpacity="0.72" />
+        <line x1="0" y1="-17" x2="0" y2="-2" stroke="#FDE68A" strokeWidth="2.1" />
+        <ellipse cx="0" cy="-1.5" rx="8.5" ry="2.2" fill="#FDE68A" />
+      </g>
+      <g transform="translate(68, 78) rotate(14)">
+        <path d="M-8,-46 L8,-46 L5.5,-20 C5,-16 -5,-16 -5.5,-20 Z" fill="#FDE68A" fillOpacity="0.28" stroke="#FDE68A" strokeWidth="1.5" />
+        <path d="M-6.4,-35 L6.4,-35 L5,-20 C4.5,-16.5 -4.5,-16.5 -5,-20 Z" fill="#FDE68A" fillOpacity="0.78" />
+        <line x1="0" y1="-17" x2="0" y2="-2" stroke="#FDE68A" strokeWidth="2.1" />
+        <ellipse cx="0" cy="-1.5" rx="8.5" ry="2.2" fill="#FDE68A" />
+      </g>
+    </svg>
+  );
+}
+
 export default function SnowCap({
   variant = 'ledge',
   icicles = false,
   className = '',
 }) {
-  const { holidayEnabled, features } = useHoliday();
+  const { isWinter, isNewYear, features, newYearFeatures } = useHoliday();
   const rawId = useId();
   const safeId = rawId.replace(/:/g, '');
   const [pinesShaking, setPinesShaking] = useState(false);
@@ -262,7 +291,128 @@ export default function SnowCap({
     };
   }, []);
 
-  if (!holidayEnabled) return null;
+  if (!isWinter && !isNewYear) return null;
+
+  if (isNewYear) {
+    if (variant === 'footer-drift') {
+      if (newYearFeatures?.footerScene === false) return null;
+      const handleCrestTap = (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        emitSnowPuff(rect.left + rect.width * 0.5, rect.top + 12, 16);
+      };
+      const handleFireworksTap = (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        emitSnowPuff(rect.left + rect.width * 0.5, rect.top + 18, 16);
+        window.dispatchEvent(new CustomEvent('andes:new-year-fireworks'));
+      };
+      return (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none select-none relative w-full overflow-hidden bg-transparent h-[96px] sm:h-[112px] ${className}`}
+        >
+          <svg
+            viewBox="0 0 1440 96"
+            preserveAspectRatio="none"
+            className="relative z-[1] w-full h-full block"
+          >
+            <defs>
+              <linearGradient id={`ny-sky-${safeId}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#081A31" stopOpacity="0" />
+                <stop offset="55%" stopColor="#0F2544" stopOpacity="0.4" />
+                <stop offset="100%" stopColor="#081A31" stopOpacity="1" />
+              </linearGradient>
+              <linearGradient id={`ny-gold-line-${safeId}`} x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="#D4AF37" stopOpacity="0" />
+                <stop offset="25%" stopColor="#FDE68A" stopOpacity="0.7" />
+                <stop offset="50%" stopColor="#FFF7D6" stopOpacity="0.95" />
+                <stop offset="75%" stopColor="#FDE68A" stopOpacity="0.7" />
+                <stop offset="100%" stopColor="#D4AF37" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <rect x="0" y="0" width="1440" height="96" fill={`url(#ny-sky-${safeId})`} />
+            {/* Distant skyline silhouettes */}
+            <path
+              d="M0,96 L0,64 L48,64 L48,50 L82,50 L82,68 L130,68 L130,42 L176,42 L176,66 L236,66 L236,54 L288,54 L288,68 L350,68 L350,36 L390,36 L390,62 L444,62 L444,50 L504,50 L504,70 L580,70 L580,46 L628,46 L628,62 L690,62 L690,30 L728,30 L728,60 L788,60 L788,48 L848,48 L848,66 L916,66 L916,40 L962,40 L962,64 L1030,64 L1030,52 L1086,52 L1086,68 L1148,68 L1148,44 L1198,44 L1198,64 L1264,64 L1264,54 L1328,54 L1328,68 L1388,68 L1388,50 L1440,50 L1440,96 Z"
+              fill="#0D223D"
+            />
+            {/* Foreground midnight skyline anchoring smoothly into #081A31 */}
+            <path
+              d="M0,96 L0,76 L72,76 L72,62 L116,62 L116,74 L196,74 L196,56 L248,56 L248,74 L320,74 L320,64 L410,64 L410,78 L520,78 L520,58 L568,58 L568,74 L656,74 L656,64 L760,64 L760,76 L868,76 L868,58 L924,58 L924,74 L1012,74 L1012,62 L1076,62 L1076,78 L1178,78 L1178,60 L1232,60 L1232,76 L1342,76 L1342,64 L1440,64 L1440,96 Z"
+              fill="#081A31"
+            />
+            {/* Tiny warm golden lit windows */}
+            <g fill="#FDE68A" fillOpacity="0.58">
+              <rect x="142" y="50" width="4" height="5" />
+              <rect x="156" y="58" width="4" height="5" />
+              <rect x="364" y="44" width="4" height="6" />
+              <rect x="374" y="54" width="4" height="5" />
+              <rect x="704" y="40" width="5" height="6" />
+              <rect x="714" y="50" width="4" height="5" />
+              <rect x="932" y="48" width="4" height="5" />
+              <rect x="944" y="56" width="4" height="4" />
+              <rect x="1162" y="52" width="4" height="5" />
+              <rect x="1174" y="52" width="4" height="5" />
+            </g>
+            {/* Delicate twinkling stars along horizon sky */}
+            <g fill="#FEF9C3" className="holiday-ny-shimmer">
+              <circle cx="240" cy="18" r="1.5" />
+              <circle cx="510" cy="12" r="1.3" />
+              <circle cx="820" cy="16" r="1.6" />
+              <circle cx="1095" cy="14" r="1.4" />
+              <circle cx="1290" cy="20" r="1.3" />
+            </g>
+            {/* Hairline champagne horizon glow */}
+            <rect x="0" y="94" width="1440" height="2" fill={`url(#ny-gold-line-${safeId})`} />
+          </svg>
+
+          {/* Left interactive brushed-gold 2027 crest */}
+          <button
+            type="button"
+            onClick={handleCrestTap}
+            aria-label="Celebrate 2027"
+            title="Celebrate 2027"
+            className="pointer-events-auto cursor-pointer bg-transparent border-0 p-0 focus:outline-none absolute left-4 sm:left-8 lg:left-16 bottom-[16px] sm:bottom-[20px] z-[3] flex items-center gap-2"
+          >
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/45 bg-[#081A31]/85 px-3.5 py-1 shadow-[0_0_18px_rgba(253,230,138,0.22)]">
+              <span className="text-amber-300 text-xs holiday-ny-shimmer">✦</span>
+              <span className="font-display font-extrabold tracking-[0.14em] text-sm sm:text-base bg-gradient-to-r from-[#FFF7D6] via-[#FDE68A] to-[#D4AF37] bg-clip-text text-transparent">
+                2027
+              </span>
+              <span className="text-amber-300 text-xs holiday-ny-shimmer">✦</span>
+            </span>
+          </button>
+
+          {/* Right interactive champagne flutes launching sky fireworks */}
+          <button
+            type="button"
+            onClick={handleFireworksTap}
+            aria-label="Launch New Year fireworks"
+            title="Launch fireworks"
+            className="pointer-events-auto cursor-pointer bg-transparent border-0 p-0 focus:outline-none absolute right-2 sm:right-6 lg:right-14 bottom-[10px] sm:bottom-[14px] z-[3]"
+          >
+            <MidnightFlutesSilhouette />
+          </button>
+        </div>
+      );
+    }
+
+    if (newYearFeatures?.confettiSparkles === false && newYearFeatures?.festiveAccents === false) {
+      return null;
+    }
+    return (
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none select-none absolute top-0 left-5 right-5 z-[22] h-[2px] flex items-center justify-center ${className}`}
+        style={{
+          background:
+            'linear-gradient(90deg, transparent, rgba(229,193,88,0.75), rgba(255,247,214,0.95), rgba(229,193,88,0.75), transparent)',
+        }}
+      >
+        <span className="block w-1.5 h-1.5 rotate-45 bg-[#FFF7D6] shadow-[0_0_6px_rgba(253,230,138,0.9)]" />
+      </span>
+    );
+  }
+
   if (variant === 'footer-drift' && features?.footerScene === false) return null;
   if (variant !== 'footer-drift' && features?.snowfall === false) return null;
 
