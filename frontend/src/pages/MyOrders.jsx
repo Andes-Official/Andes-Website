@@ -17,6 +17,14 @@ import { checkPhonePePaymentStatus } from '../services/paymentService';
 import { fetchAppConfig } from '../services/appConfigService';
 import { getActiveSubscriptionSummary } from '../services/subscriptionService';
 import { getTierTheme } from '../utils/tierTheme';
+import {
+  extractOrderAddress,
+  extractOrderServiceEntries,
+  formatOrderDisplayNumber,
+  formatWalkInCollectionSchedule,
+  getOrderFulfillmentInfo,
+  isPastOrderStatus,
+} from '../utils/orderFulfillment';
 import ConfirmModal from '../components/common/ConfirmModal';
 import OrderHelpModal from '../components/OrderHelpModal';
 import {
@@ -38,6 +46,7 @@ import {
   FaClock,
   FaLifeRing,
   FaExternalLinkAlt,
+  FaStore,
 } from 'react-icons/fa';
 
 const GOOGLE_REVIEW_URL = 'https://maps.app.goo.gl/vyhuTfA5ZEgF4wi48?g_st=iw';
@@ -51,23 +60,57 @@ const TRACKING_STEPS = [
   { id: 'delivered', label: 'Delivered', icon: FaHome, match: ['deliver', 'completed'] },
 ];
 
-const PAST_STATUS_LIST = ['completed', 'delivered', 'cancelled'];
+const WALKIN_STORE_PICKUP_STEPS = [
+  { id: 'dropped_at_store', label: 'Dropped at store', icon: FaStore, match: ['pending', 'placed', 'confirm', 'reached', 'picked', 'intake', 'received'] },
+  { id: 'processing', label: 'In laundry care', icon: FaTshirt, match: ['process', 'wash', 'iron', 'dry'] },
+  { id: 'ready_for_pickup', label: 'Ready for pickup', icon: FaBox, match: ['ready'] },
+  { id: 'collected', label: 'Collected', icon: FaCheckCircle, match: ['deliver', 'completed', 'collected'] },
+];
+
+const WALKIN_HOME_DELIVERY_STEPS = [
+  { id: 'dropped_at_store', label: 'Dropped at store', icon: FaStore, match: ['pending', 'placed', 'confirm', 'reached', 'picked', 'intake', 'received'] },
+  { id: 'processing', label: 'In laundry care', icon: FaTshirt, match: ['process', 'wash', 'iron', 'dry'] },
+  { id: 'ready_for_delivery', label: 'Ready for delivery', icon: FaBox, match: ['ready'] },
+  { id: 'out_for_delivery', label: 'Out for delivery', icon: FaTruck, match: ['delivery partner on the way', 'out for delivery'] },
+  { id: 'delivered', label: 'Delivered', icon: FaHome, match: ['deliver', 'completed'] },
+];
+
+function getFulfillmentBadgeClass(tone) {
+  switch (tone) {
+    case 'blue':
+      return 'bg-blue-50 text-blue-800 border-blue-200';
+    case 'indigo':
+      return 'bg-indigo-50 text-indigo-800 border-indigo-200';
+    case 'emerald':
+      return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+    case 'amber':
+      return 'bg-amber-50 text-amber-800 border-amber-200';
+    default:
+      return 'bg-slate-100 text-slate-700 border-slate-200';
+  }
+}
+
+function getTimelineStepsForOrder(fulfillment) {
+  if (fulfillment?.isStorePickup) return WALKIN_STORE_PICKUP_STEPS;
+  if (fulfillment?.isWalkInHomeDelivery) return WALKIN_HOME_DELIVERY_STEPS;
+  return TRACKING_STEPS;
+}
 
 function isUnconfirmedStatus(rawStatus) {
   const s = String(rawStatus || 'pending').toLowerCase().trim();
   return !s || s === 'pending' || s === 'placed' || s === 'order placed' || s === 'unconfirmed' || s === 'confirming';
 }
 
-function getStepIndex(rawStatus) {
+function getStepIndex(rawStatus, steps = TRACKING_STEPS) {
   const s = String(rawStatus || 'pending').toLowerCase();
   if (s.includes('cancel')) return -2;
-  if (isUnconfirmedStatus(s)) return -1;
-  for (let i = TRACKING_STEPS.length - 1; i >= 0; i--) {
-    if (TRACKING_STEPS[i].match.some((m) => s.includes(m))) {
+  if (steps === TRACKING_STEPS && isUnconfirmedStatus(s)) return -1;
+  for (let i = steps.length - 1; i >= 0; i--) {
+    if (steps[i].match.some((m) => s.includes(m))) {
       return i;
     }
   }
-  return -1;
+  return steps === TRACKING_STEPS ? -1 : 0;
 }
 
 function getPickupScheduleInfo(order) {
@@ -105,9 +148,24 @@ function getPickupScheduleInfo(order) {
   return { isFutureDay, displayPickup, displayDrop };
 }
 
-function formatStatusLabel(rawStatus) {
+function formatStatusLabel(rawStatus, fulfillment = null) {
   const s = String(rawStatus || 'pending').trim();
-  if (isUnconfirmedStatus(s)) return 'Confirming order';
+  const lower = s.toLowerCase();
+  if (fulfillment?.isStorePickup) {
+    if (lower.includes('cancel')) return 'Cancelled';
+    if (lower.includes('deliver') || lower.includes('complet') || lower.includes('collect')) {
+      return 'Collected at store';
+    }
+    if (lower.includes('ready')) return 'Ready for store pickup';
+    if (lower.includes('reached') || lower.includes('intake') || lower.includes('picked')) {
+      return 'Dropped at store';
+    }
+  } else if (fulfillment?.isWalkInHomeDelivery) {
+    if (lower.includes('reached') || lower.includes('intake')) {
+      return 'Dropped at store';
+    }
+  }
+  if (!fulfillment?.isWalkIn && isUnconfirmedStatus(s)) return 'Confirming order';
   return s
     .split(/[\s_]+/)
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
@@ -305,12 +363,12 @@ const MyOrders = () => {
   }, [currentUser?.uid]);
 
   const activeOrders = useMemo(
-    () => orders.filter((o) => !PAST_STATUS_LIST.includes(String(o.status || 'pending').toLowerCase())),
+    () => orders.filter((o) => !isPastOrderStatus(o.status)),
     [orders]
   );
 
   const pastOrders = useMemo(
-    () => orders.filter((o) => PAST_STATUS_LIST.includes(String(o.status || 'pending').toLowerCase())),
+    () => orders.filter((o) => isPastOrderStatus(o.status)),
     [orders]
   );
 
@@ -364,7 +422,7 @@ const MyOrders = () => {
     if (targetId && orders.length > 0) {
       const found = orders.find((o) => o.id === targetId);
       if (found) {
-        if (PAST_STATUS_LIST.includes(String(found.status || '').toLowerCase())) {
+        if (isPastOrderStatus(found.status)) {
           setActiveTab('past');
         }
         setSelectedOrderId(found.id);
@@ -507,10 +565,15 @@ const MyOrders = () => {
       ) : (
         <div className="space-y-4">
           {displayedOrders.map((order) => {
-            const entries = Object.entries(order.services || {});
+            const fulfillment = getOrderFulfillmentInfo(order);
+            const serviceEntries = extractOrderServiceEntries(order);
             const delivered = isDeliveredOrder(order);
             const cancellable = canCancelOrder(order);
-            const isPast = PAST_STATUS_LIST.includes(String(order.status || '').toLowerCase());
+            const isPast = isPastOrderStatus(order.status);
+            const walkInSchedule = fulfillment.isWalkIn
+              ? formatWalkInCollectionSchedule(order)
+              : '';
+            const resolvedAddress = safeText(extractOrderAddress(order) || order.area, 'Pune');
 
             return (
               <article
@@ -522,8 +585,18 @@ const MyOrders = () => {
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs font-bold text-[#0F172A] bg-slate-100 px-2.5 py-0.5 rounded-md">
-                        #{String(order.id).slice(-8).toUpperCase()}
+                        {formatOrderDisplayNumber(order)}
                       </span>
+                      {fulfillment.badgeLabel && (
+                        <span
+                          className={`inline-flex items-center gap-1 text-[11px] font-semibold border px-2 py-0.5 rounded-full ${getFulfillmentBadgeClass(
+                            fulfillment.badgeTone
+                          )}`}
+                        >
+                          {fulfillment.isWalkIn && <FaStore size={10} />}
+                          <span>{fulfillment.badgeLabel}</span>
+                        </span>
+                      )}
                       {order.ultraFastDelivery && (
                         <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">
                           <FaBolt size={9} /> 4h Instant
@@ -533,13 +606,13 @@ const MyOrders = () => {
                     </div>
 
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                      {entries.length > 0 ? (
-                        entries.map(([k, qty]) => (
+                      {serviceEntries.length > 0 ? (
+                        serviceEntries.map((item) => (
                           <span
-                            key={k}
+                            key={item.key}
                             className="text-xs font-medium text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-1 rounded-lg"
                           >
-                            {k.replace(/_(regular|instant|premium|deal)$/i, '')} × {safeServiceQty(qty)}
+                            {item.name} {item.displayQty}
                           </span>
                         ))
                       ) : (
@@ -554,23 +627,25 @@ const MyOrders = () => {
                         order.status
                       )}`}
                     >
-                      {formatStatusLabel(order.status)}
+                      {formatStatusLabel(order.status, fulfillment)}
                     </span>
                     <p className="font-display text-lg font-bold text-[#0F172A]">
                       ₹{Number(order.totalCost ?? order.originalTotalCost ?? 0).toFixed(0)}
                     </p>
                     <p className="text-[11px] text-[#475569]">
-                      {order.paymentStatus === 'completed'
+                      {order.paymentStatus === 'completed' || order.paymentStatus === 'paid'
                         ? 'Paid'
                         : Number(order.totalCost ?? order.originalTotalCost ?? 0) === 0 && order.usesSubscription
                         ? 'Covered by pass'
+                        : fulfillment.isStorePickup
+                        ? 'Pay at store (UPI / Cash)'
                         : 'Pay on delivery (UPI)'}
                     </p>
                   </div>
                 </div>
 
-                {/* Live OTP right on active order cards */}
-                {!isPast && <OrderOtpCard order={order} />}
+                {/* Live OTP right on active doorstep/delivery cards (hidden for counter pickup) */}
+                {!isPast && !fulfillment.isStorePickup && <OrderOtpCard order={order} />}
 
                 {/* Meta row */}
                 {(() => {
@@ -580,13 +655,24 @@ const MyOrders = () => {
                       <div className="flex items-center gap-2 truncate">
                         <FaClock className="text-slate-400 shrink-0" />
                         <span className="truncate">
-                          {sched.isFutureDay ? 'Scheduled: ' : 'Pickup: '}
-                          {sched.displayPickup}
+                          {fulfillment.isStorePickup
+                            ? `Store collection: ${walkInSchedule}`
+                            : fulfillment.isWalkInHomeDelivery
+                            ? `Dropped at store · Delivery: ${walkInSchedule}`
+                            : `${sched.isFutureDay ? 'Scheduled: ' : 'Pickup: '}${sched.displayPickup}`}
                         </span>
                       </div>
                       <div className="flex items-center gap-2 truncate">
-                        <FaMapMarkerAlt className="text-slate-400 shrink-0" />
-                        <span className="truncate">{safeText(order.address || order.area, 'Pune')}</span>
+                        {fulfillment.isStorePickup ? (
+                          <FaStore className="text-slate-400 shrink-0" />
+                        ) : (
+                          <FaMapMarkerAlt className="text-slate-400 shrink-0" />
+                        )}
+                        <span className="truncate">
+                          {fulfillment.isStorePickup
+                            ? 'Andes Store (Self Drop-off & Pickup)'
+                            : resolvedAddress}
+                        </span>
                       </div>
                     </div>
                   );
@@ -693,7 +779,14 @@ const MyOrders = () => {
       )}
 
       {/* Order Detail & Live Timeline Modal */}
-      {selectedOrder && (
+      {selectedOrder && (() => {
+        const selectedFulfillment = getOrderFulfillmentInfo(selectedOrder);
+        const modalSteps = getTimelineStepsForOrder(selectedFulfillment);
+        const selectedWalkInSchedule = selectedFulfillment.isWalkIn
+          ? formatWalkInCollectionSchedule(selectedOrder)
+          : '';
+        const selectedAddress = safeText(extractOrderAddress(selectedOrder) || selectedOrder.area, 'Pune');
+        return (
         <div
           className="fixed inset-0 z-[110] bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setSelectedOrderId(null)}
@@ -703,10 +796,22 @@ const MyOrders = () => {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-6 py-4 border-b border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between">
-              <div>
-                <p className="font-mono text-xs font-bold text-brand">
-                  ORDER #{String(selectedOrder.id).slice(-8).toUpperCase()}
-                </p>
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-mono text-xs font-bold text-brand">
+                    ORDER {formatOrderDisplayNumber(selectedOrder)}
+                  </p>
+                  {selectedFulfillment.badgeLabel && (
+                    <span
+                      className={`inline-flex items-center gap-1 text-[10.5px] font-semibold border px-2 py-0.5 rounded-full ${getFulfillmentBadgeClass(
+                        selectedFulfillment.badgeTone
+                      )}`}
+                    >
+                      {selectedFulfillment.isWalkIn && <FaStore size={9} />}
+                      <span>{selectedFulfillment.badgeLabel}</span>
+                    </span>
+                  )}
+                </div>
                 <h3 className="font-display text-lg font-bold text-[#0F172A]">
                   Live order timeline
                 </h3>
@@ -722,7 +827,7 @@ const MyOrders = () => {
             </div>
 
             <div className="p-6 overflow-y-auto space-y-6">
-              <OrderOtpCard order={selectedOrder} />
+              {!selectedFulfillment.isStorePickup && <OrderOtpCard order={selectedOrder} />}
 
               {/* Timeline */}
               {String(selectedOrder.status || '').toLowerCase().includes('cancel') ? (
@@ -738,13 +843,13 @@ const MyOrders = () => {
                   </div>
                 </div>
               ) : (() => {
-                const currentIdx = getStepIndex(selectedOrder.status);
-                const unconfirmed = currentIdx === -1;
+                const currentIdx = getStepIndex(selectedOrder.status, modalSteps);
+                const unconfirmed = modalSteps === TRACKING_STEPS && currentIdx === -1;
                 const sched = getPickupScheduleInfo(selectedOrder);
                 return (
                   <div className="space-y-4">
-                    {TRACKING_STEPS.map((step, idx) => {
-                      const isConfirmStep = idx === 0;
+                    {modalSteps.map((step, idx) => {
+                      const isConfirmStep = idx === 0 && modalSteps === TRACKING_STEPS;
                       const done = !unconfirmed && idx <= currentIdx;
                       const active = unconfirmed ? isConfirmStep : idx === currentIdx;
                       const Icon = unconfirmed && isConfirmStep ? FaClock : step.icon;
@@ -756,6 +861,10 @@ const MyOrders = () => {
                         subtext = sched.isFutureDay
                           ? `Confirmed · Pickup scheduled for ${sched.displayPickup}`
                           : `Confirmed · Pickup window ${sched.displayPickup}`;
+                      } else if (step.id === 'dropped_at_store' && active) {
+                        subtext = 'Received at Andes Store';
+                      } else if (step.id === 'ready_for_pickup' && active) {
+                        subtext = `Ready for counter pickup (${selectedWalkInSchedule})`;
                       } else if (step.id === 'partner_on_way' && !done && currentIdx === 0) {
                         subtext = `Rider will head out during ${sched.displayPickup}`;
                       } else if (active) {
@@ -763,7 +872,7 @@ const MyOrders = () => {
                       }
                       return (
                         <div key={step.id} className="flex items-start gap-3.5 relative">
-                          {idx < TRACKING_STEPS.length - 1 && (
+                          {idx < modalSteps.length - 1 && (
                             <div
                               className={`absolute left-[15px] top-8 w-0.5 h-6 ${
                                 !unconfirmed && idx < currentIdx ? 'bg-brand' : 'bg-slate-200'
@@ -858,19 +967,37 @@ const MyOrders = () => {
                       )
                     )}
                     <div className="flex justify-between text-xs gap-4">
-                      <span className="text-[#475569]">Pickup slot</span>
-                      <span className="font-medium text-[#0F172A] text-right">{sched.displayPickup}</span>
+                      <span className="text-[#475569]">Fulfillment</span>
+                      <span className="font-medium text-[#0F172A] text-right">
+                        {selectedFulfillment.fulfillmentLabel}
+                      </span>
                     </div>
                     <div className="flex justify-between text-xs gap-4">
-                      <span className="text-[#475569]">Est. delivery</span>
-                      <span className="font-medium text-[#0F172A] text-right">{sched.displayDrop}</span>
+                      <span className="text-[#475569]">
+                        {selectedFulfillment.isWalkIn ? 'Drop-off' : 'Pickup slot'}
+                      </span>
+                      <span className="font-medium text-[#0F172A] text-right">
+                        {selectedFulfillment.isWalkIn ? 'Andes Store Counter' : sched.displayPickup}
+                      </span>
                     </div>
-                <div className="flex justify-between text-xs">
-                  <span className="text-[#475569]">Address</span>
-                  <span className="font-medium text-[#0F172A] text-right max-w-[65%]">
-                    {safeText(selectedOrder.address || selectedOrder.area, 'Pune')}
-                  </span>
-                </div>
+                    <div className="flex justify-between text-xs gap-4">
+                      <span className="text-[#475569]">
+                        {selectedFulfillment.isStorePickup ? 'Store collection' : 'Est. delivery'}
+                      </span>
+                      <span className="font-medium text-[#0F172A] text-right">
+                        {selectedFulfillment.isWalkIn ? selectedWalkInSchedule : sched.displayDrop}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-xs">
+                      <span className="text-[#475569]">
+                        {selectedFulfillment.isStorePickup ? 'Location' : 'Address'}
+                      </span>
+                      <span className="font-medium text-[#0F172A] text-right max-w-[65%]">
+                        {selectedFulfillment.isStorePickup
+                          ? 'Andes Store (Self Drop-off & Pickup)'
+                          : selectedAddress}
+                      </span>
+                    </div>
                 {Number(selectedOrder.couponDiscount || 0) > 0 && (
                   <div className="flex justify-between text-xs text-emerald-700">
                     <span>Coupon ({selectedOrder.couponCode})</span>
@@ -931,7 +1058,8 @@ const MyOrders = () => {
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       <OrderHelpModal
         order={helpOrder}

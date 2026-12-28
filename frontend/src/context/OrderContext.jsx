@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { useAuth } from './AuthContext';
 import { placeCartDetailsOrder } from '../services/orderService';
+import { extractOrderServiceEntries } from '../utils/orderFulfillment';
 import { trackEvent, trackRevenue } from '../utils/analytics';
 
 const OrderContext = createContext();
@@ -180,17 +181,15 @@ export const OrderProvider = ({ children }) => {
    * Populate the cart from a previous `cartdetails` order so one-click Reorder works.
    */
   const reorderFromOrder = useCallback((order, catalogServices = []) => {
-    const servicesMap = order?.services || {};
-    const ratesMap = order?.serviceRates || {};
-    const unitsMap = order?.serviceUnits || {};
+    const entries = extractOrderServiceEntries(order);
     const isInstant = Boolean(order?.ultraFastDelivery);
     const mode = isInstant ? 'instant' : 'regular';
 
     const items = [];
-    Object.entries(servicesMap).forEach(([rawKey, rawQty]) => {
-      const qty = Number(rawQty || 0);
+    entries.forEach((entry) => {
+      const qty = entry.unit === 'kg' && entry.weight > 0 ? entry.weight : Number(entry.qty || 0);
       if (qty <= 0) return;
-      const cleanName = rawKey.replace(/_(regular|instant|premium|deal)$/i, '').trim();
+      const cleanName = entry.name;
       const match = catalogServices.find(
         (s) =>
           Boolean(s.instantOnly) === isInstant &&
@@ -213,12 +212,12 @@ export const OrderProvider = ({ children }) => {
           serviceMode: mode,
         });
       } else {
-        const rate = Number(ratesMap[rawKey] || 0);
+        const rate = Number(entry.rate || 0);
         if (rate <= 0) return;
-        const unit = unitsMap[rawKey] || 'piece';
+        const unit = entry.unit || 'piece';
         items.push({
-          id: `reorder_${rawKey}`,
-          serviceId: rawKey,
+          id: `reorder_${entry.key}`,
+          serviceId: entry.key,
           name: cleanName,
           displayName: cleanName,
           price: rate,
