@@ -13,6 +13,13 @@ import {
   fetchLiveMembershipStatus,
   getActivePassSummary,
 } from '../services/passService';
+import {
+  extractOrderServiceEntries,
+  formatOrderDisplayNumber,
+  formatWalkInCollectionSchedule,
+  getOrderFulfillmentInfo,
+  isPastOrderStatus,
+} from '../utils/orderFulfillment';
 import WhatsAppTestTool from '../components/WhatsAppTestTool';
 import {
   FaPlus,
@@ -27,9 +34,23 @@ import {
   FaLifeRing,
   FaBuilding,
   FaStar,
+  FaStore,
 } from 'react-icons/fa';
 
-const PAST_STATUSES = ['delivered', 'completed', 'cancelled'];
+const getFulfillmentPillTone = (tone) => {
+  switch (tone) {
+    case 'blue':
+      return 'bg-blue-50 text-blue-800 border-blue-200';
+    case 'indigo':
+      return 'bg-indigo-50 text-indigo-800 border-indigo-200';
+    case 'emerald':
+      return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+    case 'amber':
+      return 'bg-amber-50 text-amber-800 border-amber-200';
+    default:
+      return 'bg-slate-100 text-slate-700 border-slate-200';
+  }
+};
 
 const formatOrderStatus = (raw) => {
   const s = String(raw || 'pending').trim();
@@ -92,8 +113,8 @@ const Dashboard = () => {
 
     orders.forEach((o) => {
       const s = String(o.status || 'pending').toLowerCase();
-      if (s === 'cancelled') return;
-      if (PAST_STATUSES.includes(s)) {
+      if (s.includes('cancel')) return;
+      if (isPastOrderStatus(s)) {
         completed += 1;
       } else {
         active += 1;
@@ -346,15 +367,20 @@ const Dashboard = () => {
           ) : (
             <div className="bg-[#FDFCFA] rounded-2xl border border-[#E5E1D8] divide-y divide-[#ECE8DF] overflow-hidden">
               {recentOrders.map((order) => {
-                const serviceNames = Object.keys(order.services || {}).map((k) =>
-                  k.replace(/_(regular|instant|premium)$/i, '')
-                );
+                const fulfillment = getOrderFulfillmentInfo(order);
+                const serviceEntries = extractOrderServiceEntries(order);
+                const serviceNames = serviceEntries.map((e) => e.name);
                 const dateLabel = order.createdAt?.toDate
                   ? order.createdAt.toDate().toLocaleDateString('en-IN', {
                       day: 'numeric',
                       month: 'short',
                     })
                   : order.pickupDate || 'Recent';
+                const scheduleLine = fulfillment.isStorePickup
+                  ? `Store pickup · ${formatWalkInCollectionSchedule(order)}`
+                  : fulfillment.isWalkInHomeDelivery
+                  ? 'Dropped at store · Home delivery'
+                  : order.pickupTime || 'Scheduled pickup';
 
                 return (
                   <Link
@@ -365,10 +391,20 @@ const Dashboard = () => {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="font-mono text-[11px] font-semibold text-[#526071]">
-                            #{String(order.id).slice(-8).toUpperCase()}
+                            {formatOrderDisplayNumber(order)}
                           </span>
+                          {fulfillment.shortBadgeLabel && (
+                            <span
+                              className={`inline-flex items-center gap-1 text-[10px] font-semibold border px-2 py-0.5 rounded-full ${getFulfillmentPillTone(
+                                fulfillment.badgeTone
+                              )}`}
+                            >
+                              {fulfillment.isWalkIn && <FaStore size={9} />}
+                              <span>{fulfillment.shortBadgeLabel}</span>
+                            </span>
+                          )}
                           <span className="text-xs text-[#CBD2D9]">·</span>
                           <span className="text-xs text-[#526071]">{dateLabel}</span>
                         </div>
@@ -376,7 +412,7 @@ const Dashboard = () => {
                           {serviceNames.length > 0 ? serviceNames.join(', ') : 'Laundry order'}
                         </p>
                         <p className="text-xs text-[#526071] mt-1 truncate">
-                          {order.pickupTime || 'Scheduled pickup'} · {order.totalItems || 1} items
+                          {scheduleLine} · {order.totalItems || serviceEntries.length || 1} items
                         </p>
                       </div>
 
