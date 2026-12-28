@@ -137,9 +137,72 @@ function drawRing3D(ctx, cx, cy, R, fov, rotY, planeTilt, alpha, strokeStyle, li
  * Triggered by tapping the interactive Andes logo 10 times during New Year mode
  * (`andes:new-year-globe`). Idles at 0% CPU until invoked.
  */
+const GLOBE_STYLES = {
+  champagne_gold: {
+    ringA: '#FDE68A',
+    ringB: '#7CC4FF',
+    pillStroke: 'rgba(253, 230, 138, 0.78)',
+    pillText: '#FFF7D6',
+    headline: ['#FFFDF5', '#FDE68A', '#F59E0B'],
+    eyebrow: '#FDE68A',
+    orbiter: (i) => (i % 5 === 0 ? '#7CC4FF' : i % 3 === 0 ? '#FFFDF5' : '#FDE68A'),
+    facet: (band, k, r, spec, ct) =>
+      band === 'sapphire'
+        ? [58 + k * 120 + r * 70 + spec * 180, 125 + k * 95 + r * 90 + spec * 130, 195 + k * 50 + r * 60 + spec * 60]
+        : band === 'pearl'
+        ? [150 + k * 85 + spec * 40 + ct * 40, 138 + k * 88 + spec * 40 + ct * 40, 115 + k * 95 + r * 30 + spec * 50]
+        : [138 + k * 105 + spec * 40 + ct * 50, 102 + k * 108 + spec * 55 + ct * 50, 28 + k * 76 + r * 30 + spec * 120],
+    shard: (b) => (b === 'sapphire' ? '#7CC4FF' : b === 'pearl' ? '#FFFDF5' : '#FDE68A'),
+    waves: FIREWORK_WAVES,
+  },
+  sapphire_silver: {
+    ringA: '#93C5FD',
+    ringB: '#E2E8F0',
+    pillStroke: 'rgba(147, 197, 253, 0.85)',
+    pillText: '#F8FAFC',
+    headline: ['#FFFFFF', '#BFDBFE', '#60A5FA'],
+    eyebrow: '#BAE6FD',
+    orbiter: (i) => (i % 5 === 0 ? '#60A5FA' : i % 3 === 0 ? '#FFFFFF' : '#CBD5E1'),
+    facet: (band, k, r, spec, ct) =>
+      band === 'sapphire'
+        ? [35 + k * 90 + r * 65 + spec * 140, 100 + k * 115 + r * 85 + spec * 120, 195 + k * 55 + r * 55 + spec * 60]
+        : band === 'pearl'
+        ? [145 + k * 90 + spec * 40 + ct * 45, 160 + k * 85 + spec * 40 + ct * 45, 185 + k * 65 + r * 35 + spec * 50]
+        : [90 + k * 110 + spec * 45 + ct * 45, 120 + k * 100 + spec * 50 + ct * 45, 165 + k * 80 + r * 40 + spec * 60],
+    shard: (b) => (b === 'sapphire' ? '#60A5FA' : b === 'pearl' ? '#FFFFFF' : '#CBD5E1'),
+    waves: FIREWORK_WAVES.map((w, i) => ({
+      ...w,
+      primary: ['#BAE6FD', '#F8FAFC', '#60A5FA', '#E2E8F0', '#93C5FD', '#7DD3FC', '#FFFFFF'][i % 7],
+      secondary: ['#FFFFFF', '#93C5FD', '#CBD5E1'][i % 3],
+    })),
+  },
+  firework_carnival: {
+    ringA: '#F472B6',
+    ringB: '#67E8F9',
+    pillStroke: 'rgba(244, 114, 182, 0.85)',
+    pillText: '#FEF08A',
+    headline: ['#FDE047', '#FBCFE8', '#67E8F9'],
+    eyebrow: '#F9A8D4',
+    orbiter: (i) => (i % 4 === 0 ? '#67E8F9' : i % 3 === 0 ? '#F472B6' : '#FDE047'),
+    facet: (band, k, r, spec, ct) =>
+      band === 'sapphire'
+        ? [35 + k * 80 + r * 70 + spec * 120, 155 + k * 85 + r * 80 + spec * 110, 195 + k * 55 + r * 55 + spec * 60]
+        : band === 'pearl'
+        ? [170 + k * 75 + spec * 40 + ct * 40, 75 + k * 90 + spec * 40 + ct * 40, 130 + k * 90 + r * 40 + spec * 50]
+        : [155 + k * 90 + spec * 40 + ct * 50, 115 + k * 105 + spec * 50 + ct * 50, 30 + k * 70 + r * 40 + spec * 120],
+    shard: (b) => (b === 'sapphire' ? '#67E8F9' : b === 'pearl' ? '#F472B6' : '#FDE047'),
+    waves: FIREWORK_WAVES.map((w, i) => ({
+      ...w,
+      primary: ['#FDE047', '#F472B6', '#67E8F9', '#34D399', '#FBBF24', '#FB7185', '#7DD3FC'][i % 7],
+      secondary: ['#FFFBEB', '#FDE047', '#FBCFE8'][i % 3],
+    })),
+  },
+};
+
 export default function NewYearGlobeEasterEgg() {
   const { isNewYear, newYearFeatures } = useHoliday();
   const enabled = isNewYear && newYearFeatures?.logoCrown !== false;
+  const nyStyle = newYearFeatures?.style || 'champagne_gold';
   const [runKey, setRunKey] = useState(0);
   const [reducedStatic, setReducedStatic] = useState(false);
   const canvasRef = useRef(null);
@@ -188,7 +251,7 @@ export default function NewYearGlobeEasterEgg() {
     if (runKey === 0 || !reducedStatic) return undefined;
     const t = window.setTimeout(() => closeRef.current(), 3600);
     return () => window.clearTimeout(t);
-  }, [runKey, reducedStatic]);
+  }, [runKey, reducedStatic, nyStyle]);
 
   // Main 60fps 3D crystal globe + fireworks explosion renderer
   useEffect(() => {
@@ -215,8 +278,9 @@ export default function NewYearGlobeEasterEgg() {
     resize();
     window.addEventListener('resize', resize, { passive: true });
 
+    const gStyle = GLOBE_STYLES[nyStyle] || GLOBE_STYLES.champagne_gold;
     const facets = buildFacets();
-    const orbiters = buildOrbiters(46);
+    const orbiters = buildOrbiters(46).map((o, i) => ({ ...o, color: gStyle.orbiter(i) }));
     const shards = [];
     const sparks = [];
     const firedWaves = new Set();
@@ -348,9 +412,9 @@ export default function NewYearGlobeEasterEgg() {
 
       if (exploded) {
         const expElapsed = elapsed - EXPLODE_AT_S;
-        for (let w = 0; w < FIREWORK_WAVES.length; w++) {
+        for (let w = 0; w < gStyle.waves.length; w++) {
           if (firedWaves.has(w)) continue;
-          const wave = FIREWORK_WAVES[w];
+          const wave = gStyle.waves[w];
           if (expElapsed >= wave.delay) {
             firedWaves.add(w);
             spawnFirework(
@@ -445,9 +509,9 @@ export default function NewYearGlobeEasterEgg() {
           ctx.fill();
         }
 
-        // Depth-sorted 3D golden tilted rings behind/around globe
-        drawRing3D(ctx, cx, cy, R * 1.15, fov, rotY * 0.7, 0.42, globalFade * (0.48 + chargeT * 0.3), '#FDE68A', 1.4);
-        drawRing3D(ctx, cx, cy, R * 1.07, fov, -rotY * 0.5, -0.58, globalFade * 0.36, '#7CC4FF', 1.0);
+        // Depth-sorted 3D tilted rings behind/around globe
+        drawRing3D(ctx, cx, cy, R * 1.15, fov, rotY * 0.7, 0.42, globalFade * (0.48 + chargeT * 0.3), gStyle.ringA, 1.4);
+        drawRing3D(ctx, cx, cy, R * 1.07, fov, -rotY * 0.5, -0.58, globalFade * 0.36, gStyle.ringB, 1.0);
 
         // Project & sort 336 crystal facets back-to-front
         const drawList = [];
@@ -477,22 +541,7 @@ export default function NewYearGlobeEasterEgg() {
         ctx.globalAlpha = globalFade;
         for (let i = 0; i < drawList.length; i++) {
           const d = drawList[i];
-          let r;
-          let g;
-          let b;
-          if (d.band === 'sapphire') {
-            r = Math.round(58 + d.dotKey * 120 + d.dotRim * 70 + d.spec * 180);
-            g = Math.round(125 + d.dotKey * 95 + d.dotRim * 90 + d.spec * 130);
-            b = Math.round(195 + d.dotKey * 50 + d.dotRim * 60 + d.spec * 60);
-          } else if (d.band === 'pearl') {
-            r = Math.round(150 + d.dotKey * 85 + d.spec * 40 + chargeT * 40);
-            g = Math.round(138 + d.dotKey * 88 + d.spec * 40 + chargeT * 40);
-            b = Math.round(115 + d.dotKey * 95 + d.dotRim * 30 + d.spec * 50);
-          } else {
-            r = Math.round(138 + d.dotKey * 105 + d.spec * 40 + chargeT * 50);
-            g = Math.round(102 + d.dotKey * 108 + d.spec * 55 + chargeT * 50);
-            b = Math.round(28 + d.dotKey * 76 + d.dotRim * 30 + d.spec * 120);
-          }
+          let [r, g, b] = gStyle.facet(d.band, d.dotKey, d.dotRim, d.spec, chargeT).map(Math.round);
           // Bright diamond twinkle on random front-facing facets
           if (d.glint > 0.94 && d.dotKey > 0.45) {
             r = Math.min(255, r + 60);
@@ -521,7 +570,7 @@ export default function NewYearGlobeEasterEgg() {
         const pillW = Math.max(76, R * 0.88);
         const pillH = Math.max(32, R * 0.36);
         ctx.fillStyle = 'rgba(8, 22, 46, 0.66)';
-        ctx.strokeStyle = 'rgba(253, 230, 138, 0.78)';
+        ctx.strokeStyle = gStyle.pillStroke;
         ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.roundRect(cx - pillW / 2, cy - pillH / 2, pillW, pillH, pillH / 2);
@@ -529,7 +578,7 @@ export default function NewYearGlobeEasterEgg() {
         ctx.stroke();
 
         ctx.font = `800 ${Math.round(R * 0.24)}px "Plus Jakarta Sans", "DM Sans", sans-serif`;
-        ctx.fillStyle = '#FFF7D6';
+        ctx.fillStyle = gStyle.pillText;
         ctx.fillText('2027', cx, cy + 1);
         ctx.restore();
 
@@ -608,9 +657,8 @@ export default function NewYearGlobeEasterEgg() {
           ctx.translate(s.x, s.y);
           ctx.rotate(s.rot);
           ctx.scale(1, scY);
-          ctx.fillStyle =
-            s.band === 'sapphire' ? '#7CC4FF' : s.band === 'pearl' ? '#FFFDF5' : '#FDE68A';
-          ctx.strokeStyle = '#FEF08A';
+          ctx.fillStyle = gStyle.shard(s.band);
+          ctx.strokeStyle = gStyle.ringA;
           ctx.lineWidth = 0.6;
           ctx.beginPath();
           ctx.moveTo(0, -s.size);
@@ -669,14 +717,14 @@ export default function NewYearGlobeEasterEgg() {
 
         const headlineSize = Math.min(54, Math.max(28, width * 0.056));
         ctx.font = `700 ${Math.round(Math.max(10.5, headlineSize * 0.24))}px "DM Sans", sans-serif`;
-        ctx.fillStyle = '#FDE68A';
+        ctx.fillStyle = gStyle.eyebrow;
         ctx.fillText('✦  ANDES WISHES YOU  ✦', cx, textY - headlineSize * 0.78);
 
         ctx.font = `800 ${Math.round(headlineSize)}px "Plus Jakarta Sans", "DM Sans", sans-serif`;
         const tg = ctx.createLinearGradient(cx - 210, textY - 24, cx + 210, textY + 24);
-        tg.addColorStop(0, '#FFFDF5');
-        tg.addColorStop(0.5, '#FDE68A');
-        tg.addColorStop(1, '#F59E0B');
+        tg.addColorStop(0, gStyle.headline[0]);
+        tg.addColorStop(0.5, gStyle.headline[1]);
+        tg.addColorStop(1, gStyle.headline[2]);
         ctx.fillStyle = tg;
         ctx.fillText('Happy New Year 2027!', cx, textY);
 
@@ -707,7 +755,7 @@ export default function NewYearGlobeEasterEgg() {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
-  }, [runKey, reducedStatic]);
+  }, [runKey, reducedStatic, nyStyle]);
 
   if (!enabled || runKey === 0) return null;
 

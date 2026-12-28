@@ -8,10 +8,50 @@ const MAX_BURSTS = 220;
  * Pre-renders 5 crisp offscreen canvases once for luxury champagne-gold & pearl
  * New Year particles so the loop never calls ctx.shadowBlur per frame (60fps on mobile).
  */
-function createNewYearSprites() {
+const NY_SPRITE_PALETTES = {
+  champagne_gold: {
+    bokehMid: 'rgba(253, 230, 138, 0.52)',
+    bokehOuter: 'rgba(217, 170, 56, 0.16)',
+    starGlow: 'rgba(253, 224, 71, 0.45)',
+    starCore: '#FDE68A',
+    r1: ['#B4831D', '#FDE68A', '#FEF9C3', '#CA8A04'],
+    r2: ['#E8DCC0', '#FFFDF7', '#F3E8CC'],
+    r3: ['#0A6FD8', '#7DD3FC', '#0284C7'],
+    bubbleStroke: '#EAB308',
+    bubbleFill: 'rgba(255, 251, 235, 0.55)',
+    mist: 'rgba(253, 246, 227, 0.36)',
+  },
+  sapphire_silver: {
+    bokehMid: 'rgba(147, 197, 253, 0.52)',
+    bokehOuter: 'rgba(59, 130, 246, 0.16)',
+    starGlow: 'rgba(186, 230, 253, 0.5)',
+    starCore: '#BAE6FD',
+    r1: ['#94A3B8', '#F8FAFC', '#CBD5E1', '#64748B'],
+    r2: ['#BFDBFE', '#EFF6FF', '#93C5FD'],
+    r3: ['#1D4ED8', '#60A5FA', '#1E40AF'],
+    bubbleStroke: '#93C5FD',
+    bubbleFill: 'rgba(240, 249, 255, 0.6)',
+    mist: 'rgba(224, 242, 254, 0.38)',
+  },
+  firework_carnival: {
+    bokehMid: 'rgba(253, 224, 71, 0.5)',
+    bokehOuter: 'rgba(244, 114, 182, 0.16)',
+    starGlow: 'rgba(253, 224, 71, 0.48)',
+    starCore: '#FDE047',
+    r1: ['#CA8A04', '#FDE047', '#FEF9C3', '#F59E0B'],
+    r2: ['#DB2777', '#F472B6', '#FBCFE8'],
+    r3: ['#0891B2', '#67E8F9', '#34D399'],
+    bubbleStroke: '#F472B6',
+    bubbleFill: 'rgba(253, 242, 248, 0.5)',
+    mist: 'rgba(253, 242, 248, 0.34)',
+  },
+};
+
+function createNewYearSprites(styleKey = 'champagne_gold') {
+  const pal = NY_SPRITE_PALETTES[styleKey] || NY_SPRITE_PALETTES.champagne_gold;
   const sprites = [];
 
-  // 0: Warm champagne-gold bokeh orb
+  // 0: Soft glowing bokeh orb
   {
     const size = 28;
     const c = document.createElement('canvas');
@@ -19,10 +59,10 @@ function createNewYearSprites() {
     c.height = size;
     const ctx = c.getContext('2d');
     const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    g.addColorStop(0, 'rgba(255, 251, 235, 0.96)');
-    g.addColorStop(0.38, 'rgba(253, 230, 138, 0.52)');
-    g.addColorStop(0.75, 'rgba(217, 170, 56, 0.16)');
-    g.addColorStop(1, 'rgba(217, 170, 56, 0)');
+    g.addColorStop(0, 'rgba(255, 253, 248, 0.96)');
+    g.addColorStop(0.38, pal.bokehMid);
+    g.addColorStop(0.75, pal.bokehOuter);
+    g.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
@@ -30,7 +70,7 @@ function createNewYearSprites() {
     sprites.push(c);
   }
 
-  // 1: Delicate 4-point crisp gold diamond glint star
+  // 1: Delicate 4-point crisp diamond glint star
   {
     const size = 40;
     const half = size / 2;
@@ -39,14 +79,14 @@ function createNewYearSprites() {
     c.height = size;
     const ctx = c.getContext('2d');
     const g = ctx.createRadialGradient(half, half, 0, half, half, half);
-    g.addColorStop(0, 'rgba(255, 253, 240, 0.95)');
-    g.addColorStop(0.32, 'rgba(253, 224, 71, 0.45)');
-    g.addColorStop(1, 'rgba(253, 224, 71, 0)');
+    g.addColorStop(0, 'rgba(255, 253, 248, 0.95)');
+    g.addColorStop(0.32, pal.starGlow);
+    g.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, size, size);
 
     ctx.translate(half, half);
-    ctx.fillStyle = '#FFFDF5';
+    ctx.fillStyle = '#FFFDF8';
     ctx.beginPath();
     for (let i = 0; i < 8; i++) {
       const r = i % 2 === 0 ? 15 : 2.8;
@@ -59,14 +99,14 @@ function createNewYearSprites() {
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = '#FDE68A';
+    ctx.fillStyle = pal.starCore;
     ctx.beginPath();
     ctx.arc(0, 0, 2.3, 0, Math.PI * 2);
     ctx.fill();
     sprites.push(c);
   }
 
-  // 2: Brushed metallic champagne-gold foil ribbon
+  // 2: Primary metallic foil ribbon
   {
     const size = 24;
     const c = document.createElement('canvas');
@@ -74,16 +114,16 @@ function createNewYearSprites() {
     c.height = size;
     const ctx = c.getContext('2d');
     const g = ctx.createLinearGradient(4, 6, 20, 18);
-    g.addColorStop(0, '#B4831D');
-    g.addColorStop(0.42, '#FDE68A');
-    g.addColorStop(0.68, '#FEF9C3');
-    g.addColorStop(1, '#CA8A04');
+    g.addColorStop(0, pal.r1[0]);
+    g.addColorStop(0.42, pal.r1[1]);
+    g.addColorStop(0.68, pal.r1[2]);
+    g.addColorStop(1, pal.r1[3]);
     ctx.fillStyle = g;
     ctx.fillRect(3, 8, 18, 7);
     sprites.push(c);
   }
 
-  // 3: Warm pearl-ivory foil confetti
+  // 3: Secondary foil ribbon
   {
     const size = 22;
     const c = document.createElement('canvas');
@@ -91,15 +131,15 @@ function createNewYearSprites() {
     c.height = size;
     const ctx = c.getContext('2d');
     const g = ctx.createLinearGradient(3, 6, 19, 16);
-    g.addColorStop(0, '#E8DCC0');
-    g.addColorStop(0.5, '#FFFDF7');
-    g.addColorStop(1, '#F3E8CC');
+    g.addColorStop(0, pal.r2[0]);
+    g.addColorStop(0.5, pal.r2[1]);
+    g.addColorStop(1, pal.r2[2]);
     ctx.fillStyle = g;
     ctx.fillRect(4, 7, 14, 7);
     sprites.push(c);
   }
 
-  // 4: Subtle alpine-sapphire accent confetti (Andes brand nod)
+  // 4: Accent foil ribbon
   {
     const size = 22;
     const c = document.createElement('canvas');
@@ -107,9 +147,9 @@ function createNewYearSprites() {
     c.height = size;
     const ctx = c.getContext('2d');
     const g = ctx.createLinearGradient(3, 6, 19, 16);
-    g.addColorStop(0, '#0A6FD8');
-    g.addColorStop(0.55, '#7DD3FC');
-    g.addColorStop(1, '#0284C7');
+    g.addColorStop(0, pal.r3[0]);
+    g.addColorStop(0.55, pal.r3[1]);
+    g.addColorStop(1, pal.r3[2]);
     ctx.fillStyle = g;
     ctx.fillRect(4, 7, 14, 7);
     sprites.push(c);
@@ -170,6 +210,7 @@ function makeBubbleParticle(width, height, { randomY = false, sizeMul = 1, speed
 export default function NewYearSparklesCanvas() {
   const { isNewYear, flurryActive, newYearFeatures } = useHoliday();
   const active = isNewYear && newYearFeatures?.confettiSparkles !== false;
+  const styleKey = newYearFeatures?.style || 'champagne_gold';
   const intensityKey = newYearFeatures?.intensity || 'normal';
   const preset = NY_CALIBRATION_PRESETS[intensityKey] || NY_CALIBRATION_PRESETS.normal;
   const rawCal = newYearFeatures?.calibration || preset;
@@ -197,7 +238,8 @@ export default function NewYearSparklesCanvas() {
     const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) return undefined;
 
-    const sprites = createNewYearSprites();
+    const pal = NY_SPRITE_PALETTES[styleKey] || NY_SPRITE_PALETTES.champagne_gold;
+    const sprites = createNewYearSprites(styleKey);
     const prefersReduced =
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -347,9 +389,9 @@ export default function NewYearSparklesCanvas() {
           continue;
         }
         ctx.globalAlpha = Math.min(1, b.alpha * cal.opacity);
-        ctx.strokeStyle = '#EAB308';
+        ctx.strokeStyle = pal.bubbleStroke;
         ctx.lineWidth = 0.85;
-        ctx.fillStyle = 'rgba(255, 251, 235, 0.55)';
+        ctx.fillStyle = pal.bubbleFill;
         ctx.beginPath();
         ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
         ctx.fill();
@@ -417,8 +459,8 @@ export default function NewYearSparklesCanvas() {
       // Warm champagne mist along bottom 14px viewport edge
       ctx.globalAlpha = 1;
       const mist = ctx.createLinearGradient(0, height - 14, 0, height);
-      mist.addColorStop(0, 'rgba(253, 246, 227, 0)');
-      mist.addColorStop(1, 'rgba(253, 246, 227, 0.36)');
+      mist.addColorStop(0, 'rgba(255, 255, 255, 0)');
+      mist.addColorStop(1, pal.mist);
       ctx.fillStyle = mist;
       ctx.fillRect(0, height - 14, width, 14);
 
@@ -439,7 +481,7 @@ export default function NewYearSparklesCanvas() {
       window.removeEventListener('andes:snow-puff', onFestiveBurst);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [active, calKey]);
+  }, [active, calKey, styleKey]);
 
   if (!active) return null;
 

@@ -368,7 +368,7 @@ const AiChatWidget = () => {
                         : 'Your Andes concierge for Pune. Ask about services, prices, or how doorstep pickup works.'}
                     </p>
                   </div>
-                  <HolidaySnowman size="sm" className="shrink-0" />
+                  <HolidaySnowman size="sm" newYearVariant="orb" className="shrink-0" />
                 </div>
 
                 <div className="space-y-1.5">

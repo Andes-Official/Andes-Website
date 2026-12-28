@@ -245,30 +245,72 @@ function PineTreeSilhouette({ x, y, scale = 1 }) {
   );
 }
 
-function MidnightFlutesSilhouette() {
+const NY_FOOTER_STYLES = {
+  champagne_gold: {
+    lineStart: '#D4AF37',
+    lineMid: '#FDE68A',
+    linePeak: '#FFF7D6',
+    accent: '#FDE68A',
+    secondary: '#F59E0B',
+    crestBorder: 'border-amber-300/45',
+    crestGlow: 'shadow-[0_0_20px_rgba(253,230,138,0.28)]',
+    crestGrad: 'from-[#FFF7D6] via-[#FDE68A] to-[#D4AF37]',
+    starCls: 'text-amber-300',
+    capGrad: 'linear-gradient(90deg, transparent, rgba(229,193,88,0.75), rgba(255,247,214,0.95), rgba(229,193,88,0.75), transparent)',
+    capGem: 'bg-[#FFF7D6] shadow-[0_0_6px_rgba(253,230,138,0.9)]',
+  },
+  sapphire_silver: {
+    lineStart: '#3B82F6',
+    lineMid: '#93C5FD',
+    linePeak: '#F8FAFC',
+    accent: '#93C5FD',
+    secondary: '#E2E8F0',
+    crestBorder: 'border-sky-300/50',
+    crestGlow: 'shadow-[0_0_20px_rgba(147,197,253,0.3)]',
+    crestGrad: 'from-[#FFFFFF] via-[#BFDBFE] to-[#60A5FA]',
+    starCls: 'text-sky-300',
+    capGrad: 'linear-gradient(90deg, transparent, rgba(96,165,250,0.75), rgba(248,250,252,0.95), rgba(96,165,250,0.75), transparent)',
+    capGem: 'bg-[#F8FAFC] shadow-[0_0_6px_rgba(147,197,253,0.92)]',
+  },
+  firework_carnival: {
+    lineStart: '#F472B6',
+    lineMid: '#FDE047',
+    linePeak: '#67E8F9',
+    accent: '#FDE047',
+    secondary: '#F472B6',
+    crestBorder: 'border-pink-300/45',
+    crestGlow: 'shadow-[0_0_20px_rgba(244,114,182,0.28)]',
+    crestGrad: 'from-[#FDE047] via-[#FBCFE8] to-[#67E8F9]',
+    starCls: 'text-pink-300',
+    capGrad: 'linear-gradient(90deg, transparent, rgba(244,114,182,0.8), rgba(253,224,71,0.95), rgba(103,232,249,0.8), transparent)',
+    capGem: 'bg-[#FDE047] shadow-[0_0_6px_rgba(244,114,182,0.92)]',
+  },
+};
+
+function MidnightFlutesSilhouette({ accent = '#FDE68A', secondary = '#F59E0B' }) {
   return (
     <svg
       viewBox="0 0 110 86"
       aria-hidden="true"
       className="pointer-events-none select-none w-20 sm:w-28 h-[62px] sm:h-[78px]"
     >
-      <circle cx="55" cy="24" r="20" fill="#FDE68A" fillOpacity="0.16" className="holiday-ny-shimmer" />
+      <circle cx="55" cy="24" r="20" fill={accent} fillOpacity="0.16" className="holiday-ny-shimmer" />
       <path
         d="M55,6 L57.5,16.5 L68,19 L57.5,21.5 L55,32 L52.5,21.5 L42,19 L52.5,16.5 Z"
-        fill="#FDE68A"
+        fill={accent}
         className="holiday-ny-shimmer"
       />
       <g transform="translate(42, 78) rotate(-14)">
-        <path d="M-8,-46 L8,-46 L5.5,-20 C5,-16 -5,-16 -5.5,-20 Z" fill="#FDE68A" fillOpacity="0.28" stroke="#FDE68A" strokeWidth="1.5" />
-        <path d="M-6.4,-35 L6.4,-35 L5,-20 C4.5,-16.5 -4.5,-16.5 -5,-20 Z" fill="#F59E0B" fillOpacity="0.72" />
-        <line x1="0" y1="-17" x2="0" y2="-2" stroke="#FDE68A" strokeWidth="2.1" />
-        <ellipse cx="0" cy="-1.5" rx="8.5" ry="2.2" fill="#FDE68A" />
+        <path d="M-8,-46 L8,-46 L5.5,-20 C5,-16 -5,-16 -5.5,-20 Z" fill={accent} fillOpacity="0.28" stroke={accent} strokeWidth="1.5" />
+        <path d="M-6.4,-35 L6.4,-35 L5,-20 C4.5,-16.5 -4.5,-16.5 -5,-20 Z" fill={secondary} fillOpacity="0.72" />
+        <line x1="0" y1="-17" x2="0" y2="-2" stroke={accent} strokeWidth="2.1" />
+        <ellipse cx="0" cy="-1.5" rx="8.5" ry="2.2" fill={accent} />
       </g>
       <g transform="translate(68, 78) rotate(14)">
-        <path d="M-8,-46 L8,-46 L5.5,-20 C5,-16 -5,-16 -5.5,-20 Z" fill="#FDE68A" fillOpacity="0.28" stroke="#FDE68A" strokeWidth="1.5" />
-        <path d="M-6.4,-35 L6.4,-35 L5,-20 C4.5,-16.5 -4.5,-16.5 -5,-20 Z" fill="#FDE68A" fillOpacity="0.78" />
-        <line x1="0" y1="-17" x2="0" y2="-2" stroke="#FDE68A" strokeWidth="2.1" />
-        <ellipse cx="0" cy="-1.5" rx="8.5" ry="2.2" fill="#FDE68A" />
+        <path d="M-8,-46 L8,-46 L5.5,-20 C5,-16 -5,-16 -5.5,-20 Z" fill={accent} fillOpacity="0.28" stroke={accent} strokeWidth="1.5" />
+        <path d="M-6.4,-35 L6.4,-35 L5,-20 C4.5,-16.5 -4.5,-16.5 -5,-20 Z" fill={accent} fillOpacity="0.78" />
+        <line x1="0" y1="-17" x2="0" y2="-2" stroke={accent} strokeWidth="2.1" />
+        <ellipse cx="0" cy="-1.5" rx="8.5" ry="2.2" fill={accent} />
       </g>
     </svg>
   );
@@ -294,6 +336,8 @@ export default function SnowCap({
   if (!isWinter && !isNewYear) return null;
 
   if (isNewYear) {
+    const nyStyle = newYearFeatures?.style || 'champagne_gold';
+    const pal = NY_FOOTER_STYLES[nyStyle] || NY_FOOTER_STYLES.champagne_gold;
     if (variant === 'footer-drift') {
       if (newYearFeatures?.footerScene === false) return null;
       const handleCrestTap = (e) => {
@@ -322,11 +366,11 @@ export default function SnowCap({
                 <stop offset="100%" stopColor="#081A31" stopOpacity="1" />
               </linearGradient>
               <linearGradient id={`ny-gold-line-${safeId}`} x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#D4AF37" stopOpacity="0" />
-                <stop offset="25%" stopColor="#FDE68A" stopOpacity="0.7" />
-                <stop offset="50%" stopColor="#FFF7D6" stopOpacity="0.95" />
-                <stop offset="75%" stopColor="#FDE68A" stopOpacity="0.7" />
-                <stop offset="100%" stopColor="#D4AF37" stopOpacity="0" />
+                <stop offset="0%" stopColor={pal.lineStart} stopOpacity="0" />
+                <stop offset="25%" stopColor={pal.lineMid} stopOpacity="0.72" />
+                <stop offset="50%" stopColor={pal.linePeak} stopOpacity="0.95" />
+                <stop offset="75%" stopColor={pal.lineMid} stopOpacity="0.72" />
+                <stop offset="100%" stopColor={pal.lineStart} stopOpacity="0" />
               </linearGradient>
             </defs>
             <rect x="0" y="0" width="1440" height="96" fill={`url(#ny-sky-${safeId})`} />
@@ -340,8 +384,8 @@ export default function SnowCap({
               d="M0,96 L0,76 L72,76 L72,62 L116,62 L116,74 L196,74 L196,56 L248,56 L248,74 L320,74 L320,64 L410,64 L410,78 L520,78 L520,58 L568,58 L568,74 L656,74 L656,64 L760,64 L760,76 L868,76 L868,58 L924,58 L924,74 L1012,74 L1012,62 L1076,62 L1076,78 L1178,78 L1178,60 L1232,60 L1232,76 L1342,76 L1342,64 L1440,64 L1440,96 Z"
               fill="#081A31"
             />
-            {/* Tiny warm golden lit windows */}
-            <g fill="#FDE68A" fillOpacity="0.58">
+            {/* Tiny warm lit windows */}
+            <g fill={pal.accent} fillOpacity="0.6">
               <rect x="142" y="50" width="4" height="5" />
               <rect x="156" y="58" width="4" height="5" />
               <rect x="364" y="44" width="4" height="6" />
@@ -354,35 +398,56 @@ export default function SnowCap({
               <rect x="1174" y="52" width="4" height="5" />
             </g>
             {/* Delicate twinkling stars along horizon sky */}
-            <g fill="#FEF9C3" className="holiday-ny-shimmer">
+            <g fill={pal.linePeak} className="holiday-ny-shimmer">
               <circle cx="240" cy="18" r="1.5" />
               <circle cx="510" cy="12" r="1.3" />
               <circle cx="820" cy="16" r="1.6" />
               <circle cx="1095" cy="14" r="1.4" />
               <circle cx="1290" cy="20" r="1.3" />
             </g>
-            {/* Hairline champagne horizon glow */}
+            {/* Hairline horizon glow */}
             <rect x="0" y="94" width="1440" height="2" fill={`url(#ny-gold-line-${safeId})`} />
           </svg>
 
-          {/* Left interactive brushed-gold 2027 crest */}
+          {/* Left interactive Art Deco 2027 crescent moon & sunburst fan crest */}
           <button
             type="button"
             onClick={handleCrestTap}
             aria-label="Celebrate 2027"
             title="Celebrate 2027"
-            className="pointer-events-auto cursor-pointer bg-transparent border-0 p-0 focus:outline-none absolute left-4 sm:left-8 lg:left-16 bottom-[16px] sm:bottom-[20px] z-[3] flex items-center gap-2"
+            className="pointer-events-auto cursor-pointer bg-transparent border-0 p-0 focus:outline-none absolute left-4 sm:left-8 lg:left-16 bottom-[12px] sm:bottom-[14px] z-[3] flex items-center"
           >
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/45 bg-[#081A31]/85 px-3.5 py-1 shadow-[0_0_18px_rgba(253,230,138,0.22)]">
-              <span className="text-amber-300 text-xs holiday-ny-shimmer">✦</span>
-              <span className="font-display font-extrabold tracking-[0.14em] text-sm sm:text-base bg-gradient-to-r from-[#FFF7D6] via-[#FDE68A] to-[#D4AF37] bg-clip-text text-transparent">
-                2027
+            <span className="relative inline-flex items-center justify-center">
+              <svg
+                viewBox="0 0 120 48"
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 w-[108px] sm:w-[126px] h-[44px] opacity-85"
+              >
+                {/* Art Deco radiating firework fan arcs */}
+                <g fill="none" stroke={pal.accent} strokeLinecap="round" strokeOpacity="0.65">
+                  <line x1="60" y1="42" x2="60" y2="6" strokeWidth="1.2" />
+                  <line x1="60" y1="42" x2="40" y2="12" strokeWidth="1" />
+                  <line x1="60" y1="42" x2="80" y2="12" strokeWidth="1" />
+                  <line x1="60" y1="42" x2="22" y2="22" strokeWidth="0.9" stroke={pal.secondary} />
+                  <line x1="60" y1="42" x2="98" y2="22" strokeWidth="0.9" stroke={pal.secondary} />
+                </g>
+                {/* Crescent moon perched neatly on left */}
+                <path d="M18,16 A7,7 0 1,0 26,25 A5.5,5.5 0 1,1 18,16 Z" fill={pal.accent} className="holiday-ny-shimmer" />
+                <circle cx="60" cy="6" r="1.8" fill={pal.linePeak} className="holiday-ny-shimmer" />
+                <circle cx="40" cy="12" r="1.3" fill={pal.accent} />
+                <circle cx="80" cy="12" r="1.3" fill={pal.accent} />
+              </svg>
+              <span className={`relative inline-flex items-center gap-1.5 rounded-full border ${pal.crestBorder} bg-[#081A31]/90 px-3.5 py-1 ${pal.crestGlow}`}>
+                <span className={`${pal.starCls} text-xs holiday-ny-shimmer`}>✦</span>
+                <span className={`font-display font-extrabold tracking-[0.14em] text-sm sm:text-base bg-gradient-to-r ${pal.crestGrad} bg-clip-text text-transparent`}>
+                  2027
+                </span>
+                <span className={`${pal.starCls} text-xs holiday-ny-shimmer`}>✦</span>
               </span>
-              <span className="text-amber-300 text-xs holiday-ny-shimmer">✦</span>
             </span>
           </button>
 
-          {/* Right interactive champagne flutes launching sky fireworks */}
+          {/* Right interactive champagne flutes (sole champagne glasses on the site) */}
           <button
             type="button"
             onClick={handleFireworksTap}
@@ -390,7 +455,7 @@ export default function SnowCap({
             title="Launch fireworks"
             className="pointer-events-auto cursor-pointer bg-transparent border-0 p-0 focus:outline-none absolute right-2 sm:right-6 lg:right-14 bottom-[10px] sm:bottom-[14px] z-[3]"
           >
-            <MidnightFlutesSilhouette />
+            <MidnightFlutesSilhouette accent={pal.accent} secondary={pal.secondary} />
           </button>
         </div>
       );
@@ -403,12 +468,9 @@ export default function SnowCap({
       <span
         aria-hidden="true"
         className={`pointer-events-none select-none absolute top-0 left-5 right-5 z-[22] h-[2px] flex items-center justify-center ${className}`}
-        style={{
-          background:
-            'linear-gradient(90deg, transparent, rgba(229,193,88,0.75), rgba(255,247,214,0.95), rgba(229,193,88,0.75), transparent)',
-        }}
+        style={{ background: pal.capGrad }}
       >
-        <span className="block w-1.5 h-1.5 rotate-45 bg-[#FFF7D6] shadow-[0_0_6px_rgba(253,230,138,0.9)]" />
+        <span className={`block w-1.5 h-1.5 rotate-45 ${pal.capGem}`} />
       </span>
     );
   }

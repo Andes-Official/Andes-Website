@@ -5,11 +5,23 @@ const FIRST_AMBIENT_DELAY_MS = 95000;
 const AMBIENT_INTERVAL_MS = 135000;
 const SALVO_DURATION_MS = 4800;
 
-const ROCKET_PRESETS = [
-  { xFrac: 0.24, yTarget: 120, delay: 0.0, primary: '#FDE68A', secondary: '#F59E0B' },
-  { xFrac: 0.76, yTarget: 108, delay: 0.45, primary: '#FFFBEB', secondary: '#FCD34D' },
-  { xFrac: 0.5, yTarget: 82, delay: 0.92, primary: '#7CC4FF', secondary: '#FEF08A' },
-];
+const ROCKET_STYLE_PRESETS = {
+  champagne_gold: [
+    { xFrac: 0.24, yTarget: 120, delay: 0.0, primary: '#FDE68A', secondary: '#F59E0B' },
+    { xFrac: 0.76, yTarget: 108, delay: 0.45, primary: '#FFFBEB', secondary: '#FCD34D' },
+    { xFrac: 0.5, yTarget: 82, delay: 0.92, primary: '#7CC4FF', secondary: '#FEF08A' },
+  ],
+  sapphire_silver: [
+    { xFrac: 0.24, yTarget: 120, delay: 0.0, primary: '#BAE6FD', secondary: '#3B82F6' },
+    { xFrac: 0.76, yTarget: 108, delay: 0.45, primary: '#F8FAFC', secondary: '#93C5FD' },
+    { xFrac: 0.5, yTarget: 82, delay: 0.92, primary: '#E2E8F0', secondary: '#38BDF8' },
+  ],
+  firework_carnival: [
+    { xFrac: 0.24, yTarget: 120, delay: 0.0, primary: '#F472B6', secondary: '#FDE047' },
+    { xFrac: 0.76, yTarget: 108, delay: 0.45, primary: '#67E8F9', secondary: '#FFFBEB' },
+    { xFrac: 0.5, yTarget: 82, delay: 0.92, primary: '#FDE047', secondary: '#34D399' },
+  ],
+};
 
 /**
  * Refined upper-sky fireworks salvo for New Year 2027 mode.
@@ -21,6 +33,7 @@ export default function NewYearFireworks() {
   const { isNewYear, newYearFeatures } = useHoliday();
   const active =
     isNewYear && (newYearFeatures?.logoCrown !== false || newYearFeatures?.footerScene !== false);
+  const nyStyle = newYearFeatures?.style || 'champagne_gold';
   const [salvoKey, setSalvoKey] = useState(0);
   const canvasRef = useRef(null);
   const runningRef = useRef(false);
@@ -94,7 +107,8 @@ export default function NewYearFireworks() {
     canvas.style.height = `${height}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const rockets = ROCKET_PRESETS.map((p) => ({
+    const presets = ROCKET_STYLE_PRESETS[nyStyle] || ROCKET_STYLE_PRESETS.champagne_gold;
+    const rockets = presets.map((p) => ({
       x: width * p.xFrac,
       y: height + 10,
       targetY: p.yTarget,
@@ -198,7 +212,7 @@ export default function NewYearFireworks() {
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
     };
-  }, [active, salvoKey]);
+  }, [active, salvoKey, nyStyle]);
 
   if (!active || salvoKey === 0) return null;
 

@@ -303,6 +303,11 @@ export function HolidayProvider({ children }) {
     root.dataset.holidaySnow = isWinter && features.snowfall !== false ? 'on' : 'off';
     root.dataset.holidaySparkle =
       isNewYear && newYearFeatures.confettiSparkles !== false ? 'on' : 'off';
+    if (isNewYear) {
+      root.dataset.nyStyle = newYearFeatures.style || 'champagne_gold';
+    } else {
+      delete root.dataset.nyStyle;
+    }
 
     if (pileTimerRef.current) {
       window.clearInterval(pileTimerRef.current);
@@ -353,7 +358,7 @@ export function HolidayProvider({ children }) {
         pileTimerRef.current = null;
       }
     };
-  }, [holidayEnabled, activeTheme, isWinter, isNewYear, features.snowfall, newYearFeatures.confettiSparkles, setPileScale]);
+  }, [holidayEnabled, activeTheme, isWinter, isNewYear, features.snowfall, newYearFeatures.confettiSparkles, newYearFeatures.style, setPileScale]);
 
   useEffect(() => {
     return () => {

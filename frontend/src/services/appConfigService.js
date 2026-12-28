@@ -75,6 +75,7 @@ export const DEFAULT_WINTER_FEATURES = {
 export const DEFAULT_NEW_YEAR_FEATURES = {
   confettiSparkles: true,
   intensity: 'normal',
+  style: 'champagne_gold',
   calibration: NY_CALIBRATION_PRESETS.normal,
   galaLights: true,
   logoCrown: true,
@@ -191,6 +192,7 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 
 const VALID_SNOW_INTENSITIES = new Set(['gentle', 'normal', 'blizzard']);
 const VALID_NY_INTENSITIES = new Set(['gentle', 'normal', 'celebration']);
+const VALID_NY_STYLES = new Set(['champagne_gold', 'sapphire_silver', 'firework_carnival']);
 
 function parseBoolFlag(primary, fallback, defVal = true) {
   if (typeof primary === 'boolean') return primary;
@@ -233,6 +235,11 @@ function parseEnvEnhancements(node, fallbackNode = null) {
     .trim();
   const nyIntensity = VALID_NY_INTENSITIES.has(rawNyIntensity) ? rawNyIntensity : 'normal';
 
+  const rawNyStyle = String(src.ny_style ?? fb.ny_style ?? 'champagne_gold')
+    .toLowerCase()
+    .trim();
+  const nyStyle = VALID_NY_STYLES.has(rawNyStyle) ? rawNyStyle : 'champagne_gold';
+
   return {
     winterChristmasEnabled,
     newYearEnabled,
@@ -252,6 +259,7 @@ function parseEnvEnhancements(node, fallbackNode = null) {
     newYearFeatures: {
       confettiSparkles: parseBoolFlag(src.ny_confetti_sparkles, fb.ny_confetti_sparkles, true),
       intensity: nyIntensity,
+      style: nyStyle,
       calibration: parseNyCalibration(src.ny_calibration, fb.ny_calibration, nyIntensity),
       galaLights: parseBoolFlag(src.ny_gala_lights, fb.ny_gala_lights, true),
       logoCrown: parseBoolFlag(src.ny_logo_crown, fb.ny_logo_crown, true),

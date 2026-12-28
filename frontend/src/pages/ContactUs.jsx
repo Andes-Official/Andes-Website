@@ -173,7 +173,7 @@ const ContactUs = () => {
                       </p>
                     </div>
                   </div>
-                  <HolidaySnowman size="md" className="-my-2 shrink-0" />
+                  <HolidaySnowman size="md" newYearVariant="clock" className="-my-2 shrink-0" />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -258,7 +258,7 @@ const ContactUs = () => {
                       Signed-in customers can raise an order-linked complaint with photos and track live updates inside the dashboard.
                     </p>
                   </div>
-                  <HolidaySnowman size="sm" className="shrink-0 -mt-1" />
+                  <HolidaySnowman size="sm" newYearVariant="popper" className="shrink-0 -mt-1" />
                 </div>
                 <div className="flex flex-wrap gap-2.5 pt-1">
                   <Link
