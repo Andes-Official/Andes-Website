@@ -3,14 +3,18 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
 import {
   DEFAULT_NEW_YEAR_FEATURES,
+  DEFAULT_NY_DAILY_SCHEDULE,
   DEFAULT_WINTER_FEATURES,
   NY_CALIBRATION_PRESETS,
   SNOW_CALIBRATION_PRESETS,
   fetchAppConfig,
+  getIstDateKey,
   getWebsiteEnvironment,
   parseNyCalibration,
+  parseNyDailySchedule,
   parseSnowCalibration,
   parseWebsiteEnhancements,
+  resolveNewYearDailyMix,
 } from '../services/appConfigService';
 
 /**
@@ -20,7 +24,7 @@ import {
 export const HOLIDAY_SEASON_ACTIVE = true;
 
 const STORAGE_KEY = 'andes_holiday_theme_v1';
-const REMOTE_CACHE_KEY = `andes_remote_theme_v4_${getWebsiteEnvironment()}`;
+const REMOTE_CACHE_KEY = `andes_remote_theme_v5_${getWebsiteEnvironment()}`;
 const LEGACY_REMOTE_CACHE_KEY = 'andes_remote_winter_v1';
 const REMOTE_REFRESH_THROTTLE_MS = 30000;
 const FLURRY_DURATION_MS = 6000;
@@ -39,6 +43,7 @@ const defaultHolidayContext = {
   flurryActive: false,
   features: DEFAULT_WINTER_FEATURES,
   newYearFeatures: DEFAULT_NEW_YEAR_FEATURES,
+  nyDailyMix: { snowPct: 45, confettiPct: 100, source: 'manual', activeDate: '', label: '' },
   toggleHoliday: () => {},
   setHolidayEnabled: () => {},
   triggerFlurry: () => {},
@@ -98,6 +103,7 @@ function readInitialRemoteState() {
           newYearFeatures: {
             ...DEFAULT_NEW_YEAR_FEATURES,
             ...parsedNy,
+            dailySchedule: parseNyDailySchedule(parsedNy.dailySchedule, DEFAULT_NY_DAILY_SCHEDULE),
             calibration: parseNyCalibration(
               parsedNy.calibration,
               NY_CALIBRATION_PRESETS[parsedNy.intensity || 'normal'] || DEFAULT_NEW_YEAR_FEATURES.calibration,
@@ -134,6 +140,7 @@ export function HolidayProvider({ children }) {
   const [remoteState, setRemoteState] = useState(readInitialRemoteState);
   const [localEnabled, setLocalEnabled] = useState(readInitialPreference);
   const [flurryActive, setFlurryActive] = useState(false);
+  const [istDateKey, setIstDateKey] = useState(() => getIstDateKey());
 
   const features = remoteState.features || DEFAULT_WINTER_FEATURES;
   const newYearFeatures = remoteState.newYearFeatures || DEFAULT_NEW_YEAR_FEATURES;
@@ -142,6 +149,26 @@ export function HolidayProvider({ children }) {
   const holidayEnabled = seasonActive && localEnabled;
   const isWinter = holidayEnabled && activeTheme === 'winter_christmas';
   const isNewYear = holidayEnabled && activeTheme === 'new_year';
+  const nyDailyMix = useMemo(
+    () => resolveNewYearDailyMix(newYearFeatures),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [newYearFeatures, istDateKey]
+  );
+
+  // Refresh IST date key every 5 minutes and on window focus so midnight transitions happen live
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const syncDate = () => {
+      const next = getIstDateKey();
+      setIstDateKey((prev) => (prev === next ? prev : next));
+    };
+    const timer = window.setInterval(syncDate, 5 * 60 * 1000);
+    window.addEventListener('focus', syncDate);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', syncDate);
+    };
+  }, []);
 
   const flurryTimerRef = useRef(null);
   const pileTimerRef = useRef(null);
@@ -233,6 +260,7 @@ export function HolidayProvider({ children }) {
         newYearFeatures: {
           ...DEFAULT_NEW_YEAR_FEATURES,
           ...nextNy,
+          dailySchedule: parseNyDailySchedule(nextNy.dailySchedule, DEFAULT_NY_DAILY_SCHEDULE),
           calibration: parseNyCalibration(
             nextNy.calibration,
             NY_CALIBRATION_PRESETS[nextNy.intensity || 'normal'] || DEFAULT_NEW_YEAR_FEATURES.calibration,
@@ -377,6 +405,7 @@ export function HolidayProvider({ children }) {
       flurryActive,
       features,
       newYearFeatures,
+      nyDailyMix,
       toggleHoliday,
       setHolidayEnabled,
       triggerFlurry,
@@ -390,6 +419,7 @@ export function HolidayProvider({ children }) {
       flurryActive,
       features,
       newYearFeatures,
+      nyDailyMix,
       toggleHoliday,
       setHolidayEnabled,
       triggerFlurry,

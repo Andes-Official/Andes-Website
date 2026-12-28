@@ -170,8 +170,12 @@ function makeFlake(width, height, { randomY = false, extraFlurry = false, sizeMu
 }
 
 export default function WinterSnowfallCanvas() {
-  const { isWinter, flurryActive, features } = useHoliday();
-  const snowActive = isWinter && features?.snowfall !== false;
+  const { isWinter, isNewYear, flurryActive, features, newYearFeatures, nyDailyMix } = useHoliday();
+  const nySnowScale =
+    isNewYear && newYearFeatures?.snowEnabled !== false
+      ? Math.max(0, Math.min(1, (nyDailyMix?.snowPct ?? 0) / 100))
+      : 0;
+  const snowActive = (isWinter && features?.snowfall !== false) || (isNewYear && nySnowScale > 0);
   const snowIntensity = features?.snowIntensity || 'normal';
   const preset = SNOW_CALIBRATION_PRESETS[snowIntensity] || SNOW_CALIBRATION_PRESETS.normal;
   const rawCal = features?.snowCalibration || preset;
@@ -183,7 +187,8 @@ export default function WinterSnowfallCanvas() {
     wind: typeof rawCal.wind === 'number' ? rawCal.wind : preset.wind,
     opacity: typeof rawCal.opacity === 'number' ? rawCal.opacity : preset.opacity,
   };
-  const calKey = `${cal.count}|${cal.mobileCount}|${cal.speed}|${cal.size}|${cal.wind}|${cal.opacity}`;
+  const scaleMul = isNewYear ? nySnowScale : 1;
+  const calKey = `${isNewYear ? 'ny' : 'w'}|${scaleMul.toFixed(2)}|${cal.count}|${cal.mobileCount}|${cal.speed}|${cal.size}|${cal.wind}|${cal.opacity}`;
   const location = useLocation();
   const canvasRef = useRef(null);
   const flurryRef = useRef(flurryActive);
@@ -215,10 +220,10 @@ export default function WinterSnowfallCanvas() {
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     const getBaseCount = () => {
-      const target = width >= 768 ? cal.count : cal.mobileCount;
-      if (target <= 0) return 0;
-      if (prefersReduced) return Math.round(target * 0.35);
-      return Math.round(target);
+      const target = (width >= 768 ? cal.count : cal.mobileCount) * scaleMul;
+      if (target <= 0 || scaleMul <= 0) return 0;
+      const base = prefersReduced ? Math.round(target * 0.35) : Math.round(target);
+      return Math.max(scaleMul > 0 && !prefersReduced ? 1 : 0, base);
     };
 
     const resize = () => {
@@ -372,8 +377,10 @@ export default function WinterSnowfallCanvas() {
     window.addEventListener('resize', onResize, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('mouseover', onMouseOver, { passive: true });
-    window.addEventListener('andes:snow-puff', onSnowPuff);
+    if (!isNewYear) {
+      window.addEventListener('mouseover', onMouseOver, { passive: true });
+      window.addEventListener('andes:snow-puff', onSnowPuff);
+    }
 
     let rafId = null;
     let lastTime = performance.now();
@@ -434,9 +441,9 @@ export default function WinterSnowfallCanvas() {
         if (f.x < -28) f.x = width + 24;
         else if (f.x > width + 28) f.x = -24;
 
-        // Landing check on visible [data-snow-pile] top edges
+        // Landing check on visible [data-snow-pile] top edges (winter only so NY gold hairlines stay clean)
         let landed = false;
-        if (!prefersReduced && f.y > 16 && ledges.length > 0 && settledPool.length < MAX_SETTLED) {
+        if (!isNewYear && !prefersReduced && f.y > 16 && ledges.length > 0 && settledPool.length < MAX_SETTLED) {
           for (let j = 0; j < ledges.length; j++) {
             const rect = ledges[j];
             if (
@@ -536,13 +543,15 @@ export default function WinterSnowfallCanvas() {
         ctx.restore();
       }
 
-      // Soft frosted mist along the very bottom viewport edge
-      ctx.globalAlpha = 1;
-      const mist = ctx.createLinearGradient(0, height - 14, 0, height);
-      mist.addColorStop(0, 'rgba(235, 246, 255, 0)');
-      mist.addColorStop(1, 'rgba(235, 246, 255, 0.42)');
-      ctx.fillStyle = mist;
-      ctx.fillRect(0, height - 14, width, 14);
+      // Soft frosted mist along the very bottom viewport edge (winter only; New Year owns its own tint)
+      if (!isNewYear) {
+        ctx.globalAlpha = 1;
+        const mist = ctx.createLinearGradient(0, height - 14, 0, height);
+        mist.addColorStop(0, 'rgba(235, 246, 255, 0)');
+        mist.addColorStop(1, 'rgba(235, 246, 255, 0.42)');
+        ctx.fillStyle = mist;
+        ctx.fillRect(0, height - 14, width, 14);
+      }
 
       rafId = window.requestAnimationFrame(tick);
     };
@@ -563,8 +572,10 @@ export default function WinterSnowfallCanvas() {
       window.removeEventListener('resize', onResize);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('mouseover', onMouseOver);
-      window.removeEventListener('andes:snow-puff', onSnowPuff);
+      if (!isNewYear) {
+        window.removeEventListener('mouseover', onMouseOver);
+        window.removeEventListener('andes:snow-puff', onSnowPuff);
+      }
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [snowActive, calKey]);

@@ -72,8 +72,141 @@ export const DEFAULT_WINTER_FEATURES = {
   visitorToggle: true,
 };
 
+export const DEFAULT_NY_DAILY_SCHEDULE = {
+  enabled: false,
+  days: [
+    { date: '2026-12-28', snowPct: 65, confettiPct: 55, label: 'Winter meets New Year' },
+    { date: '2026-12-29', snowPct: 50, confettiPct: 70, label: 'Sparkles rising' },
+    { date: '2026-12-30', snowPct: 35, confettiPct: 85, label: 'Countdown building' },
+    { date: '2026-12-31', snowPct: 20, confettiPct: 100, label: "New Year's Eve peak" },
+    { date: '2027-01-01', snowPct: 15, confettiPct: 100, label: "New Year's Day 2027" },
+    { date: '2027-01-02', snowPct: 10, confettiPct: 65, label: 'Fresh start glow' },
+  ],
+};
+
+export function getIstDateKey(nowMs = Date.now()) {
+  const ist = new Date(nowMs + 5.5 * 3600000);
+  const y = ist.getUTCFullYear();
+  const m = String(ist.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(ist.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function parseNyDailySchedule(raw, fallback = null) {
+  const base = fallback && typeof fallback === 'object' ? fallback : DEFAULT_NY_DAILY_SCHEDULE;
+  const src = raw && typeof raw === 'object' ? raw : base;
+  const enabled = typeof src.enabled === 'boolean' ? src.enabled : Boolean(base.enabled);
+  const rawDays = Array.isArray(src.days) ? src.days : Array.isArray(base.days) ? base.days : DEFAULT_NY_DAILY_SCHEDULE.days;
+  const byDate = new Map();
+  for (const entry of rawDays) {
+    if (!entry || typeof entry !== 'object') continue;
+    const date = String(entry.date || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    const snowRaw = entry.snowPct !== undefined ? entry.snowPct : entry.snow_pct;
+    const confettiRaw = entry.confettiPct !== undefined ? entry.confettiPct : entry.confetti_pct;
+    byDate.set(date, {
+      date,
+      snowPct: Math.round(clampNum(snowRaw, 0, 100, 45)),
+      confettiPct: Math.round(clampNum(confettiRaw, 0, 100, 100)),
+      label: String(entry.label || '').trim().slice(0, 60),
+    });
+  }
+  const days = Array.from(byDate.values())
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, 31);
+  return {
+    enabled,
+    days: days.length > 0 ? days : DEFAULT_NY_DAILY_SCHEDULE.days,
+  };
+}
+
+export function resolveNewYearDailyMix(newYearFeatures, nowMs = Date.now()) {
+  const ny = newYearFeatures && typeof newYearFeatures === 'object' ? newYearFeatures : {};
+  const snowDisabled = ny.snowEnabled === false;
+  const manualSnowPct = snowDisabled ? 0 : Math.round(clampNum(ny.snowPct, 0, 100, 45));
+  const sched = ny.dailySchedule;
+
+  if (!sched || sched.enabled !== true || !Array.isArray(sched.days) || sched.days.length === 0) {
+    return {
+      snowPct: manualSnowPct,
+      confettiPct: 100,
+      source: 'manual',
+      activeDate: getIstDateKey(nowMs),
+      label: '',
+    };
+  }
+
+  const today = getIstDateKey(nowMs);
+  const days = [...sched.days]
+    .filter((d) => d && /^\d{4}-\d{2}-\d{2}$/.test(d.date))
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  if (days.length === 0) {
+    return { snowPct: manualSnowPct, confettiPct: 100, source: 'manual', activeDate: today, label: '' };
+  }
+
+  const exact = days.find((d) => d.date === today);
+  if (exact) {
+    return {
+      snowPct: snowDisabled ? 0 : Math.round(clampNum(exact.snowPct, 0, 100, 45)),
+      confettiPct: Math.round(clampNum(exact.confettiPct, 0, 100, 100)),
+      source: 'scheduled',
+      activeDate: today,
+      label: exact.label || '',
+    };
+  }
+
+  if (today < days[0].date) {
+    return {
+      snowPct: snowDisabled ? 0 : Math.round(clampNum(days[0].snowPct, 0, 100, 45)),
+      confettiPct: Math.round(clampNum(days[0].confettiPct, 0, 100, 100)),
+      source: 'before_start',
+      activeDate: today,
+      label: days[0].label || '',
+    };
+  }
+
+  const last = days[days.length - 1];
+  if (today > last.date) {
+    return {
+      snowPct: snowDisabled ? 0 : Math.round(clampNum(last.snowPct, 0, 100, 45)),
+      confettiPct: Math.round(clampNum(last.confettiPct, 0, 100, 100)),
+      source: 'after_end',
+      activeDate: today,
+      label: last.label || '',
+    };
+  }
+
+  // Linearly interpolate between surrounding scheduled dates
+  const todayMs = Date.parse(`${today}T00:00:00Z`);
+  for (let i = 0; i < days.length - 1; i++) {
+    const a = days[i];
+    const b = days[i + 1];
+    if (today > a.date && today < b.date) {
+      const aMs = Date.parse(`${a.date}T00:00:00Z`);
+      const bMs = Date.parse(`${b.date}T00:00:00Z`);
+      const span = Math.max(1, bMs - aMs);
+      const t = (todayMs - aMs) / span;
+      const snowVal = a.snowPct + (b.snowPct - a.snowPct) * t;
+      const confVal = a.confettiPct + (b.confettiPct - a.confettiPct) * t;
+      return {
+        snowPct: snowDisabled ? 0 : Math.round(clampNum(snowVal, 0, 100, 45)),
+        confettiPct: Math.round(clampNum(confVal, 0, 100, 100)),
+        source: 'interpolated',
+        activeDate: today,
+        label: a.label || '',
+      };
+    }
+  }
+
+  return { snowPct: manualSnowPct, confettiPct: 100, source: 'manual', activeDate: today, label: '' };
+}
+
 export const DEFAULT_NEW_YEAR_FEATURES = {
   confettiSparkles: true,
+  snowEnabled: true,
+  snowPct: 45,
+  dailySchedule: DEFAULT_NY_DAILY_SCHEDULE,
   intensity: 'normal',
   style: 'champagne_gold',
   calibration: NY_CALIBRATION_PRESETS.normal,
@@ -258,6 +391,9 @@ function parseEnvEnhancements(node, fallbackNode = null) {
     },
     newYearFeatures: {
       confettiSparkles: parseBoolFlag(src.ny_confetti_sparkles, fb.ny_confetti_sparkles, true),
+      snowEnabled: parseBoolFlag(src.ny_snow_enabled, fb.ny_snow_enabled, true),
+      snowPct: Math.round(clampNum(src.ny_snow_pct !== undefined ? src.ny_snow_pct : fb.ny_snow_pct, 0, 100, 45)),
+      dailySchedule: parseNyDailySchedule(src.ny_daily_schedule, fb.ny_daily_schedule),
       intensity: nyIntensity,
       style: nyStyle,
       calibration: parseNyCalibration(src.ny_calibration, fb.ny_calibration, nyIntensity),

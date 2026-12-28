@@ -208,9 +208,10 @@ function makeBubbleParticle(width, height, { randomY = false, sizeMul = 1, speed
 }
 
 export default function NewYearSparklesCanvas() {
-  const { isNewYear, flurryActive, newYearFeatures } = useHoliday();
+  const { isNewYear, flurryActive, newYearFeatures, nyDailyMix } = useHoliday();
   const active = isNewYear && newYearFeatures?.confettiSparkles !== false;
   const styleKey = newYearFeatures?.style || 'champagne_gold';
+  const confettiScale = Math.max(0, Math.min(1, (nyDailyMix?.confettiPct ?? 100) / 100));
   const intensityKey = newYearFeatures?.intensity || 'normal';
   const preset = NY_CALIBRATION_PRESETS[intensityKey] || NY_CALIBRATION_PRESETS.normal;
   const rawCal = newYearFeatures?.calibration || preset;
@@ -223,7 +224,7 @@ export default function NewYearSparklesCanvas() {
     sway: typeof rawCal.sway === 'number' ? rawCal.sway : preset.sway,
     opacity: typeof rawCal.opacity === 'number' ? rawCal.opacity : preset.opacity,
   };
-  const calKey = `${cal.confettiCount}|${cal.mobileConfettiCount}|${cal.bubblesCount}|${cal.speed}|${cal.size}|${cal.sway}|${cal.opacity}`;
+  const calKey = `${confettiScale.toFixed(2)}|${cal.confettiCount}|${cal.mobileConfettiCount}|${cal.bubblesCount}|${cal.speed}|${cal.size}|${cal.sway}|${cal.opacity}`;
   const canvasRef = useRef(null);
   const flurryRef = useRef(flurryActive);
 
@@ -248,15 +249,16 @@ export default function NewYearSparklesCanvas() {
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     const getFallCount = () => {
-      const target = width >= 768 ? cal.confettiCount : cal.mobileConfettiCount;
-      if (target <= 0) return 0;
-      if (prefersReduced) return Math.round(target * 0.35);
-      return Math.round(target);
+      const target = (width >= 768 ? cal.confettiCount : cal.mobileConfettiCount) * confettiScale;
+      if (target <= 0 || confettiScale <= 0) return 0;
+      const base = prefersReduced ? Math.round(target * 0.35) : Math.round(target);
+      return Math.max(confettiScale > 0 && !prefersReduced ? 1 : 0, base);
     };
 
     const getBubbleCount = () => {
-      if (prefersReduced || cal.bubblesCount <= 0) return 0;
-      return Math.round(width >= 768 ? cal.bubblesCount : cal.bubblesCount * 0.55);
+      if (prefersReduced || cal.bubblesCount <= 0 || confettiScale <= 0) return 0;
+      const target = (width >= 768 ? cal.bubblesCount : cal.bubblesCount * 0.55) * confettiScale;
+      return Math.round(target);
     };
 
     const resize = () => {
