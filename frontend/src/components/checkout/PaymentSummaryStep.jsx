@@ -135,7 +135,10 @@ const PaymentSummaryStep = ({
           </div>
           <button
             type="button"
-            onClick={() => setShowAddressModal(true)}
+            onClick={() => {
+              updateEditingPinAddress(null);
+              setShowAddressModal(true);
+            }}
             className="text-xs font-semibold text-brand bg-brand-light px-3.5 py-2 rounded-xl hover:bg-brand hover:text-white transition-colors"
           >
             {selectedAddress ? 'Change' : 'Select'}
@@ -907,17 +910,7 @@ const PaymentSummaryStep = ({
           <button
             type="button"
             onClick={onPlaceOrder}
-            disabled={
-              loading ||
-              !selectedAddress ||
-              !serviceability.ok ||
-              !(
-                selectedAddress.location?.isManual === false ||
-                ['web_map_pin', 'web_gps', 'gps_auto', 'map_pin'].includes(
-                  String(selectedAddress.location?.selectionSource || '').toLowerCase()
-                )
-              )
-            }
+            disabled={loading || !selectedAddress || (addressHasPin && !serviceability.ok)}
             className="btn-primary px-6 sm:px-8 py-3.5 text-sm sm:text-base min-w-[165px] sm:min-w-[200px]"
           >
             {loading

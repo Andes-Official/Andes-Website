@@ -169,6 +169,7 @@ export function buildCartDetailsPayload({
   const longitude = Number.isFinite(parsedLng) && parsedLng !== 0
     ? parsedLng
     : fallbackCoords.longitude ?? DEFAULT_PUNE_COORDS.longitude;
+  const pinConfirmed = hasConfirmedGpsPin(addressObj);
 
   const effectiveConvenienceFee = Number(convenienceFee || 0);
   const effectiveDeliveryFee = Number(deliveryFee || 0);
@@ -263,8 +264,8 @@ export function buildCartDetailsPayload({
       address: fullAddressText.trim() || 'Pune',
       pincode: String(addressObj?.pincode || ''),
       area,
-      isManual: typeof addressObj?.location?.isManual === 'boolean' ? addressObj.location.isManual : true,
-      selectionSource: addressObj?.location?.selectionSource || 'website',
+      isManual: !pinConfirmed,
+      selectionSource: addressObj?.location?.selectionSource || (pinConfirmed ? 'web_map_pin' : 'website'),
       timestamp: new Date().toISOString(),
       userEnteredAddress: addressObj?.address || '',
     },
@@ -316,6 +317,9 @@ export async function placeCartDetailsOrder(params) {
  * Matches firestore.rules lines 580-608 (ONLY `pendingOrderData` and `realOrderId` keys allowed).
  */
 export async function stashPendingPhonePeOrder(merchantOrderId, params, realOrderId = null) {
+  if (!hasConfirmedGpsPin(params?.addressObj)) {
+    throw new Error('Please move the pin on the map to set your exact GPS location before placing your order.');
+  }
   const rawPayload = buildCartDetailsPayload({ ...params, paymentMethod: 'phonepe' });
   // Remove FieldValue sentinels inside nested map (serverTimestamp isn't allowed inside nested objects in set)
   const { createdAt, updatedAt, ...cleanPending } = rawPayload;

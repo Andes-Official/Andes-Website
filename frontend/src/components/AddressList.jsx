@@ -24,8 +24,9 @@ import {
 } from '../services/addressService';
 import {
   PUNE_AREA_COORDS,
+  PUNE_PINCODE_REGEX,
   getActivePuneAreas,
-  isServiceablePunePincode,
+  isValidPunePincode,
   isCoordsInPune,
   extractAreaFromText,
   resolveAreaFromCoordsAndText,
@@ -46,6 +47,19 @@ const ADDRESS_TYPES = [
 ];
 
 const PUNE_AREAS = Object.keys(PUNE_AREA_COORDS);
+
+function resolveEditableArea(addr, selectableAreas) {
+  const resolved = resolveAreaFromCoordsAndText({
+    lat: addr?.location?.latitude,
+    lng: addr?.location?.longitude,
+    text: `${addr?.area || ''} ${addr?.address || ''} ${addr?.landmark || ''}`,
+    pincode: addr?.pincode || '',
+    activeAreas: selectableAreas,
+  });
+  if (resolved && selectableAreas.includes(resolved)) return resolved;
+  if (selectableAreas.includes(addr?.area)) return addr.area;
+  return selectableAreas[0] || 'Kothrud';
+}
 
 const EMPTY_FORM = {
   addressType: 'Home',
@@ -124,7 +138,7 @@ const AddressList = ({
       addressType: initialEditAddress.addressType || 'Home',
       address: initialEditAddress.address || '',
       landmark: initialEditAddress.landmark || '',
-      area: PUNE_AREAS.includes(initialEditAddress.area) ? initialEditAddress.area : 'Kothrud',
+      area: resolveEditableArea(initialEditAddress, selectableAreas),
       pincode: initialEditAddress.pincode || '411038',
       phoneNumber: initialEditAddress.phoneNumber || currentUser?.mobile || '',
       isDefault: Boolean(initialEditAddress.isDefault),
@@ -159,7 +173,7 @@ const AddressList = ({
       addressType: addr.addressType || 'Home',
       address: addr.address || '',
       landmark: addr.landmark || '',
-      area: PUNE_AREAS.includes(addr.area) ? addr.area : 'Kothrud',
+      area: resolveEditableArea(addr, selectableAreas),
       pincode: addr.pincode || '411038',
       phoneNumber: addr.phoneNumber || currentUser?.mobile || '',
       isDefault: Boolean(addr.isDefault),
@@ -250,8 +264,12 @@ const AddressList = ({
       return;
     }
 
-    if (!isServiceablePunePincode(pin, appConfig)) {
-      setFormError('Not available in this pincode yet. Pick one of our active Pune areas from the dropdown above.');
+    if (!isValidPunePincode(pin, appConfig)) {
+      setFormError(
+        PUNE_PINCODE_REGEX.test(pin)
+          ? 'High demand in this pincode right now. Pick another Pune locality or check back soon.'
+          : 'Enter a valid 6-digit Pune pincode (411xxx).'
+      );
       return;
     }
     setSaving(true);
@@ -314,7 +332,20 @@ const AddressList = ({
     }
   };
 
-  const pinValid = isServiceablePunePincode(formData.pincode, appConfig);
+  const pinValid = isValidPunePincode(formData.pincode, appConfig);
+  const formServiceability =
+    formData.pinConfirmed && isCoordsInPune(formData.latitude, formData.longitude)
+      ? checkAddressServiceability(
+          {
+            address: formData.address,
+            landmark: formData.landmark,
+            area: formData.area,
+            pincode: formData.pincode,
+            location: { latitude: formData.latitude, longitude: formData.longitude },
+          },
+          appConfig
+        )
+      : { ok: true };
 
   return (
     <div className="bg-white w-full flex flex-col">
@@ -582,8 +613,10 @@ const AddressList = ({
                     }`}
                   >
                     {pinValid
-                      ? 'Pickup available in this area'
-                      : 'Not available in this area yet — try a nearby Pune locality above'}
+                      ? 'Valid Pune pincode'
+                      : PUNE_PINCODE_REGEX.test(formData.pincode)
+                      ? 'High demand in this pincode right now'
+                      : 'Enter a valid 6-digit Pune pincode (411xxx)'}
                   </p>
                 )}
               </div>
@@ -635,6 +668,14 @@ const AddressList = ({
               </p>
             )}
 
+            {formData.pinConfirmed && !formServiceability.ok && (
+              <p className="text-[11px] font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                {formServiceability.title
+                  ? `${formServiceability.title}: ${formServiceability.message}`
+                  : formServiceability.message}
+              </p>
+            )}
+
             <div className="flex items-center gap-3 pt-2">
               <button
                 type="button"
@@ -648,7 +689,7 @@ const AddressList = ({
               </button>
               <button
                 type="submit"
-                disabled={saving || !pinValid || !formData.pinConfirmed}
+                disabled={saving || !pinValid || !formData.pinConfirmed || !formServiceability.ok}
                 className="btn-primary flex-1"
               >
                 {saving ? 'Saving...' : editingId ? 'Update address' : 'Save address'}

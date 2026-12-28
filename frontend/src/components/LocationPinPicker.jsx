@@ -4,9 +4,11 @@ import 'leaflet/dist/leaflet.css';
 import { FaCrosshairs, FaSearch, FaMapMarkerAlt, FaCheckCircle, FaExclamationTriangle } from 'react-icons/fa';
 import {
   PUNE_AREA_COORDS,
+  PUNE_PINCODE_REGEX,
   DEFAULT_PUNE_COORDS,
   getActivePuneAreas,
   isCoordsInPune,
+  isValidCoordNumber,
   resolveAreaFromCoordsAndText,
 } from '../utils/puneServiceability';
 import { checkAddressServiceability } from '../services/appConfigService';
@@ -62,6 +64,7 @@ const LocationPinPicker = ({
 
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
+  const [searchNote, setSearchNote] = useState('');
   const [searching, setSearching] = useState(false);
   const [locating, setLocating] = useState(false);
   const [resolving, setResolving] = useState(false);
@@ -83,12 +86,65 @@ const LocationPinPicker = ({
 
   const emitCoords = useCallback(async (lat, lng, selectionSource = 'web_map_pin') => {
     const seq = ++revSeqRef.current;
-    setResolving(true);
+    const roundedLat = Number(lat.toFixed(6));
+    const roundedLng = Number(lng.toFixed(6));
     const inPune = isCoordsInPune(lat, lng);
     const nearest = findNearestArea(lat, lng, activeAreasRef.current);
 
-    let detectedArea = nearest?.name || areaRef.current || 'Kothrud';
-    let detectedPin = nearest?.pincode || PUNE_AREA_COORDS[detectedArea]?.pincode || '411038';
+    const immediateArea =
+      resolveAreaFromCoordsAndText({
+        lat,
+        lng,
+        activeAreas: activeAreasRef.current,
+      }) ||
+      nearest?.name ||
+      areaRef.current ||
+      'Kothrud';
+    const immediatePin =
+      PUNE_AREA_COORDS[immediateArea]?.pincode || nearest?.pincode || '411038';
+
+    const evaluateStatus = (areaName, pinVal) => {
+      if (!inPune) {
+        return {
+          ok: false,
+          message: 'This pin is outside Pune. Move the pin inside a serviceable Pune area (411xxx).',
+        };
+      }
+      const svc = checkAddressServiceability(
+        {
+          area: areaName,
+          pincode: pinVal,
+          address: '',
+          location: { latitude: lat, longitude: lng },
+        },
+        appConfigRef.current
+      );
+      return {
+        ok: svc.ok,
+        message: svc.ok
+          ? `Exact pin set near ${areaName} (${pinVal})`
+          : svc.title
+          ? `${svc.title}: ${svc.message}`
+          : svc.message,
+      };
+    };
+
+    // Emit coordinates immediately so fast Save clicks never race reverse geocoding
+    setPinStatus(evaluateStatus(immediateArea, immediatePin));
+    setStatusNote(`${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+    onChangeRef.current?.({
+      latitude: roundedLat,
+      longitude: roundedLng,
+      area: immediateArea,
+      pincode: immediatePin,
+      formattedAddress: '',
+      pinConfirmed: inPune,
+      selectionSource,
+    });
+
+    setResolving(true);
+    let detectedArea = immediateArea;
+    let detectedPin = immediatePin;
     let formattedAddress = '';
 
     try {
@@ -107,7 +163,9 @@ const LocationPinPicker = ({
         const addr = data?.address || {};
         formattedAddress = String(data?.display_name || '').split(',').slice(0, 4).join(',').trim();
         const rawPin = String(addr.postcode || '').replace(/\D/g, '').slice(0, 6);
-        if (rawPin.length === 6) detectedPin = rawPin;
+        if (PUNE_PINCODE_REGEX.test(rawPin)) {
+          detectedPin = rawPin;
+        }
         const textBlob = [addr.suburb, addr.neighbourhood, addr.city_district, addr.road, formattedAddress]
           .filter(Boolean)
           .join(' ');
@@ -167,8 +225,8 @@ const LocationPinPicker = ({
     setResolving(false);
 
     onChangeRef.current?.({
-      latitude: Number(lat.toFixed(6)),
-      longitude: Number(lng.toFixed(6)),
+      latitude: roundedLat,
+      longitude: roundedLng,
       area: detectedArea,
       pincode: detectedPin,
       formattedAddress,
@@ -181,8 +239,9 @@ const LocationPinPicker = ({
   useEffect(() => {
     if (!mapElRef.current || mapRef.current) return;
     const preset = PUNE_AREA_COORDS[areaRef.current] || DEFAULT_PUNE_COORDS;
-    const initLat = Number.isFinite(Number(latitude)) ? Number(latitude) : preset.latitude;
-    const initLng = Number.isFinite(Number(longitude)) ? Number(longitude) : preset.longitude;
+    const hasInitCoords = isValidCoordNumber(latitude) && isValidCoordNumber(longitude);
+    const initLat = hasInitCoords ? Number(latitude) : preset.latitude;
+    const initLng = hasInitCoords ? Number(longitude) : preset.longitude;
 
     const map = L.map(mapElRef.current, {
       center: [initLat, initLng],
@@ -222,9 +281,21 @@ const LocationPinPicker = ({
     mapRef.current = map;
     markerRef.current = marker;
 
-    setTimeout(() => map.invalidateSize(), 150);
+    const t1 = setTimeout(() => map.invalidateSize(), 150);
+    const t2 = setTimeout(() => map.invalidateSize(), 350);
+    let resizeObs = null;
+    if (typeof ResizeObserver !== 'undefined' && mapElRef.current) {
+      resizeObs = new ResizeObserver(() => {
+        map.invalidateSize();
+      });
+      resizeObs.observe(mapElRef.current);
+    }
 
     return () => {
+      revSeqRef.current += 1;
+      clearTimeout(t1);
+      clearTimeout(t2);
+      if (resizeObs) resizeObs.disconnect();
       map.remove();
       mapRef.current = null;
       markerRef.current = null;
@@ -232,12 +303,43 @@ const LocationPinPicker = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Keep pin status accurate on mount or prop updates (e.g. editing an existing pinned address)
+  useEffect(() => {
+    if (!pinConfirmed || !isValidCoordNumber(latitude) || !isValidCoordNumber(longitude)) return;
+    const lat = Number(latitude);
+    const lng = Number(longitude);
+    if (!isCoordsInPune(lat, lng)) {
+      setPinStatus({
+        ok: false,
+        message: 'This pin is outside Pune. Move the pin inside a serviceable Pune area (411xxx).',
+      });
+      return;
+    }
+    const svc = checkAddressServiceability(
+      {
+        area,
+        pincode: PUNE_AREA_COORDS[area]?.pincode || '',
+        address: '',
+        location: { latitude: lat, longitude: lng },
+      },
+      appConfig
+    );
+    setPinStatus({
+      ok: svc.ok,
+      message: svc.ok
+        ? `Exact pin set near ${area || 'Pune'}`
+        : svc.title
+        ? `${svc.title}: ${svc.message}`
+        : svc.message,
+    });
+  }, [latitude, longitude, pinConfirmed, area, appConfig]);
+
   // Pan map when parent updates lat/lng (e.g. locality dropdown change)
   useEffect(() => {
     const map = mapRef.current;
     const marker = markerRef.current;
     if (!map || !marker) return;
-    if (!Number.isFinite(Number(latitude)) || !Number.isFinite(Number(longitude))) return;
+    if (!isValidCoordNumber(latitude) || !isValidCoordNumber(longitude)) return;
     const nextLat = Number(latitude);
     const nextLng = Number(longitude);
     const cur = marker.getLatLng();
@@ -263,9 +365,15 @@ const LocationPinPicker = ({
         setLocating(false);
         emitCoords(lat, lng, 'web_gps');
       },
-      () => {
+      (err) => {
         setLocating(false);
-        setPinStatus({ ok: false, message: 'Could not read GPS. Search your society or tap the map to drop a pin.' });
+        const msg =
+          err?.code === 1
+            ? 'Location permission blocked in browser. Allow location access or tap the map to drop your pin.'
+            : err?.code === 3
+            ? 'GPS timed out. Tap the map or search your society to place your pin.'
+            : 'Could not read GPS. Search your society or tap the map to drop a pin.';
+        setPinStatus({ ok: false, message: msg });
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
@@ -275,17 +383,27 @@ const LocationPinPicker = ({
     const q = searchQuery.trim();
     if (q.length < 3) return;
     setSearching(true);
+    setSearchNote('');
     try {
+      const searchText = /\bpune\b/i.test(q) ? q : `${q}, Pune`;
       const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(
-        `${q}, Pune`
+        searchText
       )}&viewbox=73.68,18.72,74.05,18.38&bounded=1&limit=5`;
       const res = await fetch(url, { headers: { Accept: 'application/json' } });
       if (res.ok) {
         const data = await res.json();
-        setSearchResults(Array.isArray(data) ? data : []);
+        const list = Array.isArray(data) ? data : [];
+        setSearchResults(list);
+        if (list.length === 0) {
+          setSearchNote('No matching place found in Pune. Try another landmark, or tap/drag the pin directly on the map.');
+        }
+      } else {
+        setSearchResults([]);
+        setSearchNote('No matching place found in Pune. Try another landmark, or tap/drag the pin directly on the map.');
       }
     } catch {
       setSearchResults([]);
+      setSearchNote('No matching place found in Pune. Try another landmark, or tap/drag the pin directly on the map.');
     } finally {
       setSearching(false);
     }
@@ -296,24 +414,28 @@ const LocationPinPicker = ({
     const lng = Number(item.lon);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
     setSearchResults([]);
+    setSearchNote('');
     setSearchQuery(String(item.display_name || '').split(',').slice(0, 3).join(',').trim());
     if (mapRef.current && markerRef.current) {
       markerRef.current.setLatLng([lat, lng]);
       mapRef.current.setView([lat, lng], 17, { animate: true });
     }
-    emitCoords(lat, lng, 'web_map_pin');
+    emitCoords(lat, lng, 'web_search');
   };
 
   return (
     <div className="space-y-2.5 w-full">
-      <div className="flex flex-col sm:flex-row gap-2">
+      <div className="relative z-20 flex flex-col sm:flex-row gap-2">
         <div className="relative flex-1 min-w-0">
           <div className="flex items-center gap-1.5 rounded-xl border border-[#CBD5E1] bg-white px-2.5 py-1.5 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15">
             <FaSearch size={12} className="text-slate-400 shrink-0" />
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                if (searchNote) setSearchNote('');
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
@@ -358,7 +480,13 @@ const LocationPinPicker = ({
         </button>
       </div>
 
-      <div className="relative rounded-xl overflow-hidden border border-[#CBD5E1] bg-slate-100">
+      {searchNote && (
+        <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+          {searchNote}
+        </p>
+      )}
+
+      <div className="relative isolate z-0 rounded-xl overflow-hidden border border-[#CBD5E1] bg-slate-100">
         <div
           ref={mapElRef}
           className={compact ? 'w-full h-44 sm:h-48' : 'w-full h-52 sm:h-60'}
