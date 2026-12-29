@@ -11,9 +11,9 @@ const AMBIENT_INTERVAL_MS = 130000;
  * (footer sleigh tap or 10-click Santa-hat logo Easter egg).
  */
 export default function SleighFlyby() {
-  const { holidayEnabled, features } = useHoliday();
+  const { isWinter, features } = useHoliday();
   const sleighActive =
-    holidayEnabled && (features?.santaHatLogo !== false || features?.footerScene !== false);
+    isWinter && (features?.santaHatLogo !== false || features?.footerScene !== false);
   const [flightKey, setFlightKey] = useState(0);
   const flyingRef = useRef(false);
   const clearTimerRef = useRef(null);

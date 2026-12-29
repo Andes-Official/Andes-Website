@@ -158,6 +158,27 @@ const isWinterWearService = (service) => {
   return WINTER_WEAR_KEYWORDS.some((kw) => text.includes(kw));
 };
 
+const PARTY_WEAR_KEYWORDS = [
+  'blazer',
+  'suit',
+  'saree',
+  'lehenga',
+  'lahenga',
+  'sherwani',
+  'silk',
+  'gown',
+  'dress',
+  'sharara',
+  'jacket',
+  'leather',
+  'kurta',
+];
+
+const isPartyWearService = (service) => {
+  const text = `${service.displayName || ''} ${service.name || ''}`.toLowerCase();
+  return PARTY_WEAR_KEYWORDS.some((kw) => text.includes(kw));
+};
+
 const classifySubGroup = (service) => {
   const text = `${service.displayName || ''} ${service.name || ''}`.toLowerCase();
   for (const rule of SUB_GROUP_RULES) {
@@ -172,8 +193,9 @@ const NewServicePage = () => {
   const [searchParams] = useSearchParams();
   const { currentUser } = useAuth();
   const { cart, cartMode, cartBillingMode, isPlanCart, totalItems, totalPrice, addToCart } = useOrder();
-  const { holidayEnabled, features } = useHoliday();
-  const showWinterWearFilter = holidayEnabled && features?.winterWearFilter !== false;
+  const { isWinter, isNewYear, features, newYearFeatures } = useHoliday();
+  const showWinterWearFilter = isWinter && features?.winterWearFilter !== false;
+  const showPartyWearFilter = isNewYear && newYearFeatures?.partyWearFilter !== false;
   const { services, mainCategories, loading, error } = useServiceCatalog();
   const [regularPlans, setRegularPlans] = useState([]);
   const [liveSubStatus, setLiveSubStatus] = useState(null);
@@ -247,6 +269,21 @@ const NewServicePage = () => {
       if (vis[k] === false || vis[nameKey] === false) return false;
       return true;
     });
+    if (showPartyWearFilter && !isInstant) {
+      const hasParty = services.some((s) => !s.instantOnly && isPartyWearService(s));
+      if (hasParty) {
+        const partyTab = {
+          id: 'party_wear',
+          key: 'party_wear',
+          name: 'Party & Gala Wear',
+          seasonal: 'new_year',
+        };
+        if (list.length > 0) {
+          return [list[0], partyTab, ...list.slice(1)];
+        }
+        return [partyTab];
+      }
+    }
     if (showWinterWearFilter && !isInstant) {
       const hasWinter = services.some((s) => !s.instantOnly && isWinterWearService(s));
       if (hasWinter) {
@@ -263,7 +300,7 @@ const NewServicePage = () => {
       }
     }
     return list;
-  }, [mainCategories, appConfig.servicesCategoriesVisible, appConfig.bagsSectionEnabled, showWinterWearFilter, isInstant, services]);
+  }, [mainCategories, appConfig.servicesCategoriesVisible, appConfig.bagsSectionEnabled, showWinterWearFilter, showPartyWearFilter, isInstant, services]);
 
   useEffect(() => {
     if (visibleMainCategories.length > 0 && !visibleMainCategories.some((c) => c.key === selectedMain)) {
@@ -345,12 +382,16 @@ const NewServicePage = () => {
   const categoryCounts = useMemo(() => {
     const byCat = {};
     const winterList = [];
+    const partyList = [];
     services.forEach((s) => {
       if (Boolean(s.instantOnly) !== isInstant) return;
       byCat[s.mainCategory] = byCat[s.mainCategory] || [];
       byCat[s.mainCategory].push(s);
       if (!isInstant && isWinterWearService(s)) {
         winterList.push(s);
+      }
+      if (!isInstant && isPartyWearService(s)) {
+        partyList.push(s);
       }
     });
     const counts = {};
@@ -359,6 +400,7 @@ const NewServicePage = () => {
     });
     if (!isInstant) {
       counts.winter_wear = groupServicesForDisplay(winterList).length;
+      counts.party_wear = groupServicesForDisplay(partyList).length;
     }
     return counts;
   }, [services, isInstant]);
@@ -378,6 +420,9 @@ const NewServicePage = () => {
       }
       if (selectedMain === 'winter_wear') {
         return isWinterWearService(service);
+      }
+      if (selectedMain === 'party_wear') {
+        return isPartyWearService(service);
       }
       return service.mainCategory === selectedMain;
     });
@@ -410,6 +455,7 @@ const NewServicePage = () => {
     if (isInstant) return 'Andes Instant (4h Express)';
     if (searchQuery.trim()) return `Results for "${searchQuery.trim()}"`;
     if (selectedMain === 'winter_wear') return 'Winter Wear & Blankets';
+    if (selectedMain === 'party_wear') return 'Party & Gala Wear';
     const match = mainCategories.find((c) => c.key === selectedMain);
     return match?.name || 'Services';
   }, [isInstant, searchQuery, mainCategories, selectedMain]);

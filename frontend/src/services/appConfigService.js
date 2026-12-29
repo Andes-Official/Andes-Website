@@ -7,14 +7,214 @@ import { db } from '../firebase';
  * so web, mobile, and Admin Portal share the exact same thresholds, time slots,
  * cashback, service details, high-demand areas, active Pune areas, and plan rules.
  */
+export const SNOW_CALIBRATION_PRESETS = {
+  gentle: { count: 24, mobileCount: 14, speed: 0.72, size: 0.85, wind: 0.7, opacity: 0.75 },
+  normal: { count: 48, mobileCount: 26, speed: 0.95, size: 0.95, wind: 0.9, opacity: 0.88 },
+  blizzard: { count: 95, mobileCount: 48, speed: 1.35, size: 1.1, wind: 1.4, opacity: 0.95 },
+};
+
+export const NY_CALIBRATION_PRESETS = {
+  gentle: { confettiCount: 18, mobileConfettiCount: 10, bubblesCount: 8, speed: 0.75, size: 0.85, sway: 0.75, opacity: 0.75 },
+  normal: { confettiCount: 34, mobileConfettiCount: 18, bubblesCount: 14, speed: 0.95, size: 0.95, sway: 0.95, opacity: 0.88 },
+  celebration: { confettiCount: 68, mobileConfettiCount: 34, bubblesCount: 26, speed: 1.25, size: 1.1, sway: 1.25, opacity: 0.96 },
+};
+
+function clampNum(val, min, max, fallback) {
+  if (val === '' || val === null || val === undefined) return fallback;
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+export function parseSnowCalibration(raw, fallback = null, intensity = 'normal') {
+  const preset = SNOW_CALIBRATION_PRESETS[intensity] || SNOW_CALIBRATION_PRESETS.normal;
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const fb = fallback && typeof fallback === 'object' ? fallback : {};
+  const pick = (camel, snake) =>
+    src[camel] !== undefined ? src[camel] : src[snake] !== undefined ? src[snake] : fb[camel] !== undefined ? fb[camel] : fb[snake];
+  return {
+    count: Math.round(clampNum(pick('count', 'count'), 0, 160, preset.count)),
+    mobileCount: Math.round(clampNum(pick('mobileCount', 'mobile_count'), 0, 90, preset.mobileCount)),
+    speed: Number(clampNum(pick('speed', 'speed'), 0.25, 2.5, preset.speed).toFixed(2)),
+    size: Number(clampNum(pick('size', 'size'), 0.4, 2.0, preset.size).toFixed(2)),
+    wind: Number(clampNum(pick('wind', 'wind'), 0, 2.0, preset.wind).toFixed(2)),
+    opacity: Number(clampNum(pick('opacity', 'opacity'), 0.15, 1.0, preset.opacity).toFixed(2)),
+  };
+}
+
+export function parseNyCalibration(raw, fallback = null, intensity = 'normal') {
+  const preset = NY_CALIBRATION_PRESETS[intensity] || NY_CALIBRATION_PRESETS.normal;
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const fb = fallback && typeof fallback === 'object' ? fallback : {};
+  const pick = (camel, snake) =>
+    src[camel] !== undefined ? src[camel] : src[snake] !== undefined ? src[snake] : fb[camel] !== undefined ? fb[camel] : fb[snake];
+  return {
+    confettiCount: Math.round(clampNum(pick('confettiCount', 'confetti_count'), 0, 140, preset.confettiCount)),
+    mobileConfettiCount: Math.round(clampNum(pick('mobileConfettiCount', 'mobile_confetti_count'), 0, 80, preset.mobileConfettiCount)),
+    bubblesCount: Math.round(clampNum(pick('bubblesCount', 'bubbles_count'), 0, 60, preset.bubblesCount)),
+    speed: Number(clampNum(pick('speed', 'speed'), 0.25, 2.5, preset.speed).toFixed(2)),
+    size: Number(clampNum(pick('size', 'size'), 0.4, 2.0, preset.size).toFixed(2)),
+    sway: Number(clampNum(pick('sway', 'sway'), 0, 2.0, preset.sway).toFixed(2)),
+    opacity: Number(clampNum(pick('opacity', 'opacity'), 0.15, 1.0, preset.opacity).toFixed(2)),
+  };
+}
+
 export const DEFAULT_WINTER_FEATURES = {
   snowfall: true,
   snowIntensity: 'normal',
+  snowCalibration: SNOW_CALIBRATION_PRESETS.normal,
   fairyLights: true,
   santaHatLogo: true,
   footerScene: true,
   snowmanMascot: true,
   winterWearFilter: true,
+  festiveAccents: true,
+  visitorToggle: true,
+};
+
+export const DEFAULT_NY_DAILY_SCHEDULE = {
+  enabled: false,
+  days: [
+    { date: '2026-12-28', snowPct: 65, confettiPct: 55, label: 'Winter meets New Year' },
+    { date: '2026-12-29', snowPct: 50, confettiPct: 70, label: 'Sparkles rising' },
+    { date: '2026-12-30', snowPct: 35, confettiPct: 85, label: 'Countdown building' },
+    { date: '2026-12-31', snowPct: 20, confettiPct: 100, label: "New Year's Eve peak" },
+    { date: '2027-01-01', snowPct: 15, confettiPct: 100, label: "New Year's Day 2027" },
+    { date: '2027-01-02', snowPct: 10, confettiPct: 65, label: 'Fresh start glow' },
+  ],
+};
+
+export function getIstDateKey(nowMs = Date.now()) {
+  const ist = new Date(nowMs + 5.5 * 3600000);
+  const y = ist.getUTCFullYear();
+  const m = String(ist.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(ist.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function parseNyDailySchedule(raw, fallback = null) {
+  const base = fallback && typeof fallback === 'object' ? fallback : DEFAULT_NY_DAILY_SCHEDULE;
+  const src = raw && typeof raw === 'object' ? raw : base;
+  const enabled = typeof src.enabled === 'boolean' ? src.enabled : Boolean(base.enabled);
+  const rawDays = Array.isArray(src.days) ? src.days : Array.isArray(base.days) ? base.days : DEFAULT_NY_DAILY_SCHEDULE.days;
+  const byDate = new Map();
+  for (const entry of rawDays) {
+    if (!entry || typeof entry !== 'object') continue;
+    const date = String(entry.date || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    const snowRaw = entry.snowPct !== undefined ? entry.snowPct : entry.snow_pct;
+    const confettiRaw = entry.confettiPct !== undefined ? entry.confettiPct : entry.confetti_pct;
+    byDate.set(date, {
+      date,
+      snowPct: Math.round(clampNum(snowRaw, 0, 100, 45)),
+      confettiPct: Math.round(clampNum(confettiRaw, 0, 100, 100)),
+      label: String(entry.label || '').trim().slice(0, 60),
+    });
+  }
+  const days = Array.from(byDate.values())
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, 31);
+  return {
+    enabled,
+    days: days.length > 0 ? days : DEFAULT_NY_DAILY_SCHEDULE.days,
+  };
+}
+
+export function resolveNewYearDailyMix(newYearFeatures, nowMs = Date.now()) {
+  const ny = newYearFeatures && typeof newYearFeatures === 'object' ? newYearFeatures : {};
+  const snowDisabled = ny.snowEnabled === false;
+  const manualSnowPct = snowDisabled ? 0 : Math.round(clampNum(ny.snowPct, 0, 100, 45));
+  const sched = ny.dailySchedule;
+
+  if (!sched || sched.enabled !== true || !Array.isArray(sched.days) || sched.days.length === 0) {
+    return {
+      snowPct: manualSnowPct,
+      confettiPct: 100,
+      source: 'manual',
+      activeDate: getIstDateKey(nowMs),
+      label: '',
+    };
+  }
+
+  const today = getIstDateKey(nowMs);
+  const days = [...sched.days]
+    .filter((d) => d && /^\d{4}-\d{2}-\d{2}$/.test(d.date))
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  if (days.length === 0) {
+    return { snowPct: manualSnowPct, confettiPct: 100, source: 'manual', activeDate: today, label: '' };
+  }
+
+  const exact = days.find((d) => d.date === today);
+  if (exact) {
+    return {
+      snowPct: snowDisabled ? 0 : Math.round(clampNum(exact.snowPct, 0, 100, 45)),
+      confettiPct: Math.round(clampNum(exact.confettiPct, 0, 100, 100)),
+      source: 'scheduled',
+      activeDate: today,
+      label: exact.label || '',
+    };
+  }
+
+  if (today < days[0].date) {
+    return {
+      snowPct: snowDisabled ? 0 : Math.round(clampNum(days[0].snowPct, 0, 100, 45)),
+      confettiPct: Math.round(clampNum(days[0].confettiPct, 0, 100, 100)),
+      source: 'before_start',
+      activeDate: today,
+      label: days[0].label || '',
+    };
+  }
+
+  const last = days[days.length - 1];
+  if (today > last.date) {
+    return {
+      snowPct: snowDisabled ? 0 : Math.round(clampNum(last.snowPct, 0, 100, 45)),
+      confettiPct: Math.round(clampNum(last.confettiPct, 0, 100, 100)),
+      source: 'after_end',
+      activeDate: today,
+      label: last.label || '',
+    };
+  }
+
+  // Linearly interpolate between surrounding scheduled dates
+  const todayMs = Date.parse(`${today}T00:00:00Z`);
+  for (let i = 0; i < days.length - 1; i++) {
+    const a = days[i];
+    const b = days[i + 1];
+    if (today > a.date && today < b.date) {
+      const aMs = Date.parse(`${a.date}T00:00:00Z`);
+      const bMs = Date.parse(`${b.date}T00:00:00Z`);
+      const span = Math.max(1, bMs - aMs);
+      const t = (todayMs - aMs) / span;
+      const snowVal = a.snowPct + (b.snowPct - a.snowPct) * t;
+      const confVal = a.confettiPct + (b.confettiPct - a.confettiPct) * t;
+      return {
+        snowPct: snowDisabled ? 0 : Math.round(clampNum(snowVal, 0, 100, 45)),
+        confettiPct: Math.round(clampNum(confVal, 0, 100, 100)),
+        source: 'interpolated',
+        activeDate: today,
+        label: a.label || '',
+      };
+    }
+  }
+
+  return { snowPct: manualSnowPct, confettiPct: 100, source: 'manual', activeDate: today, label: '' };
+}
+
+export const DEFAULT_NEW_YEAR_FEATURES = {
+  confettiSparkles: true,
+  snowEnabled: true,
+  snowPct: 45,
+  dailySchedule: DEFAULT_NY_DAILY_SCHEDULE,
+  intensity: 'normal',
+  style: 'champagne_gold',
+  calibration: NY_CALIBRATION_PRESETS.normal,
+  galaLights: true,
+  logoCrown: true,
+  footerScene: true,
+  mascot: true,
+  partyWearFilter: true,
   festiveAccents: true,
   visitorToggle: true,
 };
@@ -97,17 +297,23 @@ export const DEFAULT_APP_CONFIG = {
   websiteEnhancements: {
     environment: 'production',
     winterChristmasEnabled: true,
+    newYearEnabled: false,
     activeSeasonalTheme: 'winter_christmas',
     features: DEFAULT_WINTER_FEATURES,
+    newYearFeatures: DEFAULT_NEW_YEAR_FEATURES,
     production: {
       winterChristmasEnabled: true,
+      newYearEnabled: false,
       activeSeasonalTheme: 'winter_christmas',
       features: DEFAULT_WINTER_FEATURES,
+      newYearFeatures: DEFAULT_NEW_YEAR_FEATURES,
     },
     preview: {
       winterChristmasEnabled: true,
+      newYearEnabled: false,
       activeSeasonalTheme: 'winter_christmas',
       features: DEFAULT_WINTER_FEATURES,
+      newYearFeatures: DEFAULT_NEW_YEAR_FEATURES,
     },
   },
 };
@@ -118,6 +324,8 @@ let inFlightConfigPromise = null;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 const VALID_SNOW_INTENSITIES = new Set(['gentle', 'normal', 'blizzard']);
+const VALID_NY_INTENSITIES = new Set(['gentle', 'normal', 'celebration']);
+const VALID_NY_STYLES = new Set(['champagne_gold', 'sapphire_silver', 'firework_carnival']);
 
 function parseBoolFlag(primary, fallback, defVal = true) {
   if (typeof primary === 'boolean') return primary;
@@ -128,28 +336,51 @@ function parseBoolFlag(primary, fallback, defVal = true) {
 function parseEnvEnhancements(node, fallbackNode = null) {
   const src = node && typeof node === 'object' ? node : {};
   const fb = fallbackNode && typeof fallbackNode === 'object' ? fallbackNode : {};
-  const activeRaw = String(src.active_seasonal_theme ?? fb.active_seasonal_theme ?? '').trim();
-  const winterChristmasEnabled =
-    typeof src.winter_christmas_enabled === 'boolean'
-      ? src.winter_christmas_enabled
-      : typeof fb.winter_christmas_enabled === 'boolean'
-      ? fb.winter_christmas_enabled
-      : activeRaw
-      ? activeRaw !== 'none'
-      : true;
-  const activeSeasonalTheme =
-    activeRaw || (winterChristmasEnabled ? 'winter_christmas' : 'none');
+  const activeRaw = String(src.active_seasonal_theme ?? fb.active_seasonal_theme ?? '')
+    .toLowerCase()
+    .trim();
+
+  let activeSeasonalTheme = 'winter_christmas';
+  if (activeRaw === 'new_year') {
+    activeSeasonalTheme = 'new_year';
+  } else if (activeRaw === 'none') {
+    activeSeasonalTheme = 'none';
+  } else if (activeRaw === 'winter_christmas') {
+    activeSeasonalTheme = 'winter_christmas';
+  } else if (typeof src.new_year_enabled === 'boolean' && src.new_year_enabled) {
+    activeSeasonalTheme = 'new_year';
+  } else if (typeof src.winter_christmas_enabled === 'boolean') {
+    activeSeasonalTheme = src.winter_christmas_enabled ? 'winter_christmas' : 'none';
+  } else if (typeof fb.winter_christmas_enabled === 'boolean') {
+    activeSeasonalTheme = fb.winter_christmas_enabled ? 'winter_christmas' : 'none';
+  }
+
+  const winterChristmasEnabled = activeSeasonalTheme === 'winter_christmas';
+  const newYearEnabled = activeSeasonalTheme === 'new_year';
+
   const rawIntensity = String(src.snow_intensity ?? fb.snow_intensity ?? 'normal')
     .toLowerCase()
     .trim();
   const snowIntensity = VALID_SNOW_INTENSITIES.has(rawIntensity) ? rawIntensity : 'normal';
 
+  const rawNyIntensity = String(src.ny_intensity ?? fb.ny_intensity ?? 'normal')
+    .toLowerCase()
+    .trim();
+  const nyIntensity = VALID_NY_INTENSITIES.has(rawNyIntensity) ? rawNyIntensity : 'normal';
+
+  const rawNyStyle = String(src.ny_style ?? fb.ny_style ?? 'champagne_gold')
+    .toLowerCase()
+    .trim();
+  const nyStyle = VALID_NY_STYLES.has(rawNyStyle) ? rawNyStyle : 'champagne_gold';
+
   return {
     winterChristmasEnabled,
+    newYearEnabled,
     activeSeasonalTheme,
     features: {
       snowfall: parseBoolFlag(src.snowfall, fb.snowfall, true),
       snowIntensity,
+      snowCalibration: parseSnowCalibration(src.snow_calibration, fb.snow_calibration, snowIntensity),
       fairyLights: parseBoolFlag(src.fairy_lights, fb.fairy_lights, true),
       santaHatLogo: parseBoolFlag(src.santa_hat_logo, fb.santa_hat_logo, true),
       footerScene: parseBoolFlag(src.footer_scene, fb.footer_scene, true),
@@ -157,6 +388,22 @@ function parseEnvEnhancements(node, fallbackNode = null) {
       winterWearFilter: parseBoolFlag(src.winter_wear_filter, fb.winter_wear_filter, true),
       festiveAccents: parseBoolFlag(src.festive_accents, fb.festive_accents, true),
       visitorToggle: parseBoolFlag(src.visitor_toggle, fb.visitor_toggle, true),
+    },
+    newYearFeatures: {
+      confettiSparkles: parseBoolFlag(src.ny_confetti_sparkles, fb.ny_confetti_sparkles, true),
+      snowEnabled: parseBoolFlag(src.ny_snow_enabled, fb.ny_snow_enabled, true),
+      snowPct: Math.round(clampNum(src.ny_snow_pct !== undefined ? src.ny_snow_pct : fb.ny_snow_pct, 0, 100, 45)),
+      dailySchedule: parseNyDailySchedule(src.ny_daily_schedule, fb.ny_daily_schedule),
+      intensity: nyIntensity,
+      style: nyStyle,
+      calibration: parseNyCalibration(src.ny_calibration, fb.ny_calibration, nyIntensity),
+      galaLights: parseBoolFlag(src.ny_gala_lights, fb.ny_gala_lights, true),
+      logoCrown: parseBoolFlag(src.ny_logo_crown, fb.ny_logo_crown, true),
+      footerScene: parseBoolFlag(src.ny_footer_scene, fb.ny_footer_scene, true),
+      mascot: parseBoolFlag(src.ny_mascot, fb.ny_mascot, true),
+      partyWearFilter: parseBoolFlag(src.ny_party_wear_filter, fb.ny_party_wear_filter, true),
+      festiveAccents: parseBoolFlag(src.ny_festive_accents, fb.ny_festive_accents, true),
+      visitorToggle: parseBoolFlag(src.ny_visitor_toggle, fb.ny_visitor_toggle, true),
     },
   };
 }
@@ -176,7 +423,7 @@ function parseFestiveSchedule(raw) {
   };
 }
 
-function parseWebsiteEnhancements(raw, rawSchedule = null) {
+export function parseWebsiteEnhancements(raw, rawSchedule = null) {
   const env = getWebsiteEnvironment();
   const festiveSchedule = parseFestiveSchedule(rawSchedule);
   if (!raw || typeof raw !== 'object') {
@@ -202,10 +449,18 @@ function parseWebsiteEnhancements(raw, rawSchedule = null) {
     const ended = festiveSchedule.endAtMs > 0 && nowMs >= festiveSchedule.endAtMs;
     if (ended && festiveSchedule.autoTurnOff) {
       production.winterChristmasEnabled = false;
+      production.newYearEnabled = false;
       production.activeSeasonalTheme = 'none';
     } else if (started && !ended) {
-      production.winterChristmasEnabled = true;
-      production.activeSeasonalTheme = 'winter_christmas';
+      if (festiveSchedule.mobilePreset === 'new_year') {
+        production.winterChristmasEnabled = false;
+        production.newYearEnabled = true;
+        production.activeSeasonalTheme = 'new_year';
+      } else {
+        production.winterChristmasEnabled = true;
+        production.newYearEnabled = false;
+        production.activeSeasonalTheme = 'winter_christmas';
+      }
     }
   }
   const active = env === 'preview' ? preview : production;

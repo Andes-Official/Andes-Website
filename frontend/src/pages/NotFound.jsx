@@ -44,20 +44,20 @@ const GLOBE_FLAKES = [
 
 const NotFound = () => {
   const location = useLocation();
-  const { holidayEnabled, features } = useHoliday();
-  const showSnowGlobe = holidayEnabled && features?.festiveAccents !== false;
+  const { isWinter, isNewYear, features, newYearFeatures } = useHoliday();
+  const showSnowGlobe = isWinter && features?.festiveAccents !== false;
+  const showNewYearOrb = isNewYear && newYearFeatures?.festiveAccents !== false;
   const missingPath = location.pathname || '/';
 
   const handleShakeGlobe = (e) => {
-    if (!showSnowGlobe) return;
+    if (!showSnowGlobe && !showNewYearOrb) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    emitSnowPuff(rect.left + rect.width / 2, rect.top + rect.height * 0.28, 12);
+    emitSnowPuff(rect.left + rect.width / 2, rect.top + rect.height * 0.28, 14);
   };
 
   return (
     <div className="holiday-winter-section min-h-[88vh] bg-[#F6F4EF] pt-24 pb-16 sm:pt-32 sm:pb-24 px-4 sm:px-6 lg:px-8 font-sans text-[#081B33] flex items-center">
       <Helmet>
-        <meta name="robots" content="noindex, nofollow" />
         <title>404 — Page Not Found | Andes Laundry</title>
         <meta
           name="description"
@@ -86,7 +86,46 @@ const NotFound = () => {
 
             {/* Crooked Roof + Upside-Down Smile 404 Andes Logo (Snow Globe in Winter Mode) */}
             <div className="relative z-10 my-8 sm:my-10 flex items-center justify-center">
-              {showSnowGlobe ? (
+              {showNewYearOrb ? (
+                <div
+                  onClick={handleShakeGlobe}
+                  className="relative w-52 h-52 sm:w-56 sm:h-56 flex flex-col items-center justify-center cursor-pointer"
+                >
+                  <div className="relative w-44 h-44 sm:w-48 sm:h-48 rounded-full border border-amber-300/45 bg-gradient-to-b from-amber-200/[0.16] via-[#0B1E38]/75 to-amber-300/[0.12] shadow-[inset_0_2px_22px_rgba(253,230,138,0.22),0_18px_42px_rgba(0,0,0,0.48)] flex items-center justify-center overflow-hidden">
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-4 left-5 w-14 h-20 rounded-full border-t-[2.5px] border-l-[2.5px] border-amber-100/35 -rotate-12"
+                    />
+                    {GLOBE_FLAKES.map((f, i) => (
+                      <span
+                        key={i}
+                        aria-hidden="true"
+                        className="holiday-ny-orb-mote pointer-events-none absolute top-0 rounded-full bg-[#FDE68A]"
+                        style={{
+                          left: f.left,
+                          width: f.size,
+                          height: f.size,
+                          animationDelay: f.delay,
+                          animationDuration: f.duration,
+                        }}
+                      />
+                    ))}
+                    <AndesLogo
+                      variant="sad"
+                      interactive
+                      withWhiteBg
+                      className="relative z-10 h-28 w-28 sm:h-32 sm:w-32 rounded-[1.5rem] p-4 shadow-xl ring-1 ring-amber-200/40"
+                      alt="Andes 404 — missing in the wash"
+                    />
+                  </div>
+                  <div className="relative z-10 w-36 h-6 -mt-2 rounded-b-xl bg-gradient-to-b from-[#172B47] to-[#081526] border border-amber-300/40 shadow-lg flex items-center justify-center">
+                    <span className="text-[10px] font-bold tracking-[0.22em] text-[#FDE68A]">2027</span>
+                  </div>
+                  <span className="absolute bottom-1 right-2 z-20 px-3 py-1 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#F59E0B] text-[#081B33] font-display font-extrabold text-sm tracking-tight shadow-lg">
+                    404
+                  </span>
+                </div>
+              ) : showSnowGlobe ? (
                 <div
                   onClick={handleShakeGlobe}
                   className="relative w-52 h-52 sm:w-56 sm:h-56 flex flex-col items-center justify-center"

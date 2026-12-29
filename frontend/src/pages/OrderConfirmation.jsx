@@ -10,8 +10,10 @@ const GOOGLE_REVIEW_URL = 'https://maps.app.goo.gl/vyhuTfA5ZEgF4wi48?g_st=iw';
 
 const OrderConfirmation = () => {
   const location = useLocation();
-  const { holidayEnabled, features } = useHoliday();
-  const showFestiveConfirm = holidayEnabled && features?.festiveAccents !== false;
+  const { isWinter, isNewYear, features, newYearFeatures } = useHoliday();
+  const showWinterConfirm = isWinter && features?.festiveAccents !== false;
+  const showNewYearConfirm = isNewYear && newYearFeatures?.festiveAccents !== false;
+  const showFestiveConfirm = showWinterConfirm || showNewYearConfirm;
   const logoWrapRef = useRef(null);
   const { orderId, finalTotal, pickupTime, dropTime } = location.state || {};
 
@@ -45,7 +47,34 @@ const OrderConfirmation = () => {
       >
         <SnowCap variant="ledge" />
         <div ref={logoWrapRef} className="relative flex justify-center pt-2">
-          {showFestiveConfirm && (
+          {showNewYearConfirm ? (
+            <>
+              <FaStar
+                aria-hidden="true"
+                size={12}
+                className="holiday-confirm-flake pointer-events-none absolute -top-1 left-[calc(50%-62px)] text-[#D4AF37]"
+                style={{ animationDelay: '0s' }}
+              />
+              <FaStar
+                aria-hidden="true"
+                size={10}
+                className="holiday-confirm-flake pointer-events-none absolute top-4 left-[calc(50%-78px)] text-amber-300"
+                style={{ animationDelay: '0.8s' }}
+              />
+              <FaStar
+                aria-hidden="true"
+                size={13}
+                className="holiday-confirm-flake pointer-events-none absolute -top-2 left-[calc(50%+50px)] text-[#D4AF37]"
+                style={{ animationDelay: '1.4s' }}
+              />
+              <FaStar
+                aria-hidden="true"
+                size={10}
+                className="holiday-confirm-flake pointer-events-none absolute top-5 left-[calc(50%+66px)] text-sky-400"
+                style={{ animationDelay: '2.1s' }}
+              />
+            </>
+          ) : showWinterConfirm ? (
             <>
               <FaSnowflake
                 aria-hidden="true"
@@ -72,7 +101,7 @@ const OrderConfirmation = () => {
                 style={{ animationDelay: '2.1s' }}
               />
             </>
-          )}
+          ) : null}
           <AndesLogo
             variant="celebrate"
             interactive

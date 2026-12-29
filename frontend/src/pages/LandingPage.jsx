@@ -176,14 +176,37 @@ const PARTNERS = [
   { name: "Aaalay", logo: aaalayLogo, darkTile: false },
 ];
 
+function getIstNewYearCountdown() {
+  const targetMs = Date.parse("2027-01-01T00:00:00+05:30");
+  const diff = targetMs - Date.now();
+  if (diff <= 0) return "Welcome 2027 · Fresh Start";
+  const totalHours = Math.floor(diff / 3600000);
+  const days = Math.floor(totalHours / 24);
+  const hours = totalHours % 24;
+  if (days > 0) return `${days}d ${String(hours).padStart(2, "0")}h to 2027`;
+  const mins = Math.floor((diff % 3600000) / 60000);
+  return `${String(hours).padStart(2, "0")}h ${String(mins).padStart(2, "0")}m to 2027`;
+}
+
 const LandingPage = () => {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
   const { cart, cartMode, addToCart, updateQuantity } = useOrder();
   const { services } = useServiceCatalog();
-  const { holidayEnabled, features } = useHoliday();
-  const showAccents = holidayEnabled && features?.festiveAccents !== false;
-  const showSnow = holidayEnabled && features?.snowfall !== false;
+  const { isWinter, isNewYear, features, newYearFeatures } = useHoliday();
+  const showAccents = isWinter && features?.festiveAccents !== false;
+  const showNewYearAccents = isNewYear && newYearFeatures?.festiveAccents !== false;
+  const showSnow =
+    (isWinter && features?.snowfall !== false) ||
+    (isNewYear && newYearFeatures?.confettiSparkles !== false);
+  const [nyCountdown, setNyCountdown] = useState(getIstNewYearCountdown);
+
+  useEffect(() => {
+    if (!showNewYearAccents) return undefined;
+    setNyCountdown(getIstNewYearCountdown());
+    const t = window.setInterval(() => setNyCountdown(getIstNewYearCountdown()), 30000);
+    return () => window.clearInterval(t);
+  }, [showNewYearAccents]);
 
   const [mode, setMode] = useState("regular");
   const [areaQuery, setAreaQuery] = useState("");
@@ -682,7 +705,13 @@ const LandingPage = () => {
           <div className="max-w-2xl space-y-4 sm:space-y-6">
             {/* Clean Trust Eyebrow Pill */}
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[11px] sm:text-xs font-medium text-white/90">
-              {showAccents ? (
+              {showNewYearAccents ? (
+                <>
+                  <FaStar className="text-amber-300 shrink-0 holiday-ny-shimmer" size={11} />
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-300 shrink-0" />
+                  <span>New Year 2027 · {nyCountdown}</span>
+                </>
+              ) : showAccents ? (
                 <>
                   <FaSnowflake className="text-sky-300 shrink-0" size={11} />
                   <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
@@ -913,7 +942,9 @@ const LandingPage = () => {
         {/* Crisp High-Contrast Live Rate Bar Anchored at Hero Base */}
         <div
           className={`relative z-10 border-t bg-[#061426]/70 backdrop-blur-xl ${
-            holidayEnabled
+            isNewYear
+              ? "border-amber-200/35 shadow-[inset_0_1px_0_rgba(253,230,138,0.4)]"
+              : isWinter
               ? "border-sky-200/25 shadow-[inset_0_1px_0_rgba(224,242,254,0.35)]"
               : "border-white/15"
           }`}
@@ -974,12 +1005,17 @@ const LandingPage = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-5 sm:mb-9">
             <div className="space-y-1.5 sm:space-y-2 max-w-xl">
-              {showAccents && (
+              {showNewYearAccents ? (
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF8EC] border border-[#E8D59E] text-[#8A6612] text-[11px] font-semibold">
+                  <FaStar size={10} className="text-[#D4AF37]" />
+                  <span>New Year Party &amp; Evening Wear Care</span>
+                </div>
+              ) : showAccents ? (
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-[#0A6FD8] text-[11px] font-semibold">
                   <FaSnowflake size={10} className="text-sky-500" />
                   <span>Winter Wardrobe &amp; Blanket Care</span>
                 </div>
-              )}
+              ) : null}
               <h2 className="font-display text-[1.65rem] sm:text-4xl lg:text-[2.75rem] font-extrabold text-[#081B33] tracking-[-0.035em] leading-[1.08]">
                 Care for everything in your closet.
               </h2>
@@ -1034,7 +1070,9 @@ const LandingPage = () => {
                   key={svc.id}
                   data-snow-pile
                   className={`relative group rounded-2xl sm:rounded-3xl bg-[#F7F8FA] hover:bg-[#F1F5FA] border p-3 sm:p-4 flex items-stretch gap-3.5 sm:gap-5 transition-all duration-300 ${
-                    holidayEnabled
+                    isNewYear
+                      ? "border-[#E8DFC8] hover:border-[#D4AF37]"
+                      : isWinter
                       ? "border-sky-200/70 hover:border-sky-300"
                       : "border-slate-200/75 hover:border-[#0A6FD8]/30"
                   }`}
@@ -1586,7 +1624,35 @@ const LandingPage = () => {
          ═══════════════════════════════════════════════════════════════════════ */}
       <section className="py-14 sm:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="relative rounded-[1.75rem] sm:rounded-[2rem] bg-[#EDF5FD] border border-[#D4E6FA] text-[#081B33] p-5 sm:p-12 lg:p-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center overflow-hidden">
+          <div
+            className={`relative rounded-[1.75rem] sm:rounded-[2rem] text-[#081B33] p-5 sm:p-12 lg:p-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center overflow-hidden border ${
+              showNewYearAccents
+                ? "bg-[#FAF6EA] border-[#E8D8AC]"
+                : "bg-[#EDF5FD] border-[#D4E6FA]"
+            }`}
+          >
+            {showNewYearAccents && (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 420 180"
+                className="pointer-events-none select-none absolute bottom-0 right-0 w-[340px] sm:w-[440px] h-auto opacity-55 z-0"
+              >
+                <defs>
+                  <radialGradient id="ny-sunburst" cx="78%" cy="62%" r="55%">
+                    <stop offset="0%" stopColor="#FDE68A" stopOpacity="0.65" />
+                    <stop offset="55%" stopColor="#F59E0B" stopOpacity="0.16" />
+                    <stop offset="100%" stopColor="#F59E0B" stopOpacity="0" />
+                  </radialGradient>
+                </defs>
+                <rect x="0" y="0" width="420" height="180" fill="url(#ny-sunburst)" />
+                <path
+                  d="M60,180 L60,136 L98,136 L98,116 L132,116 L132,144 L172,144 L172,102 L212,102 L212,138 L248,138 L248,88 L286,88 L286,126 L326,126 L326,74 L366,74 L366,132 L420,132 L420,180 Z"
+                  fill="#E8D8AC"
+                />
+                <path d="M332,34 L335,44 L345,47 L335,50 L332,60 L329,50 L319,47 L329,44 Z" fill="#D4AF37" className="holiday-ny-shimmer" />
+                <path d="M270,48 L272,54 L278,56 L272,58 L270,64 L268,58 L262,56 L268,54 Z" fill="#EAB308" className="holiday-ny-shimmer" />
+              </svg>
+            )}
             {showAccents && (
               <svg
                 aria-hidden="true"
@@ -1610,9 +1676,25 @@ const LandingPage = () => {
               </svg>
             )}
             <div className="relative z-10 lg:col-span-7 space-y-5">
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white text-[#0A6FD8] text-xs font-semibold border border-[#D4E6FA]">
-                {showAccents && <FaSnowflake size={10} className="text-sky-500" />}
-                <span>{showAccents ? "Winter Ready · iOS · Android · Web" : "iOS · Android · Web"}</span>
+              <span
+                className={`inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white text-xs font-semibold border ${
+                  showNewYearAccents
+                    ? "text-[#8A6612] border-[#E8D59E]"
+                    : "text-[#0A6FD8] border-[#D4E6FA]"
+                }`}
+              >
+                {showNewYearAccents ? (
+                  <FaStar size={10} className="text-[#D4AF37]" />
+                ) : showAccents ? (
+                  <FaSnowflake size={10} className="text-sky-500" />
+                ) : null}
+                <span>
+                  {showNewYearAccents
+                    ? "New Year 2027 Ready · iOS · Android · Web"
+                    : showAccents
+                    ? "Winter Ready · iOS · Android · Web"
+                    : "iOS · Android · Web"}
+                </span>
               </span>
               <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-[#081B33] tracking-[-0.035em] leading-[1.06]">
                 Ready to cross laundry off your week?

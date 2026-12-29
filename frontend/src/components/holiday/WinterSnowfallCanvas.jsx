@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useHoliday } from '../../context/HolidayContext';
+import { SNOW_CALIBRATION_PRESETS } from '../../services/appConfigService';
 
 const MAX_SETTLED = 160;
 const MAX_PUFFS = 220;
@@ -134,7 +135,7 @@ function createSnowSprites() {
   return sprites;
 }
 
-function makeFlake(width, height, { randomY = false, extraFlurry = false } = {}) {
+function makeFlake(width, height, { randomY = false, extraFlurry = false, sizeMul = 1, speedMul = 1 } = {}) {
   const z = 0.25 + Math.random() * 0.75;
   const r = Math.random();
   let spriteIdx = 0;
@@ -143,20 +144,20 @@ function makeFlake(width, height, { randomY = false, extraFlurry = false } = {})
   else if (r > 0.36) spriteIdx = 1;
 
   const baseSize =
-    spriteIdx === 2
+    (spriteIdx === 2
       ? 11 + z * 13
       : spriteIdx === 3
       ? 10 + z * 10
       : spriteIdx === 1
       ? 6 + z * 9
-      : 4 + z * 6.5;
+      : 4 + z * 6.5) * sizeMul;
 
   return {
     x: Math.random() * width,
     y: randomY ? Math.random() * height : -18 - Math.random() * 90,
     z,
     vx: (Math.random() - 0.5) * (extraFlurry ? 42 : 16) * z,
-    vy: (extraFlurry ? 95 + Math.random() * 95 : 28 + Math.random() * 44) * (0.45 + z * 0.78),
+    vy: (extraFlurry ? 95 + Math.random() * 95 : 28 + Math.random() * 44) * (0.45 + z * 0.78) * speedMul,
     size: baseSize,
     swayPhase: Math.random() * Math.PI * 2,
     swayAmp: (0.28 + Math.random() * 0.58) * (extraFlurry ? 1.85 : 1) * z,
@@ -168,16 +169,26 @@ function makeFlake(width, height, { randomY = false, extraFlurry = false } = {})
   };
 }
 
-const SNOW_INTENSITY_MULTIPLIERS = {
-  gentle: { density: 0.5, speed: 0.78, sway: 0.85 },
-  normal: { density: 1.0, speed: 1.0, sway: 1.0 },
-  blizzard: { density: 1.65, speed: 1.35, sway: 1.35 },
-};
-
 export default function WinterSnowfallCanvas() {
-  const { holidayEnabled, flurryActive, features } = useHoliday();
-  const snowActive = holidayEnabled && features?.snowfall !== false;
+  const { isWinter, isNewYear, flurryActive, features, newYearFeatures, nyDailyMix } = useHoliday();
+  const nySnowScale =
+    isNewYear && newYearFeatures?.snowEnabled !== false
+      ? Math.max(0, Math.min(1, (nyDailyMix?.snowPct ?? 0) / 100))
+      : 0;
+  const snowActive = (isWinter && features?.snowfall !== false) || (isNewYear && nySnowScale > 0);
   const snowIntensity = features?.snowIntensity || 'normal';
+  const preset = SNOW_CALIBRATION_PRESETS[snowIntensity] || SNOW_CALIBRATION_PRESETS.normal;
+  const rawCal = features?.snowCalibration || preset;
+  const cal = {
+    count: typeof rawCal.count === 'number' ? rawCal.count : preset.count,
+    mobileCount: typeof rawCal.mobileCount === 'number' ? rawCal.mobileCount : preset.mobileCount,
+    speed: typeof rawCal.speed === 'number' ? rawCal.speed : preset.speed,
+    size: typeof rawCal.size === 'number' ? rawCal.size : preset.size,
+    wind: typeof rawCal.wind === 'number' ? rawCal.wind : preset.wind,
+    opacity: typeof rawCal.opacity === 'number' ? rawCal.opacity : preset.opacity,
+  };
+  const scaleMul = isNewYear ? nySnowScale : 1;
+  const calKey = `${isNewYear ? 'ny' : 'w'}|${scaleMul.toFixed(2)}|${cal.count}|${cal.mobileCount}|${cal.speed}|${cal.size}|${cal.wind}|${cal.opacity}`;
   const location = useLocation();
   const canvasRef = useRef(null);
   const flurryRef = useRef(flurryActive);
@@ -201,8 +212,6 @@ export default function WinterSnowfallCanvas() {
     if (!ctx) return undefined;
 
     const sprites = createSnowSprites();
-    const intensity =
-      SNOW_INTENSITY_MULTIPLIERS[snowIntensity] || SNOW_INTENSITY_MULTIPLIERS.normal;
     const prefersReduced =
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -211,9 +220,10 @@ export default function WinterSnowfallCanvas() {
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     const getBaseCount = () => {
-      if (prefersReduced) return Math.max(18, Math.round(28 * intensity.density));
-      const base = width >= 768 ? 105 : 55;
-      return Math.max(20, Math.round(base * intensity.density));
+      const target = (width >= 768 ? cal.count : cal.mobileCount) * scaleMul;
+      if (target <= 0 || scaleMul <= 0) return 0;
+      const base = prefersReduced ? Math.round(target * 0.35) : Math.round(target);
+      return Math.max(scaleMul > 0 && !prefersReduced ? 1 : 0, base);
     };
 
     const resize = () => {
@@ -231,7 +241,7 @@ export default function WinterSnowfallCanvas() {
     const flakes = [];
     const baseCount = getBaseCount();
     for (let i = 0; i < baseCount; i++) {
-      flakes.push(makeFlake(width, height, { randomY: true }));
+      flakes.push(makeFlake(width, height, { randomY: true, sizeMul: cal.size, speedMul: cal.speed }));
     }
 
     const settledPool = [];
@@ -348,16 +358,29 @@ export default function WinterSnowfallCanvas() {
       resize();
       collectLedges();
       const targetBase = getBaseCount();
-      while (flakes.filter((f) => !f.extraFlurry).length < targetBase) {
-        flakes.push(makeFlake(width, height, { randomY: true }));
+      let currentBase = 0;
+      for (let i = 0; i < flakes.length; i++) {
+        if (!flakes[i].extraFlurry) currentBase++;
+      }
+      while (currentBase < targetBase) {
+        flakes.push(makeFlake(width, height, { randomY: true, sizeMul: cal.size, speedMul: cal.speed }));
+        currentBase++;
+      }
+      for (let i = flakes.length - 1; i >= 0 && currentBase > targetBase; i--) {
+        if (!flakes[i].extraFlurry) {
+          flakes.splice(i, 1);
+          currentBase--;
+        }
       }
     };
 
     window.addEventListener('resize', onResize, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('mouseover', onMouseOver, { passive: true });
-    window.addEventListener('andes:snow-puff', onSnowPuff);
+    if (!isNewYear) {
+      window.addEventListener('mouseover', onMouseOver, { passive: true });
+      window.addEventListener('andes:snow-puff', onSnowPuff);
+    }
 
     let rafId = null;
     let lastTime = performance.now();
@@ -377,7 +400,7 @@ export default function WinterSnowfallCanvas() {
       const isFlurry = flurryRef.current;
       const desiredBase = getBaseCount();
       const desiredFlurryExtra =
-        isFlurry && !prefersReduced ? Math.round(85 * intensity.density) : 0;
+        isFlurry && !prefersReduced && desiredBase > 0 ? Math.min(90, Math.round(desiredBase * 0.9 + 18)) : 0;
 
       // Top up extra flurry flakes while flurry mode is active
       if (desiredFlurryExtra > 0) {
@@ -387,7 +410,7 @@ export default function WinterSnowfallCanvas() {
         }
         const toSpawn = Math.min(4, desiredFlurryExtra - extraCount);
         for (let i = 0; i < toSpawn; i++) {
-          flakes.push(makeFlake(width, height, { randomY: false, extraFlurry: true }));
+          flakes.push(makeFlake(width, height, { randomY: false, extraFlurry: true, sizeMul: cal.size, speedMul: cal.speed }));
         }
       }
 
@@ -396,7 +419,7 @@ export default function WinterSnowfallCanvas() {
         (Math.sin(elapsed * 0.35) * (isFlurry ? 42 : 12) +
           Math.sin(elapsed * 0.9) * (isFlurry ? 18 : 5) +
           mouseBreeze * (isFlurry ? 1.5 : 1)) *
-        intensity.sway;
+        cal.wind;
 
       ctx.clearRect(0, 0, width, height);
 
@@ -407,10 +430,8 @@ export default function WinterSnowfallCanvas() {
           Math.sin(elapsed * (isFlurry ? 2.6 : 1.15) + f.swayPhase) *
           f.swayAmp *
           34 *
-          intensity.sway;
-        const speedMul =
-          (isFlurry ? (f.extraFlurry ? 1.35 : 1.9) : prefersReduced ? 0.55 : 1) *
-          intensity.speed;
+          cal.wind;
+        const speedMul = isFlurry ? (f.extraFlurry ? 1.35 : 1.9) : prefersReduced ? 0.55 : 1;
 
         f.x += (f.vx + globalWind * f.z + sway) * dt;
         f.y += f.vy * speedMul * dt;
@@ -420,9 +441,9 @@ export default function WinterSnowfallCanvas() {
         if (f.x < -28) f.x = width + 24;
         else if (f.x > width + 28) f.x = -24;
 
-        // Landing check on visible [data-snow-pile] top edges
+        // Landing check on visible [data-snow-pile] top edges (winter only so NY gold hairlines stay clean)
         let landed = false;
-        if (!prefersReduced && f.y > 16 && ledges.length > 0 && settledPool.length < MAX_SETTLED) {
+        if (!isNewYear && !prefersReduced && f.y > 16 && ledges.length > 0 && settledPool.length < MAX_SETTLED) {
           for (let j = 0; j < ledges.length; j++) {
             const rect = ledges[j];
             if (
@@ -435,7 +456,7 @@ export default function WinterSnowfallCanvas() {
                 settledPool.push({
                   x: f.x,
                   y: rect.top + 0.5,
-                  r: 1.6 + f.z * 2.2,
+                  r: (1.6 + f.z * 2.2) * Math.min(1.4, Math.max(0.6, cal.size)),
                   life: 0,
                   maxLife: 2.2 + Math.random() * 2.0,
                 });
@@ -455,12 +476,15 @@ export default function WinterSnowfallCanvas() {
             flakes.splice(i, 1);
             continue;
           }
-          Object.assign(f, makeFlake(width, height, { randomY: false, extraFlurry: f.extraFlurry }));
+          Object.assign(
+            f,
+            makeFlake(width, height, { randomY: false, extraFlurry: f.extraFlurry, sizeMul: cal.size, speedMul: cal.speed })
+          );
           continue;
         }
 
         const sprite = sprites[f.spriteIdx];
-        ctx.globalAlpha = f.alpha;
+        ctx.globalAlpha = Math.min(1, f.alpha * cal.opacity);
         if (f.spriteIdx === 2 || f.spriteIdx === 3) {
           ctx.save();
           ctx.translate(f.x, f.y);
@@ -519,13 +543,15 @@ export default function WinterSnowfallCanvas() {
         ctx.restore();
       }
 
-      // Soft frosted mist along the very bottom viewport edge
-      ctx.globalAlpha = 1;
-      const mist = ctx.createLinearGradient(0, height - 14, 0, height);
-      mist.addColorStop(0, 'rgba(235, 246, 255, 0)');
-      mist.addColorStop(1, 'rgba(235, 246, 255, 0.42)');
-      ctx.fillStyle = mist;
-      ctx.fillRect(0, height - 14, width, 14);
+      // Soft frosted mist along the very bottom viewport edge (winter only; New Year owns its own tint)
+      if (!isNewYear) {
+        ctx.globalAlpha = 1;
+        const mist = ctx.createLinearGradient(0, height - 14, 0, height);
+        mist.addColorStop(0, 'rgba(235, 246, 255, 0)');
+        mist.addColorStop(1, 'rgba(235, 246, 255, 0.42)');
+        ctx.fillStyle = mist;
+        ctx.fillRect(0, height - 14, width, 14);
+      }
 
       rafId = window.requestAnimationFrame(tick);
     };
@@ -546,11 +572,13 @@ export default function WinterSnowfallCanvas() {
       window.removeEventListener('resize', onResize);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('mouseover', onMouseOver);
-      window.removeEventListener('andes:snow-puff', onSnowPuff);
+      if (!isNewYear) {
+        window.removeEventListener('mouseover', onMouseOver);
+        window.removeEventListener('andes:snow-puff', onSnowPuff);
+      }
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [snowActive, snowIntensity]);
+  }, [snowActive, calKey]);
 
   if (!snowActive) return null;
 

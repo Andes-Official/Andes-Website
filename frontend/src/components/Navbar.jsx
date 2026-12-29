@@ -47,7 +47,7 @@ const Navbar = () => {
   const navigate = useNavigate();
   const { currentUser, logout } = useAuth();
   const { cart, cartMode, cartBillingMode, isPlanCart, totalItems, totalPrice } = useOrder();
-  const { holidayEnabled } = useHoliday();
+  const { isWinter, isNewYear } = useHoliday();
   const activeSub = useMemo(() => getActiveSubscriptionSummary(currentUser), [currentUser]);
   const activePass = useMemo(() => getActivePassSummary(currentUser), [currentUser]);
   const hasRealSub = Boolean(activeSub.active && activeSub.kind !== "perks");
@@ -131,7 +131,9 @@ const Navbar = () => {
         className={`fixed top-0 inset-x-0 z-[100] transition-colors duration-200 ${
           isHeroOverlay
             ? "bg-gradient-to-b from-[#061325]/70 via-[#061325]/30 to-transparent"
-            : holidayEnabled
+            : isNewYear
+            ? "bg-white/92 backdrop-blur-xl border-b border-amber-200/50 shadow-[0_4px_24px_rgba(8,27,51,0.06)]"
+            : isWinter
             ? "bg-white/92 backdrop-blur-xl border-b border-sky-100 shadow-[0_4px_24px_rgba(8,27,51,0.06)]"
             : "bg-white shadow-[0_4px_24px_rgba(8,27,51,0.06)]"
         }`}

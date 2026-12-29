@@ -19,8 +19,10 @@ import { useHoliday } from "../context/HolidayContext";
 import SnowCap from "./holiday/SnowCap";
 
 const MyFooter = () => {
-  const { holidayEnabled, features } = useHoliday();
-  const showFooterWinter = holidayEnabled && features?.footerScene !== false;
+  const { isWinter, isNewYear, features, newYearFeatures } = useHoliday();
+  const showFooterWinter = isWinter && features?.footerScene !== false;
+  const showFooterNewYear = isNewYear && newYearFeatures?.footerScene !== false;
+  const showFooterSeasonal = showFooterWinter || showFooterNewYear;
   const handleSubscribe = (e) => {
     e.preventDefault();
     toast.success("Thanks for subscribing!");
@@ -30,7 +32,7 @@ const MyFooter = () => {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className={`relative font-sans ${showFooterWinter ? "" : "bg-[#081A31] border-t border-white/10"}`}>
+    <footer className={`relative font-sans ${showFooterSeasonal ? "" : "bg-[#081A31] border-t border-white/10"}`}>
       <SnowCap variant="footer-drift" />
       <div className="bg-[#081A31] text-slate-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16">
@@ -282,7 +284,12 @@ const MyFooter = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-slate-400">
           <p>© {currentYear} ANDES Services Private Limited. All rights reserved.</p>
           <p>
-            {showFooterWinter ? "Season's Greetings · " : ""}Made with{" "}
+            {showFooterNewYear
+              ? "Happy New Year 2027 · "
+              : showFooterWinter
+              ? "Season's Greetings · "
+              : ""}
+            Made with{" "}
             <FaHeart className="inline text-rose-500 text-[10px] mx-0.5" /> in Pune, India
           </p>
         </div>

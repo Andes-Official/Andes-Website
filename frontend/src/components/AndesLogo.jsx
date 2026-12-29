@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ANDES_BASKET_PATH, ANDES_ROOF_PATH, ANDES_SMILE_PATH } from "./andesLogoPaths";
-import { useHoliday } from "../context/HolidayContext";
+import { emitSnowPuff, useHoliday } from "../context/HolidayContext";
 
 const EASTER_EGG_CLICKS = 10;
 
@@ -26,6 +26,17 @@ const HOLIDAY_BUBBLES = [
   { bx: "26px", by: "-46px", size: 8, delay: "1100ms", color: "#7CC4FF" },
 ];
 
+const NEW_YEAR_BUBBLES = [
+  { bx: "-26px", by: "-48px", size: 9, delay: "0ms", color: "#FDE68A" },
+  { bx: "22px", by: "-56px", size: 11, delay: "160ms", color: "#F59E0B" },
+  { bx: "-10px", by: "-64px", size: 8, delay: "320ms", color: "#FFFFFF" },
+  { bx: "32px", by: "-38px", size: 8, delay: "480ms", color: "#D4AF37" },
+  { bx: "-32px", by: "-30px", size: 9, delay: "640ms", color: "#7CC4FF" },
+  { bx: "8px", by: "-62px", size: 8, delay: "800ms", color: "#FDE68A" },
+  { bx: "-18px", by: "-58px", size: 7, delay: "960ms", color: "#FFFFFF" },
+  { bx: "26px", by: "-46px", size: 8, delay: "1100ms", color: "#F59E0B" },
+];
+
 /**
  * Animated vector Andes Logo with 3 independently animated parts (Roof, Basket, Smile).
  *
@@ -44,8 +55,9 @@ export default function AndesLogo({
   showHolidayHat = true,
   alt = "Andes Laundry",
 }) {
-  const { holidayEnabled, features } = useHoliday();
-  const showHat = holidayEnabled && showHolidayHat && features?.santaHatLogo !== false;
+  const { isWinter, isNewYear, holidayEnabled, features, newYearFeatures } = useHoliday();
+  const showHat = isWinter && showHolidayHat && features?.santaHatLogo !== false;
+  const showNewYearCrown = isNewYear && showHolidayHat && newYearFeatures?.logoCrown !== false;
   const [tapping, setTapping] = useState(false);
   const [party, setParty] = useState(variant === "celebrate");
   const clicksRef = useRef(0);
@@ -85,11 +97,19 @@ export default function AndesLogo({
     }, 5000);
 
     clicksRef.current += 1;
+    if (showNewYearCrown && clicksRef.current >= 7 && clicksRef.current < EASTER_EGG_CLICKS) {
+      const rect = e.currentTarget?.getBoundingClientRect?.();
+      if (rect) {
+        emitSnowPuff(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5, 4);
+      }
+    }
     if (clicksRef.current >= EASTER_EGG_CLICKS) {
       clicksRef.current = 0;
       setParty(true);
       if (showHat && typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent("andes:sleigh-flyby"));
+      } else if (showNewYearCrown && typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("andes:new-year-globe"));
       }
       if (partyTimerRef.current) clearTimeout(partyTimerRef.current);
       partyTimerRef.current = setTimeout(() => {
@@ -170,6 +190,42 @@ export default function AndesLogo({
               </g>
             </g>
           )}
+          {showNewYearCrown && (
+            <g aria-hidden="true">
+              {/* Subtle brushed champagne-gold shimmer along the upper roof slope */}
+              <path
+                d="M1006,332 L572,726 C552,744 576,766 598,748 L1030,356 C1046,342 1024,316 1006,332 Z"
+                fill="#FDE68A"
+                fillOpacity="0.46"
+              />
+              {/* Sleek midnight-navy & brushed-gold New Year 2027 party hat on right peak */}
+              <g transform="translate(1055, 340) rotate(22)">
+                <path
+                  d="M-190,10 L10,-430 L210,10 C130,32 -110,32 -190,10 Z"
+                  fill="#081B33"
+                />
+                {/* Diagonal brushed champagne-gold stripes */}
+                <path d="M-135,-105 L95,-235 L118,-182 L-160,-40 Z" fill="#D4AF37" fillOpacity="0.92" />
+                <path d="M-68,-260 L54,-330 L74,-288 L-92,-206 Z" fill="#FDE68A" fillOpacity="0.94" />
+                <path d="M-172,4 L182,-98 L206,-42 L-120,24 Z" fill="#FBBF24" fillOpacity="0.88" />
+                {/* Scalloped gold base trim */}
+                <path
+                  d="M-212,18 C-170,-16 -125,22 -84,2 C-42,-18 2,20 44,2 C86,-16 130,22 172,2 C196,-10 218,8 214,26 C188,52 -176,52 -212,18 Z"
+                  fill="#FDE68A"
+                  stroke="#B4831D"
+                  strokeWidth="12"
+                />
+                {/* Radiant golden 4-point starburst topper */}
+                <path
+                  d="M10,-570 L46,-466 L150,-430 L46,-394 L10,-290 L-26,-394 L-130,-430 L-26,-466 Z"
+                  fill="#FEF08A"
+                  stroke="#D97706"
+                  strokeWidth="14"
+                />
+                <circle cx="10" cy="-430" r="24" fill="#FFFFFF" />
+              </g>
+            </g>
+          )}
         </g>
         <g className="andes-smile">
           <path d={ANDES_SMILE_PATH} fill="#FDFDFE" />
@@ -179,7 +235,7 @@ export default function AndesLogo({
       {/* Spin Cycle / Celebration bubbles only (no counter or text badge) */}
       {isPartyActive && (
         <span className="pointer-events-none absolute inset-0 overflow-visible">
-          {(holidayEnabled ? HOLIDAY_BUBBLES : BUBBLES).map((b, i) => (
+          {(isNewYear ? NEW_YEAR_BUBBLES : isWinter ? HOLIDAY_BUBBLES : BUBBLES).map((b, i) => (
             <span
               key={i}
               className="andes-bubble absolute left-1/2 top-1/2 rounded-full border border-white/80"

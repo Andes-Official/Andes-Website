@@ -588,10 +588,7 @@ const OrderPlacement = () => {
         couponDiscount: effectiveCouponDiscount,
         walletAmountUsed: walletApplied,
         paymentMethod: finalTotal === 0 && walletApplied > 0 ? 'wallet' : 'cod',
-        paymentStatus:
-          finalTotal === 0 && (walletApplied > 0 || planCover.fullyCovered)
-            ? 'completed'
-            : 'pending',
+        paymentStatus: 'pending',
         customerName: cleanName,
         userPhone: contactPhone,
         proceedWithIroningAnyway: hasIroningItems ? proceedWithIroningAnyway : false,
