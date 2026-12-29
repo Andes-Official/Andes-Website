@@ -139,88 +139,162 @@ function cleanServiceName(raw) {
 export function extractOrderServiceEntries(order) {
   const rawServices = order?.services;
   const ratesMap = order?.serviceRates && typeof order.serviceRates === 'object' ? order.serviceRates : {};
+  const costsMap = order?.serviceItemCosts && typeof order.serviceItemCosts === 'object' ? order.serviceItemCosts : {};
   const unitsMap = order?.serviceUnits && typeof order.serviceUnits === 'object' ? order.serviceUnits : {};
+  const bdKgItems = Array.isArray(order?.breakdown?.perKg?.items) ? order.breakdown.perKg.items : [];
+  const bdPcItems = Array.isArray(order?.breakdown?.perPiece?.items) ? order.breakdown.perPiece.items : [];
+  const normKey = (s) => cleanServiceName(s).toLowerCase().replace(/\s+/g, ' ').trim();
+  const findBd = (arr, nm) => arr.find((it) => normKey(it?.name || it?.serviceName || it?.service) === normKey(nm));
+
+  const seen = new Set();
+  const out = [];
 
   if (Array.isArray(rawServices) && rawServices.length > 0) {
-    return rawServices.map((item, idx) => {
+    rawServices.forEach((item, idx) => {
       if (typeof item === 'string') {
         const name = cleanServiceName(item);
-        return {
+        const nk = normKey(name);
+        if (seen.has(nk)) return;
+        seen.add(nk);
+        const bd = findBd(bdPcItems, name) || findBd(bdKgItems, name);
+        const rate = Number(bd?.rate ?? ratesMap[item] ?? ratesMap[name] ?? 0) || 0;
+        const amount = Number(bd?.subtotal ?? bd?.amount ?? costsMap[item] ?? costsMap[name] ?? rate) || 0;
+        out.push({
           key: `${name}_${idx}`,
           name,
           qty: 1,
           weight: 0,
           unit: 'piece',
-          rate: Number(ratesMap[item] ?? ratesMap[name] ?? 0) || 0,
+          rate,
+          amount,
           displayQty: '× 1',
-        };
+        });
+        return;
       }
-      if (!item || typeof item !== 'object') {
-        return {
-          key: `service_${idx}`,
-          name: 'Service',
-          qty: 1,
-          weight: 0,
-          unit: 'piece',
-          rate: 0,
-          displayQty: '× 1',
-        };
-      }
+      if (!item || typeof item !== 'object') return;
       const rawName = item.name || item.serviceName || item.service || 'Service';
       const name = cleanServiceName(rawName);
-      const qty = Number(item.quantity ?? item.pieces ?? item.qty ?? 0) || 0;
-      const weight = Number(item.weight ?? item.kg ?? 0) || 0;
-      const unit = cleanLower(item.unit || unitsMap[rawName] || unitsMap[name] || (weight > 0 ? 'kg' : 'piece'));
-      const rate = Number(item.rate ?? item.price ?? ratesMap[rawName] ?? ratesMap[name] ?? 0) || 0;
+      const nk = normKey(name);
+      if (seen.has(nk)) return;
+      seen.add(nk);
+      const bdKg = findBd(bdKgItems, name);
+      const bdPc = findBd(bdPcItems, name);
+      const qty = Number(item.quantity ?? item.pieces ?? item.qty ?? bdPc?.quantity ?? 0) || 0;
+      const weight = Number(item.weight ?? item.kg ?? bdKg?.weight ?? 0) || 0;
+      const unit = cleanLower(item.unit || unitsMap[rawName] || unitsMap[name] || (bdKg || weight > 0 ? 'kg' : 'piece'));
+      const rate = Number(item.rate ?? item.price ?? bdKg?.rate ?? bdPc?.rate ?? ratesMap[rawName] ?? ratesMap[name] ?? 0) || 0;
       const isKg = unit === 'kg' && weight > 0;
+      const bdAmt = Number(isKg ? (bdKg?.subtotal ?? bdKg?.amount) : (bdPc?.subtotal ?? bdPc?.amount)) || 0;
+      const amount = bdAmt || Number(item.totalCost ?? item.totalPrice ?? item.subtotal ?? item.amount ?? costsMap[rawName] ?? costsMap[name] ?? 0) ||
+        (rate > 0 ? Math.round((isKg ? weight : (qty > 0 ? qty : 1)) * rate) : 0);
       const displayQty = isKg
         ? `${weight} kg${qty > 0 ? ` (${qty} pcs)` : ''}`
         : `× ${qty > 0 ? qty : 1}`;
-      return {
+      out.push({
         key: `${name}_${idx}`,
         name,
         qty: qty > 0 ? qty : isKg ? 0 : 1,
         weight,
         unit: isKg ? 'kg' : unit || 'piece',
         rate,
+        amount,
         displayQty,
-      };
+      });
+    });
+  } else if (rawServices && typeof rawServices === 'object' && !Array.isArray(rawServices)) {
+    const keys = Object.keys(rawServices);
+    keys.forEach((rawKey) => {
+      const val = rawServices[rawKey];
+      const name = cleanServiceName(rawKey);
+      const nk = normKey(name);
+      if (seen.has(nk)) return;
+      seen.add(nk);
+      const bdKg = findBd(bdKgItems, name);
+      const bdPc = findBd(bdPcItems, name);
+      const unit = cleanLower(unitsMap[rawKey] || unitsMap[name] || (bdKg ? 'kg' : 'piece'));
+      const isObj = val && typeof val === 'object';
+      const qty = isObj
+        ? Number(val.quantity ?? val.qty ?? val.count ?? val.pieces ?? 1) || 1
+        : Number(val) || 1;
+      const weight = isObj ? Number(val.weight ?? val.kg ?? bdKg?.weight ?? 0) || 0 : Number(bdKg?.weight ?? 0) || 0;
+      const rate = Number((isObj ? val.rate ?? val.price : null) ?? bdKg?.rate ?? bdPc?.rate ?? ratesMap[rawKey] ?? ratesMap[name] ?? 0) || 0;
+      const isKg = unit === 'kg' && weight > 0;
+      const bdAmt = Number(isKg ? (bdKg?.subtotal ?? bdKg?.amount) : (bdPc?.subtotal ?? bdPc?.amount)) || 0;
+      const amount = bdAmt || Number(costsMap[rawKey] ?? costsMap[name] ?? 0) || (rate > 0 ? Math.round((isKg ? weight : qty) * rate) : 0);
+      out.push({
+        key: rawKey,
+        name,
+        qty,
+        weight,
+        unit: isKg ? 'kg' : unit || 'piece',
+        rate,
+        amount,
+        displayQty: isKg
+          ? `${weight} kg${qty > 0 ? ` (${qty} pcs)` : ''}`
+          : `× ${qty}`,
+      });
     });
   }
 
-  if (rawServices && typeof rawServices === 'object' && !Array.isArray(rawServices)) {
-    const keys = Object.keys(rawServices);
-    if (keys.length > 0) {
-      return keys.map((rawKey) => {
-        const val = rawServices[rawKey];
-        const name = cleanServiceName(rawKey);
-        const unit = cleanLower(unitsMap[rawKey] || unitsMap[name] || 'piece');
-        const isObj = val && typeof val === 'object';
-        const qty = isObj
-          ? Number(val.quantity ?? val.qty ?? val.count ?? val.pieces ?? 1) || 1
-          : Number(val) || 1;
-        const weight = isObj ? Number(val.weight ?? val.kg ?? 0) || 0 : 0;
-        const rate = Number((isObj ? val.rate ?? val.price : null) ?? ratesMap[rawKey] ?? ratesMap[name] ?? 0) || 0;
-        const isKg = unit === 'kg' && weight > 0;
-        return {
-          key: rawKey,
-          name,
-          qty,
-          weight,
-          unit: isKg ? 'kg' : unit || 'piece',
-          rate,
-          displayQty: isKg
-            ? `${weight} kg${qty > 0 ? ` (${qty} pcs)` : ''}`
-            : `× ${qty}`,
-        };
+  // Merge extraServices (e.g. Shirt/Pant added from Manager Web / Rider App)
+  if (Array.isArray(order?.extraServices)) {
+    order.extraServices.forEach((extra, idx) => {
+      if (!extra || typeof extra !== 'object') return;
+      const rawName = extra.name || extra.serviceName || extra.service || '';
+      const name = cleanServiceName(rawName);
+      const nk = normKey(name);
+      if (!nk || seen.has(nk)) return;
+      seen.add(nk);
+      const bdKg = findBd(bdKgItems, name);
+      const bdPc = findBd(bdPcItems, name);
+      const isKg = Boolean(bdKg) || cleanLower(extra.unit) === 'kg';
+      const qty = Number(extra.quantity ?? extra.qty ?? extra.pieces ?? bdPc?.quantity ?? 1) || 1;
+      const weight = isKg ? Number(extra.weight ?? extra.weightKg ?? bdKg?.weight ?? 0) || 0 : 0;
+      const rate = Number(extra.rate ?? extra.price ?? bdKg?.rate ?? bdPc?.rate ?? ratesMap[rawName] ?? ratesMap[name] ?? 0) || 0;
+      const bdAmt = Number(isKg ? (bdKg?.subtotal ?? bdKg?.amount) : (bdPc?.subtotal ?? bdPc?.amount)) || 0;
+      const amount = bdAmt || Number(costsMap[rawName] ?? costsMap[name] ?? 0) || (rate > 0 ? Math.round((isKg ? weight : qty) * rate) : 0);
+      out.push({
+        key: `extra_${name}_${idx}`,
+        name,
+        qty,
+        weight,
+        unit: isKg ? 'kg' : 'piece',
+        rate,
+        amount,
+        displayQty: isKg && weight > 0 ? `${weight} kg (${qty} pcs)` : `× ${qty}`,
       });
-    }
+    });
   }
+
+  // Include any billed breakdown lines missing from services / extraServices
+  [...bdKgItems.map((it) => ({ it, isKg: true })), ...bdPcItems.map((it) => ({ it, isKg: false }))].forEach(({ it, isKg }, idx) => {
+    const name = cleanServiceName(it?.name || it?.serviceName || it?.service || '');
+    const nk = normKey(name);
+    if (!nk || seen.has(nk)) return;
+    seen.add(nk);
+    const qty = Number(it?.quantity ?? it?.qty ?? it?.pieces ?? (isKg ? 0 : 1)) || 0;
+    const weight = isKg ? Number(it?.weight ?? it?.kg ?? 0) || 0 : 0;
+    const rate = Number(it?.rate ?? 0) || 0;
+    const amount = Number(it?.subtotal ?? it?.amount ?? 0) || (rate > 0 ? Math.round((isKg ? weight : qty) * rate) : 0);
+    out.push({
+      key: `bd_${name}_${idx}`,
+      name,
+      qty,
+      weight,
+      unit: isKg ? 'kg' : 'piece',
+      rate,
+      amount,
+      displayQty: isKg && weight > 0 ? `${weight} kg${qty > 0 ? ` (${qty} pcs)` : ''}` : `× ${qty > 0 ? qty : 1}`,
+    });
+  });
+
+  if (out.length > 0) return out;
 
   if (typeof order?.service === 'string' && order.service.trim()) {
     const name = cleanServiceName(order.service);
     const qty = Number(order.clothesCount ?? order.totalPieces ?? order.totalItems ?? 1) || 1;
     const weight = Number(order.clothesWeightKg ?? order.weight ?? 0) || 0;
+    const rate = Number(ratesMap[order.service] ?? ratesMap[name] ?? 0) || 0;
     return [
       {
         key: name,
@@ -228,7 +302,8 @@ export function extractOrderServiceEntries(order) {
         qty,
         weight,
         unit: weight > 0 ? 'kg' : 'piece',
-        rate: Number(ratesMap[order.service] ?? ratesMap[name] ?? 0) || 0,
+        rate,
+        amount: rate > 0 ? Math.round((weight > 0 ? weight : qty) * rate) : 0,
         displayQty: weight > 0 ? `${weight} kg (${qty} pcs)` : `× ${qty}`,
       },
     ];
