@@ -568,10 +568,7 @@ const OrderPlacement = () => {
               ? 'wallet'
               : 'cod',
         paymentId: zohoPayment?.payment_id || null,
-        paymentStatus:
-          zohoPayment || (finalTotal === 0 && (walletApplied > 0 || planCover.fullyCovered))
-            ? 'completed'
-            : 'pending',
+        paymentStatus: 'pending',
         paymentGateway: zohoPayment ? 'zoho' : null,
         customerName: cleanName,
         userPhone: contactPhone,
