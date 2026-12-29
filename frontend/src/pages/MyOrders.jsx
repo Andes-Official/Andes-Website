@@ -998,6 +998,40 @@ const MyOrders = () => {
                           : selectedAddress}
                       </span>
                     </div>
+                {(() => {
+                  const modalItems = extractOrderServiceEntries(selectedOrder);
+                  if (modalItems.length === 0) return null;
+                  return (
+                    <div className="pt-2 border-t border-[#E2E8F0] space-y-1.5">
+                      <p className="text-xs font-semibold text-[#0F172A]">Items</p>
+                      {modalItems.map((it) => (
+                        <div key={it.key} className="flex justify-between gap-3 text-xs text-[#475569]">
+                          <span>
+                            {it.name} · {it.displayQty}
+                            {it.rate > 0 ? ` (@ ₹${it.rate}/${it.unit === 'kg' ? 'kg' : 'pc'})` : ''}
+                          </span>
+                          {it.amount > 0 && (
+                            <span className="font-semibold text-[#0F172A]">₹{Number(it.amount).toFixed(0)}</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+                {(() => {
+                  const delFee = Math.max(
+                    Number(selectedOrder.deliveryFee ?? selectedOrder.deliveryCharge ?? selectedOrder.breakdown?.fees?.chargesSubtotal ?? 0) || 0,
+                    0
+                  );
+                  return (
+                    <div className="flex justify-between text-xs">
+                      <span className="text-[#475569]">Delivery fee</span>
+                      <span className={delFee <= 0 ? 'font-semibold text-emerald-700' : 'font-medium text-[#0F172A]'}>
+                        {delFee <= 0 ? 'Free' : `₹${delFee.toFixed(0)}`}
+                      </span>
+                    </div>
+                  );
+                })()}
                 {Number(selectedOrder.couponDiscount || 0) > 0 && (
                   <div className="flex justify-between text-xs text-emerald-700">
                     <span>Coupon ({selectedOrder.couponCode})</span>
@@ -1013,7 +1047,7 @@ const MyOrders = () => {
                     <div className="flex justify-between pt-2 border-t border-[#E2E8F0] font-bold text-[#0F172A]">
                       <span>Total payable</span>
                       <span className="text-brand">
-                        ₹{Number(selectedOrder.totalCost ?? selectedOrder.originalTotalCost ?? 0).toFixed(0)}
+                        ₹{Number(selectedOrder.totalCost ?? selectedOrder.breakdown?.total ?? selectedOrder.originalTotalCost ?? 0).toFixed(0)}
                       </span>
                     </div>
                   </div>
