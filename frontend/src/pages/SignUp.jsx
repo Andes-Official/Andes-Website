@@ -8,7 +8,7 @@ import { FcGoogle } from 'react-icons/fc';
 import { FaApple } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { applyFriendReferralCode } from '../services/referralService';
-import { trackEvent } from '../utils/analytics';
+import { trackEvent, trackError } from '../utils/analytics';
 import SnowCap from '../components/holiday/SnowCap';
 
 const SignUp = () => {
@@ -59,8 +59,10 @@ const SignUp = () => {
             setConfirmationResult(res.confirmationResult);
             setFormattedPhone(res.phone);
             setOtpSent(true);
+            trackEvent('OTP Requested', { source: 'signup' });
             setMessage(`OTP sent to ${res.phone}`);
         } catch (err) {
+            trackError('otp_send_failed', { code: err?.code, message: err?.message, context: 'signup' });
             setError(err?.message || 'Failed to send OTP. Please check your mobile number.');
         }
         setLoading(false);
@@ -95,6 +97,7 @@ const SignUp = () => {
             if (window.fbq) window.fbq('track', 'CompleteRegistration');
             navigate(from, { replace: true });
         } catch (err) {
+            trackError('otp_verify_failed', { code: err?.code, message: err?.message, context: 'signup' });
             setError(err?.message || 'Invalid or expired OTP. Please try again.');
         }
         setLoading(false);
@@ -119,6 +122,7 @@ const SignUp = () => {
             navigate(from, { replace: true });
         } catch (err) {
             if (err?.code !== 'auth/popup-closed-by-user') {
+                trackError('auth_failed', { code: err?.code, context: 'signup_google' });
                 setError(err?.message || 'Failed to sign in with Google');
             }
         } finally {

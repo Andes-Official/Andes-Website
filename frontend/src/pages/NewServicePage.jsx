@@ -14,6 +14,7 @@ import {
   resolveEffectiveDeliveryTerms,
 } from '../services/appConfigService';
 import { toast } from 'react-toastify';
+import { trackEvent } from '../utils/analytics';
 import {
   FaSearch,
   FaShoppingBag,
@@ -561,6 +562,10 @@ const NewServicePage = () => {
                   return;
                 }
                 setServiceMode(mode);
+                trackEvent('Service Mode Switched', {
+                  mode,
+                  service_mode: mode === 'instant' ? 'instant_4h' : 'standard_24h',
+                });
               }}
             />
           </div>
@@ -600,6 +605,10 @@ const NewServicePage = () => {
                 onMainChange={(key) => {
                   setSelectedMain(key);
                   setSearchQuery('');
+                  trackEvent('Service Category Filtered', {
+                    category: key,
+                    mode: activeMode,
+                  });
                 }}
               />
             </div>

@@ -4,6 +4,7 @@ import { Helmet } from 'react-helmet-async';
 import { FaClock, FaTruck, FaArrowRight, FaStar, FaSnowflake } from 'react-icons/fa';
 import AndesLogo from '../components/AndesLogo';
 import SnowCap from '../components/holiday/SnowCap';
+import { trackEvent } from '../utils/analytics';
 import { emitSnowPuff, useHoliday } from '../context/HolidayContext';
 
 const GOOGLE_REVIEW_URL = 'https://maps.app.goo.gl/vyhuTfA5ZEgF4wi48?g_st=iw';
@@ -19,10 +20,15 @@ const OrderConfirmation = () => {
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    trackEvent('Order Confirmation Viewed', {
+      order_id: orderId || undefined,
+      final_total: finalTotal !== undefined ? Number(finalTotal) : undefined,
+      has_drop_estimate: Boolean(dropTime),
+    });
     if (window.fbq && finalTotal) {
       window.fbq('track', 'Purchase', { currency: 'INR', value: finalTotal });
     }
-  }, [finalTotal]);
+  }, [orderId, finalTotal, dropTime]);
 
   useEffect(() => {
     if (!showFestiveConfirm) return undefined;
@@ -156,16 +162,23 @@ const OrderConfirmation = () => {
           </div>
         )}
 
-        <div className="flex flex-col sm:flex-row gap-3 pt-2">
+        <div className="flex flex-col sm:flex-row gap-3 pt-2" data-amp-section="order_confirmation">
           <Link
             to="/dashboard/orders"
             state={orderId ? { autoTrackOrderId: orderId } : undefined}
+            data-amp-event="CTA Clicked"
+            data-amp-tag="confirm_track_order"
             className="btn-primary flex-1 py-3"
           >
             <span>Track my order</span>
             <FaArrowRight size={12} />
           </Link>
-          <Link to="/dashboard" className="btn-secondary flex-1 py-3">
+          <Link
+            to="/dashboard"
+            data-amp-event="CTA Clicked"
+            data-amp-tag="confirm_dashboard"
+            className="btn-secondary flex-1 py-3"
+          >
             Go to dashboard
           </Link>
         </div>

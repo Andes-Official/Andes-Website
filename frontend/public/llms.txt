@@ -49,6 +49,17 @@
 - [Terms & Conditions](https://andes.co.in/other): Service terms and policies
 - [Privacy Policy](https://andes.co.in/privacypolicy): Data and privacy practices
 
+## Leadership & Engineering Team
+- [About Team Hub](https://andes.co.in/about): Full Pune leadership and engineering directory
+- [Software Interns](https://andes.co.in/about/interns): Engineering interns building web, mobile, and dark-store systems
+- [Aryan Gupta — Chief Executive Officer](https://andes.co.in/about/aryan)
+- [Gaurav Bind — Chief Technology Officer](https://andes.co.in/about/gaurav)
+- [Prathamesh Birajdar — Chief Operating Officer](https://andes.co.in/about/prathamesh)
+- [Pranay Singh — Chief Financial Officer](https://andes.co.in/about/pranay)
+- [Tanishq Desale — Chief Experience Officer](https://andes.co.in/about/tanishq)
+- [Satya Siba Nayak — Software Intern](https://andes.co.in/about/satya)
+- [Saichandan Gorli — Software Intern](https://andes.co.in/about/saichandan)
+
 ## Account, Ordering & Agent Flows (Not indexed by search engines; for logged-in users & agents)
 - [Log In](https://andes.co.in/login): Sign in with mobile number OTP (syncs with the Andes mobile app) or email & password
 - [Sign Up](https://andes.co.in/signup): Create a new Andes account (requires name, email, and Pune mobile number)

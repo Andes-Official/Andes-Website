@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  ABOUT_TEAM_DIRECTORY,
   BRAND_TAGLINE,
   CANONICAL_ORIGIN,
   CORE_PUBLIC_ROUTES,
@@ -100,12 +101,33 @@ function buildFooterHtml() {
 }
 
 function buildCoreRouteBody(route) {
+  let extraHtml = "";
+  if (route.path === "/about") {
+    const leaders = ABOUT_TEAM_DIRECTORY.filter((m) => m.group === "leadership");
+    const interns = ABOUT_TEAM_DIRECTORY.filter((m) => m.group === "interns");
+    const renderMembers = (list) =>
+      list
+        .map(
+          (m) =>
+            `<li><a href="/about/${escHtml(m.slug)}"><strong>${escHtml(m.name)}</strong> - ${escHtml(m.role)}</a>: ${escHtml(m.bio)}</li>`
+        )
+        .join("");
+    extraHtml = `
+        <section>
+          <h2>Leadership Team</h2>
+          <ul>${renderMembers(leaders)}</ul>
+        </section>
+        <section>
+          <h2><a href="/about/interns">Software Interns</a></h2>
+          <ul>${renderMembers(interns)}</ul>
+        </section>`;
+  }
   return `    <div style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">
 ${buildNavHtml()}
       <main>
         <h1>${escHtml(route.h1)}</h1>
         <p>${escHtml(route.intro)}</p>
-        <p>${escHtml(BRAND_TAGLINE)}</p>
+        <p>${escHtml(BRAND_TAGLINE)}</p>${extraHtml}
       </main>
 ${buildFooterHtml()}
     </div>`;

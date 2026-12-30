@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { FaArrowRight, FaHome, FaTag, FaShieldAlt, FaClock, FaBoxOpen } from 'react-icons/fa';
 import AndesLogo from '../components/AndesLogo';
 import { emitSnowPuff, useHoliday } from '../context/HolidayContext';
+import { trackEvent } from '../utils/analytics';
 
 const QUICK_DESTINATIONS = [
   {
@@ -49,10 +50,26 @@ const NotFound = () => {
   const showNewYearOrb = isNewYear && newYearFeatures?.festiveAccents !== false;
   const missingPath = location.pathname || '/';
 
+  useEffect(() => {
+    let referrerHost;
+    try {
+      if (document.referrer) {
+        referrerHost = new URL(document.referrer).hostname.toLowerCase();
+      }
+    } catch {
+      referrerHost = undefined;
+    }
+    trackEvent('Not Found Viewed', {
+      attempted_path: missingPath,
+      referrer_host: referrerHost,
+    });
+  }, [missingPath]);
+
   const handleShakeGlobe = (e) => {
     if (!showSnowGlobe && !showNewYearOrb) return;
     const rect = e.currentTarget.getBoundingClientRect();
     emitSnowPuff(rect.left + rect.width / 2, rect.top + rect.height * 0.28, 14);
+    trackEvent('Easter Egg Triggered', { egg: showNewYearOrb ? 'not_found_ny_orb' : 'not_found_snow_globe' });
   };
 
   return (
@@ -214,9 +231,11 @@ const NotFound = () => {
                 The link you followed may have moved or doesn&apos;t exist. Pick up right where you left off below.
               </p>
 
-              <div className="pt-2 flex flex-wrap items-center gap-3">
+              <div className="pt-2 flex flex-wrap items-center gap-3" data-amp-section="not_found">
                 <Link
                   to="/"
+                  data-amp-event="CTA Clicked"
+                  data-amp-tag="not_found_home"
                   className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#0A6FD8] hover:bg-[#0859B0] text-white text-sm font-semibold transition-colors shadow-sm"
                 >
                   <FaHome size={13} />
@@ -224,6 +243,8 @@ const NotFound = () => {
                 </Link>
                 <Link
                   to="/services"
+                  data-amp-event="CTA Clicked"
+                  data-amp-tag="not_found_services"
                   className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#081B33] hover:bg-[#0A6FD8] text-white text-sm font-semibold transition-colors"
                 >
                   <span>Browse services</span>
@@ -244,6 +265,9 @@ const NotFound = () => {
                     <Link
                       key={item.to}
                       to={item.to}
+                      data-amp-event="Navigation Clicked"
+                      data-amp-section="not_found_quick_links"
+                      data-amp-tag={`not_found_${item.to.replace(/\W+/g, '_')}`}
                       className="group rounded-2xl bg-[#F6F4EF] hover:bg-[#EDF5FD] border border-[#E5E1D8] hover:border-[#0A6FD8]/35 p-3.5 flex items-start gap-3 transition-colors"
                     >
                       <div className="w-8 h-8 rounded-xl bg-white border border-[#E5E1D8] text-[#0A6FD8] flex items-center justify-center shrink-0 mt-0.5">

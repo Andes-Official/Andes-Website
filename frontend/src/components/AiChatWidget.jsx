@@ -8,6 +8,7 @@ import { fetchAppConfig } from '../services/appConfigService';
 import { useNavigate } from 'react-router-dom';
 import AndesLogo from './AndesLogo';
 import HolidaySnowman from './holiday/HolidaySnowman';
+import { trackEvent } from '../utils/analytics';
 
 const GUEST_QUICK_SUGGESTIONS = [
   'What are your Pune prices?',
@@ -141,10 +142,15 @@ const AiChatWidget = () => {
       setRatingNoteOpen(false);
       setRatingNote('');
       setOpen(true);
+      trackEvent('AI Chat Opened', {
+        source: detail.topic ? 'contextual_event' : 'widget_event',
+        has_topic: Boolean(detail.topic),
+        is_signed_in: isSignedIn,
+      });
     };
     window.addEventListener('andes:open-shreya', onOpenShreya);
     return () => window.removeEventListener('andes:open-shreya', onOpenShreya);
-  }, []);
+  }, [isSignedIn]);
 
   useEffect(() => {
     if (!open || !isSignedIn || historyLoadedRef.current) return;
@@ -197,6 +203,13 @@ const AiChatWidget = () => {
     }
 
     if (presetText === null) setInput('');
+
+    trackEvent('AI Chat Message Sent', {
+      is_quick_prompt: presetText !== null,
+      message_length: text.length,
+      is_signed_in: isSignedIn,
+      has_topic: Boolean(activeTopic),
+    });
 
     // Logged-out visitors: instant zero-cost Pune concierge (no anonymous auth, no Cloud Function cost)
     if (!isSignedIn) {
@@ -268,6 +281,7 @@ const AiChatWidget = () => {
       setRating(value);
       setRatingNoteOpen(false);
       setRatingSending(false);
+      trackEvent('AI Chat Feedback Submitted', { rating: value, has_note: Boolean(ratingNote.trim()) });
     }
   };
 
@@ -286,8 +300,12 @@ const AiChatWidget = () => {
       {!open && (
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            setOpen(true);
+            trackEvent('AI Chat Opened', { source: 'floating_pill', is_signed_in: isSignedIn });
+          }}
           aria-label="Chat with Shreya, Andes AI concierge"
+          data-amp-section="ai_chat"
           className="fixed bottom-20 right-4 lg:bottom-6 lg:right-6 z-[105] group inline-flex items-center gap-2.5 h-12 pl-2 pr-4 rounded-full bg-[#081B33] hover:bg-[#0A6FD8] text-white ring-1 ring-white/15 shadow-[0_14px_36px_rgba(8,27,51,0.32)] transition-all duration-200 hover:-translate-y-0.5 active:scale-95"
         >
           <span className="relative w-8 h-8 rounded-full bg-white flex items-center justify-center p-1 shrink-0 shadow-xs">
@@ -338,7 +356,10 @@ const AiChatWidget = () => {
 
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={() => {
+                setOpen(false);
+                trackEvent('AI Chat Closed', { message_count: messages.length, is_signed_in: isSignedIn });
+              }}
               aria-label="Close Shreya chat"
               className="relative z-10 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white/90 hover:text-white flex items-center justify-center transition-colors shrink-0"
             >
@@ -380,7 +401,10 @@ const AiChatWidget = () => {
                       <button
                         key={q}
                         type="button"
-                        onClick={() => sendMessage(q)}
+                        onClick={() => {
+                          trackEvent('AI Chat Quick Prompt Clicked', { prompt: q, is_signed_in: isSignedIn });
+                          sendMessage(q);
+                        }}
                         className="px-3 py-1.5 rounded-full bg-white hover:bg-[#081B33] border border-[#E5E1D8] hover:border-[#081B33] text-xs font-semibold text-[#081B33] hover:text-white transition-colors shadow-2xs"
                       >
                         {q}

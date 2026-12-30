@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
+import { trackEvent, trackError } from '../utils/analytics';
 import { FaArrowRight, FaCheck, FaCrown } from 'react-icons/fa';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -91,6 +92,10 @@ const DashboardPassPage = () => {
   const handleBuyPass = async () => {
     if (buying || !currentUser?.uid || passCatalog.active === false) return;
     setBuying(true);
+    trackEvent('Andes Pass Purchase Initiated', {
+      pass_id: passCatalog.id,
+      price: Number(passCatalog.price || 0),
+    });
     try {
       const res = await initiatePhonePeWebUtilityPayment({
         user: currentUser,
@@ -108,6 +113,7 @@ const DashboardPassPage = () => {
       }
       toast.info(res.message || 'Online pass checkout is available in the Andes mobile app.');
     } catch (err) {
+      trackError('andes_pass_checkout_failed', { code: err?.code, message: err?.message, context: 'dashboard_pass' });
       toast.error(err?.message || 'Could not start Andes Pass checkout.');
     } finally {
       setBuying(false);

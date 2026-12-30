@@ -7,6 +7,13 @@ import WorkWithUs from "../components/WorkWithUs";
 import TrustedBy from "../components/TrustedBy";
 import washFoldPhoto from "../assets/editorial/wash_fold.webp";
 import { findTeamMember } from "../data/teamMembers";
+import {
+  ABOUT_TEAM_DIRECTORY,
+  CANONICAL_ORIGIN,
+  buildBreadcrumbSchema,
+  buildOrganizationSchema,
+  buildTeamPersonSchema,
+} from "../data/seoRoutes";
 
 const AboutPage = () => {
   const { personSlug } = useParams();
@@ -42,6 +49,100 @@ const AboutPage = () => {
     ? "https://andes.co.in/og/about-interns.jpg?v=2"
     : "https://andes.co.in/og/about-team.jpg?v=2";
 
+  const structuredData = (() => {
+    if (highlightedMember) {
+      const directoryEntry = ABOUT_TEAM_DIRECTORY.find(
+        (m) => m.slug === highlightedMember.slug
+      );
+      const isIntern = directoryEntry?.group === "interns";
+      const crumbs = [
+        { name: "Home", url: `${CANONICAL_ORIGIN}/` },
+        { name: "About Us", url: `${CANONICAL_ORIGIN}/about` },
+      ];
+      if (isIntern) {
+        crumbs.push({ name: "Software Interns", url: `${CANONICAL_ORIGIN}/about/interns` });
+      }
+      crumbs.push({ name: highlightedMember.name, url: canonicalUrl });
+      const personSchema = directoryEntry
+        ? buildTeamPersonSchema(directoryEntry)
+        : {
+            "@type": "Person",
+            "@id": `${canonicalUrl}#person`,
+            name: highlightedMember.name,
+            jobTitle: highlightedMember.title,
+            description: highlightedMember.bio,
+            url: canonicalUrl,
+            image: ogImageUrl,
+            worksFor: { "@id": `${CANONICAL_ORIGIN}/#organization` },
+          };
+      return {
+        "@context": "https://schema.org",
+        "@graph": [
+          buildOrganizationSchema(),
+          {
+            "@type": "ProfilePage",
+            "@id": `${canonicalUrl}#profilepage`,
+            url: canonicalUrl,
+            name: pageTitle,
+            description: pageDescription,
+            mainEntity: { "@id": `${canonicalUrl}#person` },
+          },
+          personSchema,
+          buildBreadcrumbSchema(crumbs),
+        ],
+      };
+    }
+    if (isInternsSection) {
+      const interns = ABOUT_TEAM_DIRECTORY.filter((m) => m.group === "interns");
+      return {
+        "@context": "https://schema.org",
+        "@graph": [
+          buildOrganizationSchema(),
+          {
+            "@type": "CollectionPage",
+            "@id": `${CANONICAL_ORIGIN}/about/interns#page`,
+            url: `${CANONICAL_ORIGIN}/about/interns`,
+            name: pageTitle,
+            description: pageDescription,
+            hasPart: interns.map((m) => ({
+              "@id": `${CANONICAL_ORIGIN}/about/${m.slug}#person`,
+            })),
+          },
+          ...interns.map(buildTeamPersonSchema),
+          buildBreadcrumbSchema([
+            { name: "Home", url: `${CANONICAL_ORIGIN}/` },
+            { name: "About Us", url: `${CANONICAL_ORIGIN}/about` },
+            { name: "Software Interns", url: `${CANONICAL_ORIGIN}/about/interns` },
+          ]),
+        ],
+      };
+    }
+    return {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          ...buildOrganizationSchema(),
+          member: ABOUT_TEAM_DIRECTORY.map((m) => ({
+            "@id": `${CANONICAL_ORIGIN}/about/${m.slug}#person`,
+          })),
+        },
+        {
+          "@type": "AboutPage",
+          "@id": `${CANONICAL_ORIGIN}/about#page`,
+          url: `${CANONICAL_ORIGIN}/about`,
+          name: pageTitle,
+          description: pageDescription,
+          mainEntity: { "@id": `${CANONICAL_ORIGIN}/#organization` },
+        },
+        ...ABOUT_TEAM_DIRECTORY.map(buildTeamPersonSchema),
+        buildBreadcrumbSchema([
+          { name: "Home", url: `${CANONICAL_ORIGIN}/` },
+          { name: "About Us", url: `${CANONICAL_ORIGIN}/about` },
+        ]),
+      ],
+    };
+  })();
+
   return (
     <div className="bg-white min-h-screen font-sans text-[#081B33]">
       <Helmet>
@@ -58,6 +159,7 @@ const AboutPage = () => {
         <meta name="twitter:title" content={pageTitle} />
         <meta name="twitter:description" content={pageDescription} />
         <meta name="twitter:image" content={ogImageUrl} />
+        <script type="application/ld+json">{JSON.stringify(structuredData)}</script>
       </Helmet>
 
       {/* Full-Bleed Dark Ink Editorial Hero */}

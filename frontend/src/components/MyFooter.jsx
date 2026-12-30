@@ -17,6 +17,7 @@ import playStoreIcon from "../assets/playstoreicon.svg";
 import AndesLogo from "./AndesLogo";
 import { useHoliday } from "../context/HolidayContext";
 import SnowCap from "./holiday/SnowCap";
+import { trackEvent } from "../utils/analytics";
 
 const MyFooter = () => {
   const { isWinter, isNewYear, features, newYearFeatures } = useHoliday();
@@ -25,6 +26,7 @@ const MyFooter = () => {
   const showFooterSeasonal = showFooterWinter || showFooterNewYear;
   const handleSubscribe = (e) => {
     e.preventDefault();
+    trackEvent("Newsletter Subscribed", { section: "footer" });
     toast.success("Thanks for subscribing!");
     e.target.reset();
   };
@@ -32,7 +34,10 @@ const MyFooter = () => {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className={`relative font-sans ${showFooterSeasonal ? "" : "bg-[#081A31] border-t border-white/10"}`}>
+    <footer
+      data-amp-section="footer"
+      className={`relative font-sans ${showFooterSeasonal ? "" : "bg-[#081A31] border-t border-white/10"}`}
+    >
       <SnowCap variant="footer-drift" />
       <div className="bg-[#081A31] text-slate-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16">
@@ -233,6 +238,9 @@ const MyFooter = () => {
                   href="https://apps.apple.com/in/app/andes/id6747010488"
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-amp-event="App Download Clicked"
+                  data-amp-tag="footer_app_store"
+                  data-amp-value="ios"
                   className="inline-flex items-center gap-2.5 h-11 px-3.5 rounded-xl bg-black/80 hover:bg-black border border-white/15 text-white transition-all hover:-translate-y-0.5"
                 >
                   <img src={appStoreIcon} alt="Apple App Store" className="w-6 h-6 rounded-md shrink-0" />
@@ -245,6 +253,9 @@ const MyFooter = () => {
                   href="https://play.google.com/store/apps/details?id=com.andes.laundry"
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-amp-event="App Download Clicked"
+                  data-amp-tag="footer_play_store"
+                  data-amp-value="android"
                   className="inline-flex items-center gap-2.5 h-11 px-3.5 rounded-xl bg-black/80 hover:bg-black border border-white/15 text-white transition-all hover:-translate-y-0.5"
                 >
                   <img src={playStoreIcon} alt="Google Play Store" className="w-6 h-6 shrink-0" />
@@ -270,6 +281,9 @@ const MyFooter = () => {
               <Link
                 key={item.path}
                 to={item.path}
+                data-amp-event="Navigation Clicked"
+                data-amp-section="footer_local_seo"
+                data-amp-tag={`footer_seo_${item.area.toLowerCase().replace(/\s+/g, '_')}`}
                 className="hover:text-[#7CC4FF] transition-colors"
               >
                 {item.shortLabel}

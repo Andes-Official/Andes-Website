@@ -16,6 +16,7 @@ import {
 } from 'react-icons/fa';
 import { useAuth } from '../context/AuthContext';
 import { DEFAULT_ANDES_PASS, fetchAndesPassPlan } from '../services/passService';
+import { trackEvent } from '../utils/analytics';
 
 const AndesPassPage = () => {
   const { currentUser } = useAuth();
@@ -34,6 +35,7 @@ const AndesPassPage = () => {
     if (!next) el.volume = 0.22;
     el.muted = next;
     setMuted(next);
+    trackEvent('Feature Used', { feature: 'andes_pass_reel', action: next ? 'muted' : 'unmuted' });
   };
 
   const ctaTo = currentUser?.uid ? '/dashboard/pass' : '/login?next=/dashboard/pass';
@@ -147,9 +149,12 @@ const AndesPassPage = () => {
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1" data-amp-section="pass_hero">
                 <Link
                   to={ctaTo}
+                  data-amp-event="Andes Pass CTA Clicked"
+                  data-amp-tag="pass_hero_primary"
+                  data-amp-value={String(pass.price)}
                   className="flex-1 sm:flex-initial justify-center inline-flex items-center gap-2 rounded-full bg-[#F7F5F0] hover:bg-white px-5 sm:px-6 py-3 text-sm font-bold text-[#081B33] transition-colors shadow-sm whitespace-nowrap"
                 >
                   <span>{currentUser?.uid ? 'Manage Andes Pass' : 'Get Andes Pass'}</span>
@@ -157,6 +162,8 @@ const AndesPassPage = () => {
                 </Link>
                 <Link
                   to="/services"
+                  data-amp-event="CTA Clicked"
+                  data-amp-tag="pass_hero_explore_services"
                   className="flex-1 sm:flex-initial justify-center inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/20 hover:bg-white/15 px-5 py-3 text-sm font-semibold text-white transition-colors whitespace-nowrap"
                 >
                   Explore services
@@ -241,6 +248,9 @@ const AndesPassPage = () => {
             </div>
             <Link
               to={ctaTo}
+              data-amp-event="Andes Pass CTA Clicked"
+              data-amp-section="pass_savings_math"
+              data-amp-tag="pass_math_unlock"
               className="inline-flex items-center justify-center gap-2 rounded-full bg-[#081B33] hover:bg-[#0A6FD8] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors shrink-0 self-start sm:self-auto"
             >
               <span>Unlock Pass</span>
@@ -341,7 +351,13 @@ const AndesPassPage = () => {
               <p className="text-sm text-[#526071] leading-relaxed">
                 For pay-per-order customers who want free delivery above ₹{freeDelThreshold}, ₹{steamRate}/cloth steam ironing, separate wash, priority slots, and a 120-minute guarantee.
               </p>
-              <Link to={ctaTo} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A6FD8] hover:underline">
+              <Link
+                to={ctaTo}
+                data-amp-event="Andes Pass CTA Clicked"
+                data-amp-section="pass_pairing"
+                data-amp-tag="pass_bottom_activate"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A6FD8] hover:underline"
+              >
                 <span>Activate Andes Pass</span>
                 <FaArrowRight size={11} />
               </Link>
@@ -357,7 +373,13 @@ const AndesPassPage = () => {
               <p className="text-sm text-slate-300 leading-relaxed">
                 Prepaid monthly dry cleaning and ironing allowance with up to 20% wallet cashback on paid orders. You can hold 1 Subscription alongside your Andes Pass.
               </p>
-              <Link to="/dashboard/subscriptions" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#7CC4FF] hover:underline">
+              <Link
+                to="/dashboard/subscriptions"
+                data-amp-event="CTA Clicked"
+                data-amp-section="pass_pairing"
+                data-amp-tag="pass_compare_subscriptions"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#7CC4FF] hover:underline"
+              >
                 <span>Compare Subscriptions</span>
                 <FaArrowRight size={11} />
               </Link>
@@ -386,6 +408,9 @@ const AndesPassPage = () => {
         </div>
         <Link
           to={ctaTo}
+          data-amp-event="Andes Pass CTA Clicked"
+          data-amp-section="pass_mobile_sticky"
+          data-amp-tag="pass_sticky_cta"
           className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#F7F5F0] hover:bg-white px-5 py-2.5 text-xs font-bold text-[#081B33] transition-colors shrink-0 whitespace-nowrap"
         >
           <span>{currentUser?.uid ? 'Manage Pass' : 'Get Andes Pass'}</span>

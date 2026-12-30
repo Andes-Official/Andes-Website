@@ -22,6 +22,7 @@ import {
   SUPPORT_PHONE,
   buildLocalPageJsonLd,
 } from "../data/seoRoutes";
+import { trackEvent } from "../utils/analytics";
 
 const PuneLocalSeoPage = ({ routePath }) => {
   const page = LOCAL_SEO_PAGES[routePath] || LOCAL_SEO_PAGES["/laundry-in-kothrud"];
@@ -104,9 +105,11 @@ const PuneLocalSeoPage = ({ routePath }) => {
               {BRAND_TAGLINE}
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-3 pt-2" data-amp-section="local_seo_hero">
               <Link
                 to="/order"
+                data-amp-event="CTA Clicked"
+                data-amp-tag={`seo_book_${page.slug}`}
                 className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#1390f1] hover:bg-[#0A6FD8] text-white font-semibold text-sm shadow-lg transition-all"
               >
                 <span>Book Doorstep Pickup</span>
@@ -116,6 +119,9 @@ const PuneLocalSeoPage = ({ routePath }) => {
                 href={PLAY_STORE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-amp-event="App Download Clicked"
+                data-amp-tag={`seo_play_${page.slug}`}
+                data-amp-value="android"
                 className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-sm transition-all"
               >
                 <span>Get the Andes App (Android)</span>
@@ -124,6 +130,9 @@ const PuneLocalSeoPage = ({ routePath }) => {
                 href={APP_STORE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-amp-event="App Download Clicked"
+                data-amp-tag={`seo_ios_${page.slug}`}
+                data-amp-value="ios"
                 className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-sm transition-all"
               >
                 <span>App Store (iOS)</span>
@@ -334,7 +343,16 @@ const PuneLocalSeoPage = ({ routePath }) => {
                 >
                   <button
                     type="button"
-                    onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                    onClick={() => {
+                      const nextOpen = isOpen ? -1 : idx;
+                      setOpenFaq(nextOpen);
+                      trackEvent("FAQ Toggled", {
+                        seo_locality: page.areaName,
+                        faq_index: idx,
+                        faq_question: faq.q,
+                        opened: nextOpen === idx,
+                      });
+                    }}
                     className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 font-display font-bold text-sm sm:text-base text-[#081B33]"
                   >
                     <span>{faq.q}</span>
@@ -363,11 +381,14 @@ const PuneLocalSeoPage = ({ routePath }) => {
           <p className="text-xs font-bold uppercase tracking-wider text-[#64748B] mb-4">
             Explore More Pune Areas &amp; Services
           </p>
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap gap-2.5" data-amp-section="local_seo_related">
             {relatedLinks.map((item) => (
               <Link
                 key={item.path}
                 to={item.path}
+                data-amp-event="Local SEO Area Switched"
+                data-amp-tag={`seo_rel_${item.area.toLowerCase().replace(/\s+/g, "_")}`}
+                data-amp-value={item.path}
                 className="px-4 py-2 rounded-full bg-white hover:bg-[#081B33] text-xs font-semibold text-[#081B33] hover:text-white border border-[#E5E1D8] transition-colors"
               >
                 {item.shortLabel}

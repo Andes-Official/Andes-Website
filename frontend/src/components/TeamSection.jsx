@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef,
 import { FaChevronLeft, FaChevronRight, FaLinkedinIn } from "react-icons/fa";
 import { toast } from "react-toastify";
 import { TEAM_MEMBERS, SOFTWARE_INTERNS } from "../data/teamMembers";
+import { trackEvent } from "../utils/analytics";
 
 // Deterministic PRNG so every portrait grows unique natural ice structures
 function mulberry32(seed) {
@@ -1326,6 +1327,12 @@ const TeamIceCard = ({
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(shareUrl).catch(() => {});
     }
+    trackEvent("Team Link Copied", {
+      person_slug: member.slug,
+      person_name: member.name,
+      person_role: member.title,
+      team_group: SOFTWARE_INTERNS.some((i) => i.slug === member.slug) ? "interns" : "leadership",
+    });
     toast.success(`Copied link for ${member.name}`, { autoClose: 1800 });
   };
 
@@ -1637,6 +1644,7 @@ const TeamSection = ({ highlightedSlug = null, focusSection = null }) => {
   const handleEquipAxe = useCallback(
     (e, isTouch) => {
       playSubtleIceFoley(audioCtxRef, "axe_equip");
+      trackEvent("Easter Egg Triggered", { egg: "about_ice_axe", action: "equipped", is_touch: Boolean(isTouch) });
       setIsTouchEquip(isTouch);
       setAxeStateSync("equipped");
       if (!isTouch) {
@@ -1771,6 +1779,7 @@ const TeamSection = ({ highlightedSlug = null, focusSection = null }) => {
     if (!el) return;
     const step = Math.max(280, Math.round(el.clientWidth * 0.72));
     el.scrollBy({ left: dir * step, behavior: "smooth" });
+    trackEvent("Team Carousel Scrolled", { direction: dir > 0 ? "next" : "prev" });
   };
 
   const scrollToMember = useCallback((slug) => {
@@ -2076,6 +2085,7 @@ const TeamSection = ({ highlightedSlug = null, focusSection = null }) => {
                 if (navigator.clipboard?.writeText) {
                   navigator.clipboard.writeText(shareUrl).catch(() => {});
                 }
+                trackEvent("Team Link Copied", { team_group: "interns", scope: "section" });
                 toast.success("Copied link for Software Interns", { autoClose: 1800 });
               }}
               className="font-display text-2xl sm:text-3xl font-extrabold text-[#081B33] tracking-[-0.03em] select-none cursor-pointer"

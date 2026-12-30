@@ -11,6 +11,7 @@ import {
   FaArrowRight,
 } from "react-icons/fa";
 import { toast } from "react-toastify";
+import { trackEvent } from "../utils/analytics";
 import { PUNE_AREA_COORDS } from "../utils/puneServiceability";
 import SnowCap from "../components/holiday/SnowCap";
 import HolidaySnowman from "../components/holiday/HolidaySnowman";
@@ -86,6 +87,7 @@ const ContactUs = () => {
     e.preventDefault();
     if (!validateForm()) return;
     if (window.fbq) window.fbq("track", "Contact");
+    trackEvent("Contact Form Submitted", { channel: "whatsapp", topic: form.location || "general" });
     const url = `https://wa.me/918626076578?text=${encodeURIComponent(buildFormattedMessage())}`;
     window.open(url, "_blank", "noopener,noreferrer");
     toast.success("Opening WhatsApp with your pre-filled message to our Pune team.");
@@ -94,6 +96,7 @@ const ContactUs = () => {
   const handleSendEmail = () => {
     if (!validateForm()) return;
     if (window.fbq) window.fbq("track", "Contact");
+    trackEvent("Contact Form Submitted", { channel: "email", topic: form.location || "general" });
     const subject = `Andes Website Inquiry — ${form.name.trim()} (${form.location})`;
     const mailto = `mailto:care@andes.co.in?subject=${encodeURIComponent(
       subject

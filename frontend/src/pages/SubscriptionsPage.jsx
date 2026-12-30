@@ -272,6 +272,11 @@ const SubscriptionsPage = () => {
           error: '',
         });
         toast.success(`Coupon applied! Plan price updated to ₹${data.price}.`);
+        trackEvent('Subscription Coupon Applied', {
+          plan_id: selectedPlan.id,
+          code: couponCode.trim().toUpperCase(),
+          discounted_price: Number(data.price),
+        });
       } else {
         setCouponState({
           checking: false,
@@ -290,6 +295,11 @@ const SubscriptionsPage = () => {
 
   const handleSubscribe = async () => {
     if (purchasing || !selectedPlan || !currentUser || appConfig.subscriptionsEnabled === false) return;
+    trackEvent('Subscription Checkout Initiated', {
+      plan_id: selectedPlan.id,
+      price: Number(couponState.applied?.price ?? selectedPlan.price ?? 0),
+      has_coupon: Boolean(couponState.applied?.code),
+    });
     if (couponState.applied?.employeeBenefit && couponState.applied?.code) {
       setPurchasing(true);
       try {

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
+import { trackEvent } from '../utils/analytics';
 import { useAuth } from '../context/AuthContext';
 import { useOrder } from '../context/OrderContext';
 import { useServiceCatalog } from '../utils/serviceCatalog';
@@ -466,6 +467,7 @@ const MyOrders = () => {
         rating: starValue,
         review: reviewText,
       });
+      trackEvent('Order Rated', { order_id: ratingOrder.id, stars: starValue, has_review: Boolean(reviewText.trim()) });
       toast.success('Thanks for rating your Andes experience!');
       setReviewText('');
       setRatingSubmitted(true);
@@ -505,7 +507,10 @@ const MyOrders = () => {
         <div className="inline-flex bg-white p-1 rounded-xl border border-[#E2E8F0] self-start">
           <button
             type="button"
-            onClick={() => setActiveTab('active')}
+            onClick={() => {
+              setActiveTab('active');
+              trackEvent('Orders Tab Filtered', { tab: 'active', count: activeOrders.length });
+            }}
             className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
               activeTab === 'active'
                 ? 'bg-brand text-white'
@@ -516,7 +521,10 @@ const MyOrders = () => {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('past')}
+            onClick={() => {
+              setActiveTab('past');
+              trackEvent('Orders Tab Filtered', { tab: 'past', count: pastOrders.length });
+            }}
             className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
               activeTab === 'past'
                 ? 'bg-brand text-white'
@@ -704,7 +712,10 @@ const MyOrders = () => {
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setSelectedOrderId(order.id)}
+                      onClick={() => {
+                        setSelectedOrderId(order.id);
+                        trackEvent('Order Details Viewed', { order_id: order.id, status: order.status || 'unknown', is_delivered: Boolean(delivered) });
+                      }}
                       className="btn-secondary py-2 px-3.5 text-xs"
                     >
                       View timeline & bill
@@ -750,7 +761,10 @@ const MyOrders = () => {
 
                     <button
                       type="button"
-                      onClick={() => setHelpOrder(order)}
+                      onClick={() => {
+                        setHelpOrder(order);
+                        trackEvent('Order Help Opened', { order_id: order.id, status: order.status || 'unknown' });
+                      }}
                       className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-[#475569] hover:text-[#0F172A] hover:bg-slate-100 transition-colors"
                     >
                       <FaLifeRing size={11} />

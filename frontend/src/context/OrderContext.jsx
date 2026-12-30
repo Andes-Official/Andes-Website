@@ -148,7 +148,10 @@ export const OrderProvider = ({ children }) => {
         price: Number(item.price || 0),
         quantity: Number(quantity || 1),
         mode: serviceMode,
+        service_mode: serviceMode === 'instant' ? 'instant_4h' : 'standard_24h',
         billing_mode: wantBillingMode,
+        force_replace: Boolean(forceReplace),
+        cart_item_count_before: cart.length,
       });
       return { conflict: false };
     },
@@ -156,19 +159,45 @@ export const OrderProvider = ({ children }) => {
   );
 
   const removeFromCart = useCallback((itemId) => {
-    setCart((prev) => prev.filter((i) => i.id !== itemId));
-    trackEvent('Service Removed from Cart', { service_id: itemId });
-  }, []);
+    setCart((prev) => {
+      const removed = prev.find((i) => i.id === itemId);
+      trackEvent('Service Removed from Cart', {
+        service_id: itemId,
+        service_name: removed?.displayName || removed?.name,
+        category: removed?.mainCategory || 'general',
+        mode: removed?.serviceMode || cartMode || 'regular',
+      });
+      return prev.filter((i) => i.id !== itemId);
+    });
+  }, [cartMode]);
 
   const updateQuantity = useCallback((itemId, newQuantity) => {
     if (newQuantity < 1) {
-      setCart((prev) => prev.filter((i) => i.id !== itemId));
+      setCart((prev) => {
+        const removed = prev.find((i) => i.id === itemId);
+        trackEvent('Service Removed from Cart', {
+          service_id: itemId,
+          service_name: removed?.displayName || removed?.name,
+          reason: 'quantity_zero',
+        });
+        return prev.filter((i) => i.id !== itemId);
+      });
       return;
     }
-    setCart((prev) =>
-      prev.map((i) => (i.id === itemId ? { ...i, quantity: newQuantity } : i))
-    );
-  }, []);
+    setCart((prev) => {
+      const existing = prev.find((i) => i.id === itemId);
+      if (existing && existing.quantity !== newQuantity) {
+        trackEvent('Cart Quantity Updated', {
+          service_id: itemId,
+          service_name: existing.displayName || existing.name,
+          previous_quantity: existing.quantity,
+          new_quantity: newQuantity,
+          mode: existing.serviceMode || cartMode || 'regular',
+        });
+      }
+      return prev.map((i) => (i.id === itemId ? { ...i, quantity: newQuantity } : i));
+    });
+  }, [cartMode]);
 
   const clearCart = useCallback(() => {
     setCart([]);

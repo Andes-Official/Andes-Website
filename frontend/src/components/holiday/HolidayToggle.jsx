@@ -1,6 +1,7 @@
 import React from 'react';
 import { FaSnowflake } from 'react-icons/fa';
 import { useHoliday } from '../../context/HolidayContext';
+import { trackEvent } from '../../utils/analytics';
 
 function SparkleIcon({ size = 13 }) {
   return (
@@ -58,7 +59,14 @@ export function HolidayNavButton({ isHeroOverlay = false, variant = 'nav', class
   return (
     <button
       type="button"
-      onClick={toggleHoliday}
+      onClick={() => {
+        trackEvent('Holiday Effect Toggled', {
+          theme: activeTheme || 'none',
+          next_enabled: !holidayEnabled,
+          source: variant,
+        });
+        toggleHoliday();
+      }}
       aria-label={label}
       aria-pressed={holidayEnabled}
       title={label}
@@ -98,7 +106,14 @@ export default function HolidayToggle() {
   return (
     <button
       type="button"
-      onClick={toggleHoliday}
+      onClick={() => {
+        trackEvent('Holiday Effect Toggled', {
+          theme: activeTheme || 'none',
+          next_enabled: !holidayEnabled,
+          source: 'desktop_floating',
+        });
+        toggleHoliday();
+      }}
       aria-label={label}
       aria-pressed={holidayEnabled}
       title={label}

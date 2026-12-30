@@ -1,5 +1,6 @@
 import React from 'react';
 import { FaRedo, FaHome } from 'react-icons/fa';
+import { trackError } from '../../utils/analytics';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -13,6 +14,11 @@ class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, info) {
     console.error('ErrorBoundary caught render error:', error, info);
+    trackError('react_error_boundary', {
+      code: error?.name || 'RenderError',
+      message: error?.message || 'component_render_error',
+      context: this.props.resetKey || (typeof window !== 'undefined' ? window.location.pathname : 'unknown'),
+    });
   }
 
   componentDidUpdate(prevProps) {

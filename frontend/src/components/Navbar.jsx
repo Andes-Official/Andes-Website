@@ -128,6 +128,7 @@ const Navbar = () => {
   return (
     <>
       <header
+        data-amp-section="navbar"
         className={`fixed top-0 inset-x-0 z-[100] transition-colors duration-200 ${
           isHeroOverlay
             ? "bg-gradient-to-b from-[#061325]/70 via-[#061325]/30 to-transparent"
@@ -140,7 +141,13 @@ const Navbar = () => {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[60px] md:h-[72px] flex items-center justify-between gap-4">
           {/* Logo */}
-          <Link to="/" onClick={() => handleNavClick("/")} className="flex items-center gap-2.5 shrink-0 group">
+          <Link
+            to="/"
+            onClick={() => handleNavClick("/")}
+            data-amp-event="Navigation Clicked"
+            data-amp-tag="navbar_logo"
+            className="flex items-center gap-2.5 shrink-0 group"
+          >
             <AndesLogo
               withWhiteBg
               interactive
@@ -167,6 +174,9 @@ const Navbar = () => {
                   key={item.to}
                   to={item.to}
                   onClick={() => handleNavClick(item.to)}
+                  data-amp-event="Navigation Clicked"
+                  data-amp-tag={`nav_${item.to.replace(/\W+/g, '_')}`}
+                  data-amp-label={item.label}
                   className={`relative py-1 text-[14px] font-medium transition-colors ${
                     isHeroOverlay
                       ? active
@@ -195,6 +205,9 @@ const Navbar = () => {
             <Link
               to="/order"
               aria-label="View cart"
+              data-amp-event="Cart Opened"
+              data-amp-tag="navbar_cart_desktop"
+              data-amp-value={String(totalItems)}
               className={`relative inline-flex items-center gap-2 h-10 px-3.5 rounded-full text-sm font-semibold transition-all ${
                 totalItems > 0
                   ? isHeroOverlay
@@ -290,6 +303,8 @@ const Navbar = () => {
               <>
                 <Link
                   to="/login"
+                  data-amp-event="CTA Clicked"
+                  data-amp-tag="navbar_login"
                   className={`px-3.5 py-2 text-sm font-semibold transition-colors ${
                     isHeroOverlay
                       ? "text-white/90 hover:text-white"
@@ -300,6 +315,8 @@ const Navbar = () => {
                 </Link>
                 <Link
                   to="/services"
+                  data-amp-event="CTA Clicked"
+                  data-amp-tag="navbar_book_pickup"
                   className={`inline-flex items-center h-10 px-5 rounded-full text-sm font-semibold transition-all ${
                     isHeroOverlay
                       ? "bg-white text-[#081B33] hover:bg-[#EAF4FF] shadow-md"
@@ -318,6 +335,9 @@ const Navbar = () => {
             <Link
               to="/order"
               aria-label="View cart"
+              data-amp-event="Cart Opened"
+              data-amp-tag="navbar_cart_mobile"
+              data-amp-value={String(totalItems)}
               className={`relative inline-flex items-center justify-center w-10 h-10 rounded-full transition-colors ${
                 isHeroOverlay ? "text-white" : "text-[#081B33]"
               }`}
@@ -333,6 +353,9 @@ const Navbar = () => {
               type="button"
               onClick={() => setIsOpen((v) => !v)}
               aria-label={isOpen ? "Close menu" : "Open menu"}
+              data-amp-event="Feature Used"
+              data-amp-feature="mobile_drawer"
+              data-amp-tag={isOpen ? "navbar_drawer_close" : "navbar_drawer_open"}
               className={`inline-flex items-center justify-center w-10 h-10 rounded-full transition-colors ${
                 isHeroOverlay
                   ? "text-white hover:bg-white/10"
@@ -355,6 +378,7 @@ const Navbar = () => {
 
       {/* Mobile Drawer */}
       <aside
+        data-amp-section="navbar_mobile_drawer"
         className={`fixed top-[60px] md:top-[72px] right-0 bottom-0 w-full max-w-xs z-[95] bg-[#FDFCFA] border-l border-[#E5E1D8] shadow-2xl transform transition-transform duration-200 md:hidden flex flex-col ${
           isOpen ? "translate-x-0" : "translate-x-full"
         }`}
@@ -365,6 +389,9 @@ const Navbar = () => {
               key={item.to}
               to={item.to}
               onClick={closeMenu}
+              data-amp-event="Navigation Clicked"
+              data-amp-tag={`mobile_nav_${item.to.replace(/\W+/g, '_')}`}
+              data-amp-label={item.label}
               className={`flex items-center justify-between py-4 text-[15px] font-semibold transition-colors ${
                 isActive(item.to) ? "text-[#0A6FD8]" : "text-[#081B33]"
               }`}

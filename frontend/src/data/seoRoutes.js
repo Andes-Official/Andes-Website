@@ -220,6 +220,96 @@ export function buildBreadcrumbSchema(items) {
   };
 }
 
+export const ABOUT_TEAM_DIRECTORY = [
+  {
+    slug: "aryan",
+    group: "leadership",
+    name: "Aryan Gupta",
+    role: "Chief Executive Officer",
+    bio: "Leading vision, partnerships, and daily execution across Pune.",
+    ogImage: `${CANONICAL_ORIGIN}/og/team-aryan.jpg?v=2`,
+    sameAs: [
+      "https://www.linkedin.com/in/aryangupta164/",
+      "https://x.com/aryangupta_2505",
+    ],
+  },
+  {
+    slug: "gaurav",
+    group: "leadership",
+    name: "Gaurav Bind",
+    role: "Chief Technology Officer",
+    bio: "Building the apps, web platform, and store systems behind Andes.",
+    ogImage: `${CANONICAL_ORIGIN}/og/team-gaurav.jpg?v=2`,
+    sameAs: ["https://www.linkedin.com/in/gauravbind/"],
+  },
+  {
+    slug: "prathamesh",
+    group: "leadership",
+    name: "Prathamesh Birajdar",
+    role: "Chief Operating Officer",
+    bio: "Running dark-store operations, quality control, and Pune logistics.",
+    ogImage: `${CANONICAL_ORIGIN}/og/team-prathamesh.jpg?v=2`,
+    sameAs: ["https://www.linkedin.com/in/prathmesh-birajdar-96a763249/"],
+  },
+  {
+    slug: "pranay",
+    group: "leadership",
+    name: "Pranay Singh",
+    role: "Chief Financial Officer",
+    bio: "Steering unit economics, pricing discipline, and sustainable growth.",
+    ogImage: `${CANONICAL_ORIGIN}/og/team-pranay.jpg?v=2`,
+    sameAs: ["https://www.linkedin.com/in/pranay-singh-aa381a249/"],
+  },
+  {
+    slug: "tanishq",
+    group: "leadership",
+    name: "Tanishq Desale",
+    role: "Chief Experience Officer",
+    bio: "Shaping doorstep service, customer care, and every touchpoint.",
+    ogImage: `${CANONICAL_ORIGIN}/og/team-tanishq.jpg?v=2`,
+    sameAs: [],
+  },
+  {
+    slug: "satya",
+    group: "interns",
+    name: "Satya Siba Nayak",
+    role: "Software Intern",
+    bio: "Building web, mobile, and dark-store engineering systems at Andes.",
+    ogImage: `${CANONICAL_ORIGIN}/og/team-satya.jpg?v=2`,
+    sameAs: [
+      "https://www.linkedin.com/in/nayak-satya/",
+      "https://x.com/SatyaNayak_dev",
+    ],
+  },
+  {
+    slug: "saichandan",
+    group: "interns",
+    name: "Saichandan Gorli",
+    role: "Software Intern",
+    bio: "Shipping Android, iOS, and backend features across Andes apps.",
+    ogImage: `${CANONICAL_ORIGIN}/og/team-saichandan.jpg?v=2`,
+    sameAs: ["https://www.linkedin.com/in/saichandan-gorli-5ba638374/"],
+  },
+];
+
+export function buildTeamPersonSchema(member) {
+  const url = `${CANONICAL_ORIGIN}/about/${member.slug}`;
+  const person = {
+    "@type": "Person",
+    "@id": `${url}#person`,
+    name: member.name,
+    jobTitle: member.role,
+    description: member.bio,
+    url,
+    image: member.ogImage,
+    worksFor: { "@id": `${CANONICAL_ORIGIN}/#organization` },
+  };
+  if (Array.isArray(member.sameAs) && member.sameAs.length > 0) {
+    person.sameAs = member.sameAs;
+  }
+  return person;
+}
+
 export function buildFaqSchema(faqs) {
   return {
     "@type": "FAQPage",
@@ -937,7 +1027,20 @@ export const CORE_PUBLIC_ROUTES = [
     jsonLd: {
       "@context": "https://schema.org",
       "@graph": [
-        buildOrganizationSchema(),
+        {
+          ...buildOrganizationSchema(),
+          member: ABOUT_TEAM_DIRECTORY.map((m) => ({
+            "@id": `${CANONICAL_ORIGIN}/about/${m.slug}#person`,
+          })),
+        },
+        {
+          "@type": "AboutPage",
+          "@id": `${CANONICAL_ORIGIN}/about#page`,
+          url: `${CANONICAL_ORIGIN}/about`,
+          name: "About Andes — Pune's 24-Hour Doorstep Laundry & Dry Cleaning Team",
+          mainEntity: { "@id": `${CANONICAL_ORIGIN}/#organization` },
+        },
+        ...ABOUT_TEAM_DIRECTORY.map(buildTeamPersonSchema),
         buildLocalBusinessSchema({ url: `${CANONICAL_ORIGIN}/about` }),
         buildBreadcrumbSchema([
           { name: "Home", url: `${CANONICAL_ORIGIN}/` },

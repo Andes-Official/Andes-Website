@@ -127,6 +127,7 @@ These routes are intentionally `noindex` for search engines, but are fully avail
 - Andes Assured: https://andes.co.in/andes-assured
 - Andes Pass: https://andes.co.in/pass
 - About Us: https://andes.co.in/about
+- Software Interns: https://andes.co.in/about/interns
 - Contact Us: https://andes.co.in/contact
 - Download App: https://andes.co.in/download
 - Terms & Conditions: https://andes.co.in/other
@@ -134,6 +135,16 @@ These routes are intentionally `noindex` for search engines, but are fully avail
 - Concise LLM Summary: https://andes.co.in/llms.txt
 - Homepage Markdown: https://andes.co.in/index.md
 - MCP Server Card: https://andes.co.in/.well-known/mcp/server-card.json
+
+## Leadership & Engineering Team
+- https://andes.co.in/about/aryan — Aryan Gupta, Chief Executive Officer
+- https://andes.co.in/about/gaurav — Gaurav Bind, Chief Technology Officer
+- https://andes.co.in/about/prathamesh — Prathamesh Birajdar, Chief Operating Officer
+- https://andes.co.in/about/pranay — Pranay Singh, Chief Financial Officer
+- https://andes.co.in/about/tanishq — Tanishq Desale, Chief Experience Officer
+- https://andes.co.in/about/interns — Software Interns Hub
+- https://andes.co.in/about/satya — Satya Siba Nayak, Software Intern
+- https://andes.co.in/about/saichandan — Saichandan Gorli, Software Intern
 
 ## Dedicated Pune Local SEO Pages
 - https://andes.co.in/laundry-in-kothrud — Laundry & Dry Cleaning in Kothrud, Pune (411038)

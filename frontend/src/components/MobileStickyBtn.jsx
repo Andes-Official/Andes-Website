@@ -26,6 +26,9 @@ const MobileStickyBtn = () => {
     <div className="fixed bottom-4 left-4 right-4 z-40 md:hidden pointer-events-none">
       <Link
         to="/services"
+        data-amp-event="CTA Clicked"
+        data-amp-section="sticky_cta"
+        data-amp-tag="mobile_sticky_book_pickup"
         className="pointer-events-auto flex items-center justify-center gap-2 w-full bg-[#0A6FD8] hover:bg-[#0859B0] text-white font-semibold text-sm py-3.5 px-5 rounded-full shadow-[0_10px_28px_rgba(11,37,69,0.24)] active:scale-[0.98] transition-all"
       >
         <span>Book a pickup</span>

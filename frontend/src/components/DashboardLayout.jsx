@@ -227,7 +227,7 @@ const DashboardLayout = () => {
         </div>
 
         {/* Navigation Links */}
-        <nav className="flex-1 overflow-y-auto p-3 space-y-0.5" aria-label="Dashboard navigation">
+        <nav className="flex-1 overflow-y-auto p-3 space-y-0.5" aria-label="Dashboard navigation" data-amp-section="dashboard_nav">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.path, item.exact);
@@ -236,6 +236,9 @@ const DashboardLayout = () => {
                 key={item.path}
                 to={item.path}
                 onClick={() => setDrawerOpen(false)}
+                data-amp-event="Navigation Clicked"
+                data-amp-tag={`dash_nav_${item.path.replace(/\W+/g, '_')}`}
+                data-amp-label={item.label}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                   active
                     ? 'bg-[#081B33] text-[#FDFCFA] font-semibold'
@@ -383,6 +386,7 @@ const DashboardLayout = () => {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile dashboard navigation"
+        data-amp-section="dashboard_mobile_nav"
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FDFCFA]/95 backdrop-blur-md border-t border-[#E5E1D8] px-2 pt-1.5 safe-area-pb flex items-center justify-around"
       >
         {mobileBottomItems.map((item) => {
@@ -392,6 +396,9 @@ const DashboardLayout = () => {
             <Link
               key={item.path}
               to={item.path}
+              data-amp-event="Navigation Clicked"
+              data-amp-tag={`dash_mob_${item.path.replace(/\W+/g, '_')}`}
+              data-amp-label={item.label}
               className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold transition-all active:scale-95 ${
                 active ? 'bg-[#081B33]/[0.07] text-[#081B33]' : 'text-[#84919F] hover:text-[#081B33]'
               }`}

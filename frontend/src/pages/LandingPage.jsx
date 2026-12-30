@@ -870,6 +870,9 @@ const LandingPage = () => {
                     </span>
                     <Link
                       to={isInstant ? "/services?mode=instant" : "/services"}
+                      data-amp-event="CTA Clicked"
+                      data-amp-section="hero"
+                      data-amp-tag="hero_coverage_start_order"
                       className="text-white font-semibold underline underline-offset-2 hover:text-[#7CC4FF] shrink-0"
                     >
                       Start order &rarr;
@@ -911,7 +914,7 @@ const LandingPage = () => {
               )}
 
               {/* Quick Pune Area Pills */}
-              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar flex-nowrap pt-1 -mx-4 px-4 sm:mx-0 sm:px-0">
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar flex-nowrap pt-1 -mx-4 px-4 sm:mx-0 sm:px-0" data-amp-section="hero_area_pills">
                 <span className="text-[11px] font-medium text-white/60 shrink-0">
                   Popular:
                 </span>
@@ -923,7 +926,10 @@ const LandingPage = () => {
                     <button
                       key={area.name}
                       type="button"
-                      onClick={() => selectPuneArea(area)}
+                      onClick={() => {
+                        trackEvent("Area Chip Clicked", { area: area.name, pincode: area.pincode });
+                        selectPuneArea(area);
+                      }}
                       className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-all ${
                         selected
                           ? "bg-white text-[#081B33] font-semibold"
@@ -1704,9 +1710,11 @@ const LandingPage = () => {
               </p>
 
               {/* Primary CTA + Official Store Badges */}
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-3 pt-1" data-amp-section="landing_bottom_cta">
                 <Link
                   to="/services"
+                  data-amp-event="CTA Clicked"
+                  data-amp-tag="landing_bottom_schedule"
                   className="inline-flex items-center gap-2 h-11 px-6 rounded-full bg-[#0A6FD8] hover:bg-[#0859B0] text-white font-semibold text-sm transition-colors shadow-sm"
                 >
                   <span>Schedule a pickup</span>
@@ -1717,6 +1725,9 @@ const LandingPage = () => {
                   href="https://apps.apple.com/in/app/andes/id6747010488"
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-amp-event="App Download Clicked"
+                  data-amp-tag="landing_app_store"
+                  data-amp-value="ios"
                   className="inline-flex items-center gap-2.5 h-11 px-3.5 rounded-xl bg-[#081B33] hover:bg-black text-white transition-all hover:-translate-y-0.5"
                 >
                   <img src={appStoreIcon} alt="Apple App Store" className="w-6 h-6 rounded-md shrink-0" />
@@ -1730,6 +1741,9 @@ const LandingPage = () => {
                   href="https://play.google.com/store/apps/details?id=com.andes.laundry"
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-amp-event="App Download Clicked"
+                  data-amp-tag="landing_play_store"
+                  data-amp-value="android"
                   className="inline-flex items-center gap-2.5 h-11 px-3.5 rounded-xl bg-[#081B33] hover:bg-black text-white transition-all hover:-translate-y-0.5"
                 >
                   <img src={playStoreIcon} alt="Google Play Store" className="w-6 h-6 shrink-0" />

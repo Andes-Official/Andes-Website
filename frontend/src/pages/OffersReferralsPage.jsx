@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import { trackEvent } from '../utils/analytics';
 import { useAuth } from '../context/AuthContext';
 import { fetchAvailableCoupons, parseCouponTiers } from '../services/couponService';
 import { getOrCreateReferralCode, applyFriendReferralCode } from '../services/referralService';
@@ -46,11 +47,17 @@ const OffersReferralsPage = () => {
   const handleCopy = (text, label = 'Code') => {
     if (!text) return;
     navigator.clipboard?.writeText(text);
+    if (label.toLowerCase().includes('referral')) {
+      trackEvent('Referral Link Shared', { channel: 'copy' });
+    } else {
+      trackEvent('Coupon Copied', { coupon_code: text, source: 'offers_page' });
+    }
     toast.success(`${label} copied: ${text}`);
   };
 
   const handleShareWhatsApp = () => {
     if (!referral.code) return;
+    trackEvent('Referral Link Shared', { channel: 'whatsapp' });
     const msg = encodeURIComponent(
       `Try Andes Laundry in Pune! Use my referral code ${referral.code} when you sign up on https://andes.co.in or the Andes app to unlock wallet rewards on your first pickup.`
     );
@@ -63,6 +70,7 @@ const OffersReferralsPage = () => {
     setApplyingFriendCode(true);
     try {
       await applyFriendReferralCode(currentUser.uid, friendCode);
+      trackEvent('Referral Code Applied', { source: 'offers_page', code: friendCode.trim().toUpperCase() });
       toast.success('Referral code applied! Rewards unlock once your first order is picked up.');
       setFriendCode('');
       await refreshCurrentUser?.();

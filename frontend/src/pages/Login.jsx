@@ -8,7 +8,7 @@ import { FcGoogle } from 'react-icons/fc';
 import { FaApple } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { applyFriendReferralCode } from '../services/referralService';
-import { trackEvent } from '../utils/analytics';
+import { trackEvent, trackError } from '../utils/analytics';
 import SnowCap from '../components/holiday/SnowCap';
 
 const Login = () => {
@@ -88,8 +88,10 @@ const Login = () => {
             setConfirmationResult(res.confirmationResult);
             setFormattedPhone(res.phone);
             setOtpSent(true);
+            trackEvent('OTP Requested', { source: 'login' });
             setMessage(`OTP sent to ${res.phone}`);
         } catch (err) {
+            trackError('otp_send_failed', { code: err?.code, message: err?.message, context: 'login' });
             setError(err?.message || 'Failed to send OTP. Please check your mobile number.');
         }
         setLoading(false);
@@ -112,6 +114,7 @@ const Login = () => {
                 navigate(from, { replace: true });
             }
         } catch (err) {
+            trackError('otp_verify_failed', { code: err?.code, message: err?.message, context: 'login' });
             setError(err?.message || 'Invalid or expired OTP. Please try again.');
         }
         setLoading(false);
@@ -155,6 +158,7 @@ const Login = () => {
             navigate(from, { replace: true });
         } catch (err) {
             if (err?.code !== 'auth/popup-closed-by-user') {
+                trackError('auth_failed', { code: err?.code, context: 'login_google' });
                 if (err?.code === 'auth/user-disabled') {
                     setError('This legacy account was merged. Sign in with Mobile OTP once to finish syncing Google sign-in.');
                 } else {
@@ -176,6 +180,7 @@ const Login = () => {
             navigate(from, { replace: true });
         } catch (err) {
             if (err?.code !== 'auth/popup-closed-by-user') {
+                trackError('auth_failed', { code: err?.code, context: 'login_apple' });
                 if (err?.code === 'auth/operation-not-allowed') {
                     setError('Apple Sign-In is not enabled for web yet. Please use Mobile OTP or Google.');
                 } else if (err?.code === 'auth/user-disabled') {
@@ -227,6 +232,7 @@ const Login = () => {
                 } catch {}
 
                 const resetInfo = await resetPassword(cleanEmail);
+                trackEvent('Password Reset Requested', { has_google: Boolean(resetInfo?.hasGoogle) });
                 try {
                     localStorage.setItem('andes_reset_last_at', String(Date.now()));
                     const raw = JSON.parse(localStorage.getItem('andes_reset_history') || '[]');
@@ -244,6 +250,10 @@ const Login = () => {
                 await login(email, password);
             }
         } catch (err) {
+            trackError(showReset ? 'password_reset_failed' : 'auth_failed', {
+                code: err?.code,
+                context: showReset ? 'login_reset' : 'login_email',
+            });
             if (showReset) {
                 setError(err?.message || 'Failed to reset password. Check if the email is correct.');
             } else {

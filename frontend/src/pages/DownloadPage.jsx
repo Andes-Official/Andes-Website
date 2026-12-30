@@ -70,11 +70,14 @@ const DownloadPage = () => {
               </p>
 
               {/* Official Store Badges */}
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-3 pt-1" data-amp-section="download_hero">
                 <a
                   href="https://apps.apple.com/in/app/andes/id6747010488"
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-amp-event="App Download Clicked"
+                  data-amp-tag="download_app_store"
+                  data-amp-value="ios"
                   className="inline-flex items-center gap-2.5 h-11 px-4 rounded-xl bg-[#0B2545] hover:bg-black text-white transition-all hover:-translate-y-0.5 shadow-sm"
                 >
                   <img src={appStoreIcon} alt="Apple App Store" className="w-6 h-6 rounded-md shrink-0" />
@@ -88,6 +91,9 @@ const DownloadPage = () => {
                   href="https://play.google.com/store/apps/details?id=com.andes.laundry"
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-amp-event="App Download Clicked"
+                  data-amp-tag="download_play_store"
+                  data-amp-value="android"
                   className="inline-flex items-center gap-2.5 h-11 px-4 rounded-xl bg-[#0B2545] hover:bg-black text-white transition-all hover:-translate-y-0.5 shadow-sm"
                 >
                   <img src={playStoreIcon} alt="Google Play Store" className="w-6 h-6 shrink-0" />
@@ -116,6 +122,9 @@ const DownloadPage = () => {
               <div className="pt-1">
                 <Link
                   to="/services"
+                  data-amp-event="CTA Clicked"
+                  data-amp-section="download_hero"
+                  data-amp-tag="download_schedule_web"
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A6FD8] hover:underline"
                 >
                   <span>Or schedule a pickup right here on the web</span>

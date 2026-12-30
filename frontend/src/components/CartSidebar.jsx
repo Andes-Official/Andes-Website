@@ -265,6 +265,9 @@ const CartSidebar = ({
           </p>
           <Link
             to="/dashboard/subscriptions"
+            data-amp-event="CTA Clicked"
+            data-amp-section="cart_sidebar"
+            data-amp-tag="cart_pass_upsell"
             className="inline-flex items-center gap-1 text-[11px] font-bold text-[#7CC4FF] hover:text-white transition-colors"
           >
             <span>Explore subscriptions</span>
@@ -322,6 +325,10 @@ const CartSidebar = ({
 
         <Link
           to="/order"
+          data-amp-event="Checkout Initiated"
+          data-amp-section="cart_sidebar"
+          data-amp-tag="cart_sidebar_checkout"
+          data-amp-value={String(Math.round(netSubtotal))}
           className="inline-flex items-center justify-center gap-2 w-full py-3.5 rounded-full bg-[#0A6FD8] hover:bg-[#0859B0] text-white font-semibold text-sm transition-colors shadow-[0_6px_18px_rgba(10,111,216,0.22)]"
         >
           <span>Schedule pickup</span>

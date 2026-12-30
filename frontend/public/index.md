@@ -14,6 +14,11 @@
 - [Full AI Context (llms.txt)](https://andes.co.in/llms.txt)
 - [Full Agent Ordering Guide (llms-full.txt)](https://andes.co.in/llms-full.txt)
 
+## Leadership & Engineering Team
+- [Team Directory](https://andes.co.in/about) · [Software Interns](https://andes.co.in/about/interns)
+- [Aryan Gupta (CEO)](https://andes.co.in/about/aryan) · [Gaurav Bind (CTO)](https://andes.co.in/about/gaurav) · [Prathamesh Birajdar (COO)](https://andes.co.in/about/prathamesh) · [Pranay Singh (CFO)](https://andes.co.in/about/pranay) · [Tanishq Desale (CXO)](https://andes.co.in/about/tanishq)
+- [Satya Siba Nayak (Software Intern)](https://andes.co.in/about/satya) · [Saichandan Gorli (Software Intern)](https://andes.co.in/about/saichandan)
+
 ## Account & Ordering URLs (For Users & Agents)
 - [Log In](https://andes.co.in/login) · [Sign Up](https://andes.co.in/signup)
 - [Browse & Add Services](https://andes.co.in/services) · [Checkout](https://andes.co.in/order) (UPI on delivery, Andes Wallet, or online)

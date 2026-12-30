@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { toast } from 'react-toastify';
 import { useAuth } from '../context/AuthContext';
+import { trackEvent } from '../utils/analytics';
 import { db } from '../firebase';
 import AddressList from '../components/AddressList';
 import StudentVerificationModal from '../components/StudentVerificationModal';
@@ -161,6 +162,7 @@ const Profile = () => {
       );
       await refreshCurrentUser?.();
       setEditingName(false);
+      trackEvent('Profile Updated', { field: 'name' });
       toast.success('Profile updated!');
     } catch (err) {
       console.error('Failed to update profile name:', err);
@@ -180,6 +182,7 @@ const Profile = () => {
         ? 'Existing web account merged and Google email linked.'
         : 'Google account linked successfully.';
       setLinkStatus(msg);
+      trackEvent('Auth Provider Linked', { provider: 'google', merged: Boolean(res?.merged) });
       toast.success(msg);
     } catch (err) {
       const msg = err?.message || 'Could not link Google account.';
@@ -200,6 +203,7 @@ const Profile = () => {
         ? 'Existing web account merged and Apple ID linked.'
         : 'Apple ID linked successfully.';
       setLinkStatus(msg);
+      trackEvent('Auth Provider Linked', { provider: 'apple', merged: Boolean(res?.merged) });
       toast.success(msg);
     } catch (err) {
       if (err?.code === 'auth/popup-closed-by-user') return;

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ANDES_BASKET_PATH, ANDES_ROOF_PATH, ANDES_SMILE_PATH } from "./andesLogoPaths";
 import { emitSnowPuff, useHoliday } from "../context/HolidayContext";
+import { trackEvent } from "../utils/analytics";
 
 const EASTER_EGG_CLICKS = 10;
 
@@ -106,6 +107,10 @@ export default function AndesLogo({
     if (clicksRef.current >= EASTER_EGG_CLICKS) {
       clicksRef.current = 0;
       setParty(true);
+      trackEvent("Easter Egg Triggered", {
+        egg: showHat ? "logo_sleigh_flyby" : showNewYearCrown ? "logo_new_year_globe" : "logo_spin_cycle",
+        variant,
+      });
       if (showHat && typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent("andes:sleigh-flyby"));
       } else if (showNewYearCrown && typeof window !== "undefined") {

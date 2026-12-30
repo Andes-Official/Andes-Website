@@ -181,9 +181,11 @@ const Dashboard = () => {
             {greeting}, <span className="font-serif-accent italic font-normal">{firstName}</span>
           </h1>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5" data-amp-section="dashboard_overview">
           <Link
             to="/services"
+            data-amp-event="CTA Clicked"
+            data-amp-tag="dashboard_schedule_pickup"
             className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#081B33] hover:bg-[#0A6FD8] text-[#FDFCFA] text-sm font-semibold transition-colors"
           >
             <FaPlus size={11} />
@@ -191,6 +193,8 @@ const Dashboard = () => {
           </Link>
           <Link
             to="/dashboard/orders"
+            data-amp-event="Navigation Clicked"
+            data-amp-tag="dashboard_track_orders"
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#FDFCFA] hover:bg-white text-[#081B33] border border-[#E5E1D8] text-sm font-semibold transition-colors"
           >
             <span>Track orders</span>

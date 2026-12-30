@@ -6,6 +6,7 @@ import { FaArrowLeft, FaCheck } from 'react-icons/fa';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
 import { validateCustomerName } from '../services/orderService';
+import { trackEvent, trackError } from '../utils/analytics';
 
 import CartReviewStep from '../components/checkout/CartReviewStep';
 import PaymentSummaryStep from '../components/checkout/PaymentSummaryStep';
@@ -396,11 +397,13 @@ const OrderPlacement = () => {
           empMsg &&
           !/invalid employee benefit coupon code/i.test(empMsg);
         setCouponError(isSpecificEmpError ? empMsg : (res.error || 'Invalid coupon code.'));
+        trackEvent('Coupon Failed', { coupon_code: upper, reason: isSpecificEmpError ? 'employee_benefit_error' : (res.error || 'invalid') });
         setAppliedCoupon(null);
         setCouponDiscount(0);
       } else {
         setAppliedCoupon(res.coupon);
         setCouponDiscount(res.discount);
+        trackEvent('Coupon Applied', { coupon_code: res.coupon.code, discount_amount: Number(res.discount || 0), cart_total: Number(totalPrice || 0) });
         toast.success(`Coupon ${res.coupon.code} applied — saved ₹${res.discount.toFixed(0)}!`);
       }
     } catch (err) {
@@ -428,6 +431,13 @@ const OrderPlacement = () => {
     if (window.fbq) {
       window.fbq('track', 'InitiateCheckout', { currency: 'INR', value: totalPrice });
     }
+    trackEvent('Checkout Step Viewed', {
+      step: 2,
+      step_name: 'payment_summary',
+      cart_total: Number(totalPrice || 0),
+      item_count: cart.length,
+      service_mode: isInstant ? 'instant_4h' : 'standard_24h',
+    });
     setStep(2);
   };
 
@@ -607,6 +617,11 @@ const OrderPlacement = () => {
       });
     } catch (error) {
       console.error('Order placement failed:', error);
+      trackError('order_placement_failed', {
+        code: error?.code,
+        message: error?.message,
+        context: isInstant ? 'checkout_instant' : 'checkout_standard',
+      });
       // Roll back wallet spend if order creation failed
       if (walletDebitId) {
         await reverseWalletSpend(walletDebitId).catch(() => {});

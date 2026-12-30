@@ -23,27 +23,37 @@ const INTERNS_META = {
 const TEAM = [
   {
     slug: 'aryan',
+    group: 'leadership',
     name: 'Aryan Gupta',
     role: 'Chief Executive Officer',
     shortRole: 'CEO',
+    bio: 'Leading vision, partnerships, and daily execution across Pune.',
+    linkedin: 'https://www.linkedin.com/in/aryangupta164/',
+    x: 'https://x.com/aryangupta_2505',
     aliases: ['aryan', 'aryan-gupta', 'aryangupta', 'ceo'],
     ogImage: `${CANONICAL_ORIGIN}/og/team-aryan.jpg?v=2`,
     description: 'Aryan Gupta, Chief Executive Officer at Andes Laundry in Pune.',
   },
   {
     slug: 'gaurav',
+    group: 'leadership',
     name: 'Gaurav Bind',
     role: 'Chief Technology Officer',
     shortRole: 'CTO',
+    bio: 'Building the apps, web platform, and store systems behind Andes.',
+    linkedin: 'https://www.linkedin.com/in/gauravbind/',
     aliases: ['gaurav', 'gaurav-bind', 'gauravbind', 'cto'],
     ogImage: `${CANONICAL_ORIGIN}/og/team-gaurav.jpg?v=2`,
     description: 'Gaurav Bind, Chief Technology Officer at Andes Laundry in Pune.',
   },
   {
     slug: 'prathamesh',
+    group: 'leadership',
     name: 'Prathamesh Birajdar',
     role: 'Chief Operating Officer',
     shortRole: 'COO',
+    bio: 'Running dark-store operations, quality control, and Pune logistics.',
+    linkedin: 'https://www.linkedin.com/in/prathmesh-birajdar-96a763249/',
     aliases: [
       'prathamesh',
       'prathmesh',
@@ -56,36 +66,48 @@ const TEAM = [
   },
   {
     slug: 'pranay',
+    group: 'leadership',
     name: 'Pranay Singh',
     role: 'Chief Financial Officer',
     shortRole: 'CFO',
+    bio: 'Steering unit economics, pricing discipline, and sustainable growth.',
+    linkedin: 'https://www.linkedin.com/in/pranay-singh-aa381a249/',
     aliases: ['pranay', 'pranay-singh', 'pranaysingh', 'cfo'],
     ogImage: `${CANONICAL_ORIGIN}/og/team-pranay.jpg?v=2`,
     description: 'Pranay Singh, Chief Financial Officer at Andes Laundry in Pune.',
   },
   {
     slug: 'tanishq',
+    group: 'leadership',
     name: 'Tanishq Desale',
     role: 'Chief Experience Officer',
     shortRole: 'CXO',
+    bio: 'Shaping doorstep service, customer care, and every touchpoint.',
     aliases: ['tanishq', 'tanishq-desale', 'tanishqdesale', 'cxo'],
     ogImage: `${CANONICAL_ORIGIN}/og/team-tanishq.jpg?v=2`,
     description: 'Tanishq Desale, Chief Experience Officer at Andes Laundry in Pune.',
   },
   {
     slug: 'satya',
+    group: 'interns',
     name: 'Satya Siba Nayak',
     role: 'Software Intern',
     shortRole: 'Software Intern',
+    bio: 'Building web, mobile, and dark-store engineering systems at Andes.',
+    linkedin: 'https://www.linkedin.com/in/nayak-satya/',
+    x: 'https://x.com/SatyaNayak_dev',
     aliases: ['satya', 'satya-nayak', 'satya-siba-nayak'],
     ogImage: `${CANONICAL_ORIGIN}/og/team-satya.jpg?v=2`,
     description: 'Satya Siba Nayak, Software Intern at Andes Laundry in Pune.',
   },
   {
     slug: 'saichandan',
+    group: 'interns',
     name: 'Saichandan Gorli',
     role: 'Software Intern',
     shortRole: 'Software Intern',
+    bio: 'Shipping Android, iOS, and backend features across Andes apps.',
+    linkedin: 'https://www.linkedin.com/in/saichandan-gorli-5ba638374/',
     aliases: ['saichandan', 'chandan', 'saichandan-gorli', 'sai-chandan'],
     ogImage: `${CANONICAL_ORIGIN}/og/team-saichandan.jpg?v=2`,
     description: 'Saichandan Gorli, Software Intern at Andes Laundry in Pune.',
@@ -102,6 +124,183 @@ function escHtml(val) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function getSocialLinks(person) {
+  return [person.linkedin, person.x].filter(Boolean);
+}
+
+function buildPersonSchema(person) {
+  const url = `${CANONICAL_ORIGIN}/about/${person.slug}`;
+  const sameAs = getSocialLinks(person);
+  const schema = {
+    '@type': 'Person',
+    '@id': `${url}#person`,
+    name: person.name,
+    jobTitle: person.role,
+    description: person.bio || person.description,
+    url,
+    image: person.ogImage,
+    worksFor: {
+      '@type': 'Organization',
+      '@id': `${CANONICAL_ORIGIN}/#organization`,
+      name: 'Andes Laundry',
+      url: `${CANONICAL_ORIGIN}/`,
+    },
+  };
+  if (sameAs.length > 0) {
+    schema.sameAs = sameAs;
+  }
+  return schema;
+}
+
+function buildBreadcrumbSchema(items) {
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: item.name,
+      item: item.url,
+    })),
+  };
+}
+
+function buildJsonLd(member, isInternsSection) {
+  if (member) {
+    const crumbs = [
+      { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
+      { name: 'About Us', url: `${CANONICAL_ORIGIN}/about` },
+    ];
+    if (member.group === 'interns') {
+      crumbs.push({ name: 'Software Interns', url: `${CANONICAL_ORIGIN}/about/interns` });
+    }
+    crumbs.push({ name: member.name, url: `${CANONICAL_ORIGIN}/about/${member.slug}` });
+    return {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'ProfilePage',
+          '@id': `${CANONICAL_ORIGIN}/about/${member.slug}#profilepage`,
+          url: `${CANONICAL_ORIGIN}/about/${member.slug}`,
+          name: `${member.name} - ${member.role} | Andes Laundry`,
+          description: member.description,
+          mainEntity: { '@id': `${CANONICAL_ORIGIN}/about/${member.slug}#person` },
+        },
+        buildPersonSchema(member),
+        buildBreadcrumbSchema(crumbs),
+      ],
+    };
+  }
+
+  if (isInternsSection) {
+    const interns = TEAM.filter((m) => m.group === 'interns');
+    return {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'CollectionPage',
+          '@id': `${CANONICAL_ORIGIN}/about/interns#page`,
+          url: `${CANONICAL_ORIGIN}/about/interns`,
+          name: INTERNS_META.title,
+          description: INTERNS_META.description,
+          hasPart: interns.map((m) => ({ '@id': `${CANONICAL_ORIGIN}/about/${m.slug}#person` })),
+        },
+        ...interns.map(buildPersonSchema),
+        buildBreadcrumbSchema([
+          { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
+          { name: 'About Us', url: `${CANONICAL_ORIGIN}/about` },
+          { name: 'Software Interns', url: `${CANONICAL_ORIGIN}/about/interns` },
+        ]),
+      ],
+    };
+  }
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'AboutPage',
+        '@id': `${CANONICAL_ORIGIN}/about#page`,
+        url: `${CANONICAL_ORIGIN}/about`,
+        name: DEFAULT_META.title,
+        description: DEFAULT_META.description,
+        mainEntity: { '@id': `${CANONICAL_ORIGIN}/#organization` },
+      },
+      {
+        '@type': 'Organization',
+        '@id': `${CANONICAL_ORIGIN}/#organization`,
+        name: 'Andes Laundry',
+        url: `${CANONICAL_ORIGIN}/`,
+        member: TEAM.map((m) => ({ '@id': `${CANONICAL_ORIGIN}/about/${m.slug}#person` })),
+      },
+      ...TEAM.map(buildPersonSchema),
+      buildBreadcrumbSchema([
+        { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
+        { name: 'About Us', url: `${CANONICAL_ORIGIN}/about` },
+      ]),
+    ],
+  };
+}
+
+function buildPrerenderBody(member, isInternsSection) {
+  const nav = `      <header>
+        <nav aria-label="Primary">
+          <a href="/">Home</a>
+          <a href="/services">Services &amp; Pricing</a>
+          <a href="/how-it-works">How It Works</a>
+          <a href="/andes-assured">Andes Assured</a>
+          <a href="/pass">Andes Pass</a>
+          <a href="/about">About Us</a>
+          <a href="/contact">Contact</a>
+          <a href="/download">Download App</a>
+        </nav>
+      </header>`;
+
+  if (member) {
+    const socialLinks = getSocialLinks(member)
+      .map((href) => {
+        const label = href.includes('linkedin.com') ? 'LinkedIn' : href.includes('x.com') ? 'X' : 'Profile';
+        return `<li><a href="${escHtml(href)}">${label}</a></li>`;
+      })
+      .join('');
+    const groupCrumb =
+      member.group === 'interns'
+        ? `<a href="/about/interns">Software Interns</a>`
+        : `<a href="/about">Leadership Team</a>`;
+    return `    <div style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">
+${nav}
+      <main>
+        <p>${groupCrumb}</p>
+        <h1>${escHtml(member.name)} - ${escHtml(member.role)} at Andes Laundry</h1>
+        <p>${escHtml(member.bio || member.description)}</p>
+        ${socialLinks ? `<ul>${socialLinks}</ul>` : ''}
+        <p><a href="/about">Meet the full Andes team in Pune</a></p>
+      </main>
+    </div>`;
+  }
+
+  const listPeople = isInternsSection ? TEAM.filter((m) => m.group === 'interns') : TEAM;
+  const heading = isInternsSection
+    ? 'Software Interns at Andes Laundry Pune'
+    : 'The People Behind Andes Laundry Pune';
+  const summary = isInternsSection ? INTERNS_META.description : DEFAULT_META.description;
+  const itemsHtml = listPeople
+    .map(
+      (m) =>
+        `<li><a href="/about/${escHtml(m.slug)}"><strong>${escHtml(m.name)}</strong> - ${escHtml(m.role)}</a>: ${escHtml(m.bio)}</li>`
+    )
+    .join('');
+
+  return `    <div style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">
+${nav}
+      <main>
+        <h1>${escHtml(heading)}</h1>
+        <p>${escHtml(summary)}</p>
+        <ul>${itemsHtml}</ul>
+        ${isInternsSection ? '<p><a href="/about">Back to About Andes</a></p>' : '<p><a href="/about/interns">Meet our Software Interns</a></p>'}
+      </main>
+    </div>`;
 }
 
 function findPerson(raw) {
@@ -169,7 +368,26 @@ function replaceCanonical(html, url) {
   return html.replace('</head>', `  ${tag}\n</head>`);
 }
 
-function injectOgMeta(html, meta) {
+function replaceJsonLd(html, jsonLdObj) {
+  const re = /<script\s+type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/i;
+  const serialized = JSON.stringify(jsonLdObj, null, 2).replace(/<\//g, '<\\/');
+  const tag = `<script type="application/ld+json" id="andes-route-schema">\n${serialized}\n  </script>`;
+  if (re.test(html)) {
+    return html.replace(re, tag);
+  }
+  return html.replace('</head>', `  ${tag}\n</head>`);
+}
+
+function replacePrerenderBody(html, innerHtml) {
+  const re = /<!-- ANDES_PRERENDER_START -->[\s\S]*?<!-- ANDES_PRERENDER_END -->/;
+  if (!re.test(html)) return html;
+  return html.replace(
+    re,
+    `<!-- ANDES_PRERENDER_START -->\n${innerHtml}\n    <!-- ANDES_PRERENDER_END -->`
+  );
+}
+
+function injectOgMeta(html, meta, jsonLdObj, prerenderBody) {
   let out = html;
   const titleSafe = escHtml(meta.title);
   if (/<title>[\s\S]*?<\/title>/i.test(out)) {
@@ -180,6 +398,12 @@ function injectOgMeta(html, meta) {
 
   out = replaceMeta(out, 'name', 'title', meta.title);
   out = replaceMeta(out, 'name', 'description', meta.description);
+  out = replaceMeta(
+    out,
+    'name',
+    'robots',
+    'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1'
+  );
   out = replaceMeta(out, 'name', 'theme-color', '#081B33');
   out = replaceMeta(out, 'property', 'og:type', meta.ogType);
   out = replaceMeta(out, 'property', 'og:url', meta.url);
@@ -197,11 +421,20 @@ function injectOgMeta(html, meta) {
   out = replaceMeta(out, 'name', 'twitter:description', meta.description);
   out = replaceMeta(out, 'name', 'twitter:image', meta.ogImage);
   out = replaceCanonical(out, meta.url);
+  if (jsonLdObj) {
+    out = replaceJsonLd(out, jsonLdObj);
+  }
+  if (prerenderBody) {
+    out = replacePrerenderBody(out, prerenderBody);
+  }
   return out;
 }
 
-function buildFallbackHtml(meta) {
+function buildFallbackHtml(meta, jsonLdObj, prerenderBody) {
   const safeUrl = escHtml(meta.url);
+  const schemaTag = jsonLdObj
+    ? `<script type="application/ld+json">${JSON.stringify(jsonLdObj).replace(/<\//g, '<\\/')}</script>`
+    : '';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -210,6 +443,7 @@ function buildFallbackHtml(meta) {
   <title>${escHtml(meta.title)}</title>
   <meta name="title" content="${escHtml(meta.title)}" />
   <meta name="description" content="${escHtml(meta.description)}" />
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
   <meta name="theme-color" content="#081B33" />
   <meta property="og:site_name" content="Andes Laundry" />
   <meta property="og:type" content="${escHtml(meta.ogType)}" />
@@ -229,10 +463,10 @@ function buildFallbackHtml(meta) {
   <meta name="twitter:description" content="${escHtml(meta.description)}" />
   <meta name="twitter:image" content="${escHtml(meta.ogImage)}" />
   <link rel="canonical" href="${safeUrl}" />
+  ${schemaTag}
 </head>
 <body>
-  <h1>${escHtml(meta.title)}</h1>
-  <p>${escHtml(meta.description)}</p>
+  ${prerenderBody || `<h1>${escHtml(meta.title)}</h1><p>${escHtml(meta.description)}</p>`}
 </body>
 </html>`;
 }
@@ -278,13 +512,16 @@ export default async function handler(req, res) {
     ? INTERNS_META
     : DEFAULT_META;
 
+  const jsonLdObj = buildJsonLd(member, isInternsSection);
+  const prerenderBody = buildPrerenderBody(member, isInternsSection);
+
   const host = resolveSafeHost(req);
   let html;
   try {
     const baseHtml = await fetchIndexHtml(host);
-    html = injectOgMeta(baseHtml, meta);
+    html = injectOgMeta(baseHtml, meta, jsonLdObj, prerenderBody);
   } catch {
-    html = buildFallbackHtml(meta);
+    html = buildFallbackHtml(meta, jsonLdObj, prerenderBody);
   }
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');

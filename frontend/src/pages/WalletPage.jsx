@@ -118,6 +118,10 @@ const WalletPage = () => {
     e.preventDefault();
     const numeric = Number(topUpAmount);
     if (!Number.isFinite(numeric) || numeric < 50 || numeric > 10000) {
+      trackEvent('Wallet Top Up Validation Failed', {
+        attempted_amount: Number.isFinite(numeric) ? numeric : undefined,
+        reason: !Number.isFinite(numeric) ? 'invalid' : numeric < 50 ? 'below_min_50' : 'above_max_10000',
+      });
       toast.error('Please enter an amount between ₹50 and ₹10,000.');
       return;
     }
@@ -232,7 +236,10 @@ const WalletPage = () => {
                   <button
                     key={amt}
                     type="button"
-                    onClick={() => setTopUpAmount(String(amt))}
+                    onClick={() => {
+                      setTopUpAmount(String(amt));
+                      trackEvent('Wallet Preset Selected', { amount: amt });
+                    }}
                     className={`px-4 py-2 rounded-xl border text-sm font-semibold transition-colors ${
                       active
                         ? 'bg-[#081B33] text-[#FDFCFA] border-[#081B33]'

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
 import { useAuth } from '../context/AuthContext';
+import { trackEvent } from '../utils/analytics';
 import {
   fetchHostelPartners,
   subscribeToHostelOrders,
@@ -102,6 +103,7 @@ const HostelOrdersPage = () => {
       });
       await refreshCurrentUser?.();
       setEditingProfile(false);
+      trackEvent('Hostel Order Action', { action: 'profile_saved', hostel: selectedHostel });
       toast.success('Hostel details saved!');
     } catch (err) {
       toast.error(err?.message || 'Could not save hostel profile.');
@@ -127,6 +129,11 @@ const HostelOrdersPage = () => {
           ? `Pickup request submitted for ${res.scheduledLabel}!`
           : 'Hostel pickup request submitted!'
       );
+      trackEvent('Hostel Order Action', {
+        action: 'pickup_requested',
+        hostel: selectedHostel,
+        clothes_count: Number(clothesCount || 0) || undefined,
+      });
       setClothesCount('');
     } catch (err) {
       toast.error(err?.message || 'Could not submit hostel pickup request.');

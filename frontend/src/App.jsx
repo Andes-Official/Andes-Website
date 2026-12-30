@@ -10,6 +10,7 @@ import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import MobileStickyBtn from "./components/MobileStickyBtn";
 import AiChatWidget from "./components/AiChatWidget";
+import RouteAnalyticsTracker from "./components/RouteAnalyticsTracker";
 import PageLoader from './components/common/PageLoader';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import WinterSnowfallCanvas from "./components/holiday/WinterSnowfallCanvas";
@@ -84,6 +85,7 @@ function App() {
   if (location.pathname.startsWith('/dashboard')) {
     return (
       <>
+        <RouteAnalyticsTracker />
         <ErrorBoundary resetKey={location.pathname}>
           <Suspense fallback={<PageLoader />}>
             <Routes>
@@ -122,17 +124,21 @@ function App() {
 
   if (location.pathname === '/qr' || location.pathname.startsWith('/qr/') || location.pathname === '/go') {
     return (
-      <Routes>
-        <Route path="/qr" element={<SmartQrRedirect />} />
-        <Route path="/qr/:campaign" element={<SmartQrRedirect />} />
-        <Route path="/go" element={<SmartQrRedirect />} />
-      </Routes>
+      <>
+        <RouteAnalyticsTracker />
+        <Routes>
+          <Route path="/qr" element={<SmartQrRedirect />} />
+          <Route path="/qr/:campaign" element={<SmartQrRedirect />} />
+          <Route path="/go" element={<SmartQrRedirect />} />
+        </Routes>
+      </>
     );
   }
 
   if (location.pathname === '/cococalculator') {
     return (
       <>
+        <RouteAnalyticsTracker />
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/cococalculator" element={<Calculator />} />
@@ -153,6 +159,7 @@ function App() {
   if (location.pathname === '/team/order-summary') {
     return (
       <>
+        <RouteAnalyticsTracker />
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route
@@ -179,6 +186,7 @@ function App() {
 
   return (
     <>
+      <RouteAnalyticsTracker />
       <Navbar />
       <div className="relative flex flex-col min-h-screen">
         <div className="absolute top-[58px] md:top-[70px] left-0 right-0 z-[35] pointer-events-none">

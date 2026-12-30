@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import { trackEvent } from '../utils/analytics';
 import { useAuth } from '../context/AuthContext';
 import { subscribeToUserOrders } from '../services/orderService';
 import {
@@ -132,6 +133,12 @@ const ComplaintsPage = () => {
         });
       }
 
+      trackEvent('Complaint Submitted', {
+        complaint_type: complaintType,
+        category: complaintType === 'hostel' ? 'hostel' : category || 'general',
+        photo_count: selectedFiles.length,
+        has_order_id: Boolean(orderId),
+      });
       toast.success('Support ticket submitted! Our Pune team will follow up shortly.');
       setDescription('');
       setOrderId('');

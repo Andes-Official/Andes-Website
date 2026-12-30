@@ -18,6 +18,7 @@ const BottomNav = () => {
   return (
     <nav
       aria-label="Mobile quick navigation"
+      data-amp-section="mobile_bottom_nav"
       className="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-[#E5E1D8] px-3 pt-1.5 safe-area-pb z-50 lg:hidden flex justify-around items-center shadow-[0_-4px_20px_rgba(8,27,51,0.06)]"
     >
       {navItems.map((item) => {
@@ -31,6 +32,9 @@ const BottomNav = () => {
             key={item.id}
             type="button"
             onClick={() => navigate(item.path)}
+            data-amp-event="Navigation Clicked"
+            data-amp-tag={`bottom_nav_${item.id}`}
+            data-amp-label={item.label}
             className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-all active:scale-95 relative ${
               isActive ? 'bg-[#0A6FD8]/10 text-[#0A6FD8]' : 'text-slate-400 hover:text-slate-600'
             }`}
