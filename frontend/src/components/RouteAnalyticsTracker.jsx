@@ -8,6 +8,7 @@ import {
   trackEvent,
   trackPageView,
 } from '../utils/analytics';
+import { resolveRouteAnalytics } from '../utils/analyticsRoutes';
 
 const SCROLL_THRESHOLDS = [25, 50, 75, 100];
 
@@ -17,16 +18,24 @@ const RouteAnalyticsTracker = () => {
   const holiday = useHoliday?.() || {};
   const holidayTheme = holiday?.activeTheme || holiday?.theme || (holiday?.enabled ? 'seasonal' : 'none');
 
+  const isAuthenticatedRef = useRef(Boolean(currentUser?.uid));
+  const holidayThemeRef = useRef(holidayTheme);
   const lastTrackedKeyRef = useRef('');
   const prevPathRef = useRef(null);
+  const lastTraitsJsonRef = useRef('');
 
   useEffect(() => {
+    isAuthenticatedRef.current = Boolean(currentUser?.uid);
+  }, [currentUser?.uid]);
+
+  useEffect(() => {
+    holidayThemeRef.current = holidayTheme || 'none';
     setAnalyticsContext({ holiday_theme: holidayTheme || 'none' });
   }, [holidayTheme]);
 
   useEffect(() => {
     const isAuthenticated = Boolean(currentUser?.uid);
-    setUserProperties({
+    const traits = {
       is_authenticated: isAuthenticated,
       ...(currentUser?.uid
         ? {
@@ -36,7 +45,11 @@ const RouteAnalyticsTracker = () => {
               : 'none',
           }
         : {}),
-    });
+    };
+    const serialized = JSON.stringify(traits);
+    if (lastTraitsJsonRef.current === serialized) return;
+    lastTraitsJsonRef.current = serialized;
+    setUserProperties(traits);
   }, [currentUser?.uid, currentUser?.subscriptionActive, currentUser?.subscriptionPlan, currentUser?.subscriptionTier]);
 
   useEffect(() => {
@@ -46,14 +59,17 @@ const RouteAnalyticsTracker = () => {
     lastTrackedKeyRef.current = key;
     prevPathRef.current = location.pathname;
 
-    const resolved = trackPageView({
+    trackPageView({
       pathname: location.pathname,
       search: location.search,
       previousPath,
-      isAuthenticated: Boolean(currentUser?.uid),
-      holidayTheme,
+      isAuthenticated: isAuthenticatedRef.current,
+      holidayTheme: holidayThemeRef.current,
     });
+  }, [location.pathname, location.search]);
 
+  useEffect(() => {
+    const resolved = resolveRouteAnalytics(location.pathname, location.search);
     if (!resolved?.track_scroll || typeof window === 'undefined') return undefined;
 
     const hitThresholds = new Set();
@@ -88,7 +104,7 @@ const RouteAnalyticsTracker = () => {
     return () => {
       window.removeEventListener('scroll', onScroll);
     };
-  }, [location.pathname, location.search, currentUser?.uid, holidayTheme]);
+  }, [location.pathname, location.search]);
 
   return null;
 };

@@ -234,46 +234,48 @@ export function initAmplitude() {
     return false;
   }
 
-  initAll(amplitudeKey, {
-    serverZone: 'US',
-    analytics: {
-      autocapture: {
-        attribution: true,
-        pageViews: true,
-        sessions: true,
-        formInteractions: true,
-        fileDownloads: true,
-        elementInteractions: {
-          dataAttributePrefix: 'data-amp-',
+  Promise.resolve(
+    initAll(amplitudeKey, {
+      serverZone: 'US',
+      analytics: {
+        autocapture: {
+          attribution: true,
+          pageViews: true,
+          sessions: true,
+          formInteractions: true,
+          fileDownloads: true,
+          elementInteractions: {
+            dataAttributePrefix: 'data-amp-',
+          },
+          frustrationInteractions: true,
+          networkTracking: {
+            ignoreAmplitudeRequests: true,
+            ignoreHosts: [
+              '*.googleapis.com',
+              '*.firebaseio.com',
+              '*.firebaseapp.com',
+              '*.gstatic.com',
+              '*.amplitude.com',
+              '*.googleusercontent.com',
+            ],
+          },
+          webVitals: true,
+          performanceTracking: true,
         },
-        frustrationInteractions: true,
-        networkTracking: {
-          ignoreAmplitudeRequests: true,
-          ignoreHosts: [
-            '*.googleapis.com',
-            '*.firebaseio.com',
-            '*.firebaseapp.com',
-            '*.gstatic.com',
-            '*.amplitude.com',
-            '*.googleusercontent.com',
+      },
+      sessionReplay: {
+        sampleRate: 1,
+        privacyConfig: {
+          maskSelector: [
+            'input[type="password"]',
+            'input[autocomplete="one-time-code"]',
+            '[data-amp-mask]',
           ],
+          blockSelector: ['[data-amp-block]'],
         },
-        webVitals: true,
-        performanceTracking: true,
       },
-    },
-    sessionReplay: {
-      sampleRate: 1,
-      privacyConfig: {
-        maskSelector: [
-          'input[type="password"]',
-          'input[autocomplete="one-time-code"]',
-          '[data-amp-mask]',
-        ],
-        blockSelector: ['[data-amp-block]'],
-      },
-    },
-  });
+    })
+  ).catch(() => {});
 
   amplitudeInitialized = true;
   installGlobalListeners();
