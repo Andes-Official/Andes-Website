@@ -40,6 +40,10 @@ import {
   fetchHomeCoupons,
   DEFAULT_HOME_COUPONS,
 } from "../services/homeStorefrontService";
+import {
+  fetchAppConfig,
+  DEFAULT_APP_CONFIG,
+} from "../services/appConfigService";
 
 import HomeStealDeals from "../components/HomeStealDeals";
 import CustomerReviews from "../components/CustomerReview";
@@ -209,6 +213,37 @@ const LandingPage = () => {
   }, [showNewYearAccents]);
 
   const [mode, setMode] = useState("regular");
+  const [stdHours, setStdHours] = useState(DEFAULT_APP_CONFIG.standardTurnaroundHours);
+
+  useEffect(() => {
+    let alive = true;
+    fetchAppConfig()
+      .then((cfg) => {
+        if (alive && cfg?.standardTurnaroundHours) {
+          setStdHours(Number(cfg.standardTurnaroundHours));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const howItWorks = useMemo(
+    () =>
+      HOW_IT_WORKS.map((item) => ({
+        ...item,
+        description: item.description.replace(
+          "48-hour Standard",
+          `${stdHours}-hour Standard`
+        ),
+        points: item.points.map((pt) =>
+          pt.replace("Regular 48h", `Regular ${stdHours}h`)
+        ),
+        caption: item.caption.replace("in 48 hours", `in ${stdHours} hours`),
+      })),
+    [stdHours]
+  );
   const [areaQuery, setAreaQuery] = useState("");
   const [coverageResult, setCoverageResult] = useState(null);
   const [detectingLoc, setDetectingLoc] = useState(false);
@@ -436,7 +471,7 @@ const LandingPage = () => {
         catalogItem: wf,
         category: "everyday",
         title: "Wash & Fold",
-        turnaround: "48h · 4h Instant",
+        turnaround: `${stdHours}h · 4h Instant`,
         price: wf ? Math.round(Number(wf.price)) : 59,
         unit: "kg",
         pricePrefix: "",
@@ -449,7 +484,7 @@ const LandingPage = () => {
         catalogItem: wi,
         category: "everyday",
         title: "Wash & Iron",
-        turnaround: "48h · 4h Instant",
+        turnaround: `${stdHours}h · 4h Instant`,
         price: wi ? Math.round(Number(wi.price)) : 89,
         unit: "kg",
         pricePrefix: "",
@@ -462,7 +497,7 @@ const LandingPage = () => {
         catalogItem: null,
         category: "dryclean",
         title: "Dry Cleaning",
-        turnaround: "48h care",
+        turnaround: `${stdHours}h care`,
         price: minDryClean,
         unit: "pc",
         pricePrefix: "From ",
@@ -475,7 +510,7 @@ const LandingPage = () => {
         catalogItem: shoe,
         category: "footwear",
         title: "Shoe & Bag Care",
-        turnaround: "48h care",
+        turnaround: `${stdHours}h care`,
         price: shoe ? Math.round(Number(shoe.price)) : 199,
         unit: "pair",
         pricePrefix: "From ",
@@ -488,7 +523,7 @@ const LandingPage = () => {
         catalogItem: steamIron,
         category: "everyday",
         title: "Steam Iron",
-        turnaround: "48h · 4h Instant",
+        turnaround: `${stdHours}h · 4h Instant`,
         price: steamIron ? Math.round(Number(steamIron.price)) : 10,
         unit: "pc",
         pricePrefix: "",
@@ -501,7 +536,7 @@ const LandingPage = () => {
         catalogItem: curtain,
         category: "home",
         title: "Home & Curtains",
-        turnaround: "48h care",
+        turnaround: `${stdHours}h care`,
         price: curtain ? Math.round(Number(curtain.price)) : 149,
         unit: "pc",
         pricePrefix: "From ",
@@ -510,7 +545,7 @@ const LandingPage = () => {
         to: "/services?search=Curtain",
       },
     ];
-  }, [services]);
+  }, [services, stdHours]);
 
   const displayedServices = useMemo(() => {
     if (activeServiceTab === "all") return featuredServices.slice(0, 4);
@@ -648,7 +683,7 @@ const LandingPage = () => {
   const washFoldRate = featuredServices[0]?.price || 59;
   const washIronRate = featuredServices[1]?.price || 89;
   const dryCleanRate = featuredServices[2]?.price || 49;
-  const activeStep = HOW_IT_WORKS[activeStepIndex] || HOW_IT_WORKS[0];
+  const activeStep = howItWorks[activeStepIndex] || howItWorks[0];
 
   return (
     <div className="bg-white text-[#081B33] font-sans overflow-x-hidden">
@@ -741,7 +776,7 @@ const LandingPage = () => {
 
               <p className="text-[14px] sm:text-[18px] text-slate-200/90 leading-[1.55] max-w-xl font-normal">
                 Collected at your door, washed in your own RO drum, and returned folded or steam-pressed{" "}
-                {isInstant ? "within 4 hours." : "within 48 hours."}
+                {isInstant ? "within 4 hours." : `within ${stdHours} hours.`}
               </p>
             </div>
 
@@ -759,7 +794,7 @@ const LandingPage = () => {
                     }`}
                   >
                     <FaClock size={10} className={!isInstant ? "text-[#0A6FD8]" : ""} />
-                    <span>Standard · 48h</span>
+                    <span>Standard · {stdHours}h</span>
                   </button>
                   <button
                     type="button"
@@ -1206,7 +1241,7 @@ const LandingPage = () => {
 
           {/* Mobile Tabs (<lg) */}
           <div className="lg:hidden grid grid-cols-3 gap-2 mb-5">
-            {HOW_IT_WORKS.map((item, idx) => {
+            {howItWorks.map((item, idx) => {
               const active = idx === activeStepIndex;
               return (
                 <button
@@ -1235,7 +1270,7 @@ const LandingPage = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             {/* Desktop Interactive Chapter List (Left 5 cols) */}
             <div className="hidden lg:flex lg:col-span-5 flex-col gap-3">
-              {HOW_IT_WORKS.map((item, idx) => {
+              {howItWorks.map((item, idx) => {
                 const active = idx === activeStepIndex;
                 return (
                   <button
@@ -1309,7 +1344,7 @@ const LandingPage = () => {
               <div className="relative" data-snow-pile>
                 <SnowCap variant="ledge" className="left-7 right-7" />
                 <div className="relative rounded-[1.5rem] sm:rounded-[2rem] overflow-hidden bg-[#0E2340] ring-1 ring-white/15 aspect-[16/10] shadow-[0_28px_70px_-20px_rgba(0,0,0,0.55)]">
-                {HOW_IT_WORKS.map((item, idx) => {
+                {howItWorks.map((item, idx) => {
                   const isCurrent = idx === activeStepIndex;
                   return (
                     <div
@@ -1351,7 +1386,7 @@ const LandingPage = () => {
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 z-20 bg-gradient-to-t from-[#061426]/85 via-[#061426]/25 to-transparent" />
 
                 <div className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 z-20 text-white min-h-[44px]">
-                  {HOW_IT_WORKS.map((item, idx) => {
+                  {howItWorks.map((item, idx) => {
                     const isCurrent = idx === activeStepIndex;
                     return (
                       <div
@@ -1778,7 +1813,7 @@ const LandingPage = () => {
 
                 <div className="rounded-2xl bg-[#F4F8FD] p-3.5 space-y-1">
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="font-mono text-[#0A6FD8] font-semibold">48H STANDARD</span>
+                    <span className="font-mono text-[#0A6FD8] font-semibold">{stdHours}H STANDARD</span>
                     <span className="text-[#526071]">Free pickup</span>
                   </div>
                   <p className="font-display text-xs font-bold text-[#081B33]">

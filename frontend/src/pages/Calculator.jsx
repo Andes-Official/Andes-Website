@@ -1,3 +1,4 @@
+import { Helmet } from "react-helmet-async";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FiArrowLeft, FiRefreshCw, FiAlertTriangle, FiTrendingUp, FiTrendingDown, FiMinus, FiSettings, FiX, FiZap, FiDroplet, FiPackage, FiInfo } from "react-icons/fi";
@@ -1429,6 +1430,10 @@ export default function Calculator() {
 
   return (
     <div className="flex min-h-screen bg-slate-50" style={{ fontFamily: "DM Sans, sans-serif" }}>
+      <Helmet>
+        <title>Revenue Calculator | Andes Laundry</title>
+        <meta name="robots" content="noindex, nofollow" />
+      </Helmet>
       <main className="flex min-h-screen flex-1 flex-col">
 
         {/* Header */}

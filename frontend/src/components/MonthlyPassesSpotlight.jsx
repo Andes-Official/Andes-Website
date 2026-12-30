@@ -2,14 +2,23 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FaArrowRight, FaCheckCircle, FaGift } from 'react-icons/fa';
 import { fetchSubscriptionPlans } from '../services/subscriptionService';
+import { fetchAppConfig, DEFAULT_APP_CONFIG } from '../services/appConfigService';
 import { getTierTheme } from '../utils/tierTheme';
 
 const MonthlyPassesSpotlight = ({ compact = false }) => {
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [stdHours, setStdHours] = useState(DEFAULT_APP_CONFIG.standardTurnaroundHours);
 
   useEffect(() => {
     let alive = true;
+    fetchAppConfig()
+      .then((cfg) => {
+        if (alive && cfg?.standardTurnaroundHours) {
+          setStdHours(Number(cfg.standardTurnaroundHours));
+        }
+      })
+      .catch(() => {});
     fetchSubscriptionPlans()
       .catch(() => ({ regular: [] }))
       .then((res) => {
@@ -43,7 +52,7 @@ const MonthlyPassesSpotlight = ({ compact = false }) => {
             <span className="font-serif-accent italic font-normal">Ironing included.</span>
           </h2>
           <p className="text-sm text-[#526071] leading-relaxed">
-            Prepaid monthly laundry subscriptions that auto-apply ₹0 at checkout across web and app, with 48-hour turnaround and wallet cashback up to 20%.
+            Prepaid monthly laundry subscriptions that auto-apply ₹0 at checkout across web and app, with {stdHours}-hour standard turnaround and wallet cashback up to 20%.
           </p>
         </div>
 
