@@ -373,7 +373,7 @@ const SubscriptionsPage = () => {
           </h1>
           <p className="text-sm text-[#475569] mt-0.5">
             {activeSub.active && activeSub.unlimited
-              ? 'Unlimited complimentary access across every Andes service, web and mobile.'
+              ? 'Unlimited free access across every Andes service, web and mobile.'
               : 'Prepaid kg and piece plans that auto-apply at checkout across web and mobile.'}
           </p>
         </div>

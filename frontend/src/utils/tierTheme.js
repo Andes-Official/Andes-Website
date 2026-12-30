@@ -1,6 +1,6 @@
 /**
  * Visual material system for every Andes membership rank.
- * Hierarchy: Starter (01) -> Student (EDU) -> Plus (02) -> Premium (03) -> Employee Benefit (Atelier).
+ * Hierarchy: Starter (01) -> Student (EDU) -> Plus (02) -> Premium (03) -> Employee Benefit (Team).
  * Intentional restraint: tactile paper/linen/slate/obsidian surfaces, hairline borders,
  * serif/sans typography — no neon glows, blur blobs, or grid gimmicks.
  */
@@ -239,9 +239,9 @@ export const TIER_THEMES = {
   employee: {
     key: 'employee',
     rank: 5,
-    code: 'ATELIER · TEAM ALL-ACCESS',
-    shortName: 'Team All-Access',
-    tagline: 'Complimentary, unlimited.',
+    code: 'ANDES TEAM',
+    shortName: 'Andes Team',
+    tagline: 'Every service, ₹0.',
     isDark: true,
     surface: 'bg-[#0D0F13] border-[#D6BE8A]/40 text-[#F7F5F0]',
     accentSpine: 'bg-[#D6BE8A]',
