@@ -827,7 +827,7 @@ const PaymentSummaryStep = ({
                     )}
                     {activeSubscription?.unlimited ? (
                       <p className={`text-[11px] ${t.checkoutMuted}`}>
-                        Complimentary team order · all items and fees waived
+                        Employee Benefit · all items and fees waived
                       </p>
                     ) : (
                       planCover?.extraLines?.length > 0 && (

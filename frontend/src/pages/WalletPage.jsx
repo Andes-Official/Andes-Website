@@ -204,7 +204,7 @@ const WalletPage = () => {
             {tierTheme && (
               <p className={`text-xs mt-2 ${tierTheme.softMuted}`}>
                 {activeSub.unlimited
-                  ? 'Team All-Access active · every order is ₹0'
+                  ? 'Employee Benefit active · every order is ₹0'
                   : activeSub.walletCashbackPercent > 0
                   ? `${activeSub.label || tierTheme.shortName} · earning ${activeSub.walletCashbackPercent}% cashback`
                   : `${activeSub.label || tierTheme.shortName} active`}

@@ -6,7 +6,7 @@ import { getTierTheme } from '../utils/tierTheme';
 
 const EMPLOYEE_LEDGER = [
   ['Wash & Fold / Wash & Iron', 'Unlimited', 'Every kg covered'],
-  ['Dry Cleaning & Couture', 'Unlimited', 'Suits, sarees, lehengas'],
+  ['Dry Cleaning & Ethnic Wear', 'Unlimited', 'Suits, sarees, lehengas'],
   ['Steam & Saree Ironing', 'Unlimited', 'Plain & delicate press'],
   ['Footwear, Bags & Household', 'Unlimited', 'Shoes, quilts, curtains'],
   ['Doorstep Pickups & Delivery', 'Unlimited', 'Any day, no minimum'],
@@ -388,7 +388,7 @@ const TierMembershipCard = ({
                 <span className={`font-mono text-[10.5px] font-semibold uppercase tracking-[0.22em] ${theme.eyebrow}`}>
                   {theme.code}
                 </span>
-                <span className={`text-[11px] font-semibold border rounded-full px-2.5 py-0.5 ${theme.pill}`}>
+                <span className={`text-[11px] font-semibold border rounded-full px-2.5 py-0.5 whitespace-nowrap shrink-0 ${theme.pill}`}>
                   {isEmployee ? 'Active · Unlimited' : activeSub.usedUp ? 'Used up' : 'Active'}
                 </span>
               </div>
@@ -511,7 +511,7 @@ const TierMembershipCard = ({
           <div className={`lg:col-span-7 lg:border-l lg:pl-9 ${theme.innerRule}`}>
             <div className="flex items-center justify-between pb-3 border-b border-current/10">
               <span className={`font-mono text-[10px] font-semibold uppercase tracking-[0.2em] ${theme.eyebrow}`}>
-                {isEmployee ? 'Included Privileges' : 'Current Balance'}
+                {isEmployee ? 'Included Benefits' : 'Current Balance'}
               </span>
               <span className={`font-mono text-[10px] uppercase tracking-[0.16em] ${theme.muted}`}>
                 {isEmployee ? 'No caps · ₹0 payable' : 'Synced live'}

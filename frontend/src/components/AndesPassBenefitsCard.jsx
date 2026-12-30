@@ -110,7 +110,7 @@ export const ServicesMembershipCard = ({
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className={`font-mono text-[9.5px] font-semibold uppercase tracking-[0.16em] ${theme.softEyebrow}`}>
-                ATELIER · UNLIMITED
+                ANDES TEAM · UNLIMITED
               </p>
               <p className={`text-[11px] truncate mt-0.5 ${theme.softMuted}`}>
                 Every service, pickup &amp; fee billed ₹0
@@ -290,7 +290,7 @@ export const ServicesMembershipCard = ({
         <div>
           <div className="flex items-center justify-between gap-2">
             <p className={`font-mono text-[9.5px] font-semibold uppercase tracking-[0.18em] truncate ${theme.softEyebrow}`}>
-              ATELIER · TEAM ALL-ACCESS
+              ANDES TEAM
             </p>
             <Link
               to="/dashboard/subscriptions"
