@@ -624,9 +624,40 @@ export const AuthProvider = ({ children }) => {
         return user;
     };
 
-    // 6. Legacy Email/Password Login
+    const resolveStaffAliasEmail = async (rawEmail) => {
+        const clean = String(rawEmail || '').trim().toLowerCase();
+        if (!clean || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean) || isSyntheticEmail(clean)) {
+            return { resolvedEmail: clean, isAlias: false };
+        }
+        try {
+            const fn = httpsCallable(functions, 'resolveStaffLoginEmail', { timeout: 10000 });
+            const res = await fn({ email: clean });
+            const resolvedEmail = String(res?.data?.resolvedEmail || clean).trim().toLowerCase();
+            const isAlias = Boolean(res?.data?.isAlias && resolvedEmail && resolvedEmail !== clean);
+            return { resolvedEmail: resolvedEmail || clean, isAlias };
+        } catch {
+            return { resolvedEmail: clean, isAlias: false };
+        }
+    };
+
+    // 6. Legacy Email/Password Login (supports staff secondary email aliases)
     const login = async (email, password) => {
-        const result = await signInWithEmailAndPassword(auth, email, password);
+        const cleanEmail = String(email || '').trim().toLowerCase();
+        let result;
+        try {
+            result = await signInWithEmailAndPassword(auth, cleanEmail, password);
+        } catch (err) {
+            const code = String(err?.code || '');
+            const retryable =
+                code === 'auth/invalid-credential' ||
+                code === 'auth/user-not-found' ||
+                code === 'auth/wrong-password' ||
+                code === 'auth/invalid-password-hash';
+            if (!retryable) throw err;
+            const { resolvedEmail } = await resolveStaffAliasEmail(cleanEmail);
+            if (!resolvedEmail || resolvedEmail === cleanEmail) throw err;
+            result = await signInWithEmailAndPassword(auth, resolvedEmail, password);
+        }
         trackEvent('Login Completed', { method: 'email_password' });
         return result;
     };
@@ -639,11 +670,13 @@ export const AuthProvider = ({ children }) => {
         return signOut(auth);
     };
 
-    // 8. Reset Password (verifies account exists + enforces rate limits)
+    // 8. Reset Password (verifies account exists + enforces rate limits + supports staff email aliases)
     const resetPassword = async (email) => {
         const cleanEmail = String(email || '').trim().toLowerCase();
+        const { resolvedEmail } = await resolveStaffAliasEmail(cleanEmail);
+        const targetEmail = resolvedEmail || cleanEmail;
         const checkFn = httpsCallable(functions, 'checkPasswordResetEligibility');
-        const checkRes = await checkFn({ email: cleanEmail });
+        const checkRes = await checkFn({ email: targetEmail });
         if (!checkRes?.data?.exists) {
             const notFoundErr = new Error(
                 checkRes?.data?.message ||
@@ -652,7 +685,7 @@ export const AuthProvider = ({ children }) => {
             notFoundErr.code = 'auth/user-not-found';
             throw notFoundErr;
         }
-        await sendPasswordResetEmail(auth, cleanEmail);
+        await sendPasswordResetEmail(auth, targetEmail);
         return checkRes.data;
     };
 
