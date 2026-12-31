@@ -40,6 +40,11 @@
       "mimeType": "text/plain"
     },
     {
+      "uri": "https://andes.co.in/llms-full.txt",
+      "name": "Andes Full AI Context & Team Directory",
+      "mimeType": "text/plain"
+    },
+    {
       "uri": "https://andes.co.in/index.md",
       "name": "Andes Homepage Markdown",
       "mimeType": "text/markdown"

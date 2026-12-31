@@ -1,31 +1,92 @@
 # Andes Laundry — Full Site Context for AI & Search Agents
 
-> Andes Laundry (ANDES Services Private Limited) is a doorstep laundry, steam press, dry cleaning, shoe care, and household fabric cleaning service operating across Pune, Maharashtra, India. Every order is washed in a 100% separate RO-water drum with private 6-digit OTP pickup and delivery handovers, available in 24-hour Standard and 4-hour Andes Instant turnaround.
+> Andes Laundry (ANDES Services Private Limited) is a doorstep laundry, steam press, dry cleaning, shoe care, and household fabric cleaning service operating across Pune, Maharashtra, India. Every order is washed in a 100% separate RO-water drum with private 6-digit OTP pickup and delivery handovers, available in 24h Standard and 4h Andes Instant express turnaround.
 
 ---
 
-## 1. Company & Contact Details
+## 1. Company, Mission & Social Media
 - **Brand:** Andes Laundry
 - **Legal Entity:** ANDES Services Private Limited
 - **Website:** https://andes.co.in/
-- **Registered Office:** Lodha Supremus, Tower II, B-603, Wagle Industrial Estate, Thane West, MH 400604, India
+- **About Page:** https://andes.co.in/about
+- **Tagline:** No laundry load with Andes on board
+- **Mission:** Built in Pune to take laundry day off your week with reliable, on-time 3-hour doorstep slots, 100% separate RO-water wash drums per customer, 6-digit OTP handovers, 5-point QC, free 24-hour re-wash, and up to 10x Andes Assured garment cover without back-and-forth phone calls.
+- **Scale & Rating:** 10,000+ Pune households served, 1L+ garments cared for, 4.8★ customer rating.
+- **Trusted Hospitality & Stay Partners:** ibis Hotel, Treebo, FabHotels, Zolo Stays, Hostel99, Aaalay.
+- **Pune Dark Store & Operations Hub:** 7/1/A/28, Dnydeep Colony, Wanawari, Hingne Budrukh, Karvenagar, Pune, Maharashtra 411052, India
+- **Registered Corporate Office:** Lodha Supremus, Tower II, B-603, Wagle Industrial Estate, Thane West, MH 400604, India
 - **Active Service City:** Pune, Maharashtra, India
 - **24/7 Shreya AI Voice & Chat Line:** +91 86260 76578
 - **Pune Live Operations Hours:** 8:00 AM – 10:00 PM IST, Monday to Sunday
 - **Email:** care@andes.co.in
-- **iOS App:** https://apps.apple.com/in/app/andes/id6747010488
-- **Android App:** https://play.google.com/store/apps/details?id=com.andes.laundry
-- **Google Reviews:** https://maps.app.goo.gl/vyhuTfA5ZEgF4wi48?g_st=iw
-- **Socials:** Instagram (@andes.now), LinkedIn (company/andesnow), X (@just_andes)
+- **Official Apps & Reviews:**
+  - iOS App: https://apps.apple.com/in/app/andes/id6747010488
+  - Android App: https://play.google.com/store/apps/details?id=com.andes.laundry
+  - Google Reviews: https://maps.app.goo.gl/vyhuTfA5ZEgF4wi48?g_st=iw
+- **Official Social Media:**
+  - Instagram: https://www.instagram.com/andes.now/ (@andes.now)
+  - LinkedIn: https://www.linkedin.com/company/andesnow/
+  - X (Twitter): https://x.com/just_andes (@just_andes)
+  - Facebook: https://www.facebook.com/people/Andes-Laundry/61589305306868/
+  - WhatsApp / Shreya AI / Phone: +91 86260 76578
 
 ---
 
-## 2. Active Pune Serviceable Areas (Tier 1)
+## 2. Team: Leadership, Software Interns & Employees
+
+### Leadership Team (5)
+- **Aryan Gupta — Chief Executive Officer (CEO)**
+  - Profile: https://andes.co.in/about/aryan
+  - Bio: Leading vision, partnerships, and daily execution across Pune.
+  - LinkedIn: https://www.linkedin.com/in/aryangupta164/
+  - X: https://x.com/aryangupta_2505
+- **Gaurav Bind — Chief Technology Officer (CTO)**
+  - Profile: https://andes.co.in/about/gaurav
+  - Bio: Building the apps, web platform, and store systems behind Andes.
+  - LinkedIn: https://www.linkedin.com/in/gauravbind/
+- **Prathamesh Birajdar — Chief Operating Officer (COO)**
+  - Profile: https://andes.co.in/about/prathamesh
+  - Bio: Running dark-store operations, quality control, and Pune logistics.
+  - LinkedIn: https://www.linkedin.com/in/prathmesh-birajdar-96a763249/
+- **Pranay Singh — Chief Financial Officer (CFO)**
+  - Profile: https://andes.co.in/about/pranay
+  - Bio: Steering unit economics, pricing discipline, and sustainable growth.
+  - LinkedIn: https://www.linkedin.com/in/pranay-singh-aa381a249/
+- **Tanishq Desale — Chief Experience Officer (CXO)**
+  - Profile: https://andes.co.in/about/tanishq
+  - Bio: Shaping doorstep service, customer care, and every touchpoint.
+
+### Software Interns (2) — https://andes.co.in/about/interns
+- **Satya Siba Nayak — Software Intern**
+  - Profile: https://andes.co.in/about/satya
+  - Bio: Building web, mobile, and dark-store engineering systems at Andes.
+  - LinkedIn: https://www.linkedin.com/in/nayak-satya/
+  - X: https://x.com/SatyaNayak_dev
+- **Saichandan Gorli — Software Intern**
+  - Profile: https://andes.co.in/about/saichandan
+  - Bio: Shipping Android, iOS, and backend features across Andes apps.
+  - LinkedIn: https://www.linkedin.com/in/saichandan-gorli-5ba638374/
+
+### Pune Operations & Store Employees
+- **Dark-Store Garment Care Specialists:** In-house team at the Karvenagar (411052) processing hub handling sorting, fabric care, stain treatment, RO-water separate-drum washing, steam pressing, and 5-point quality checks.
+- **Pickup & Delivery Fleet:** Dedicated Pune riders operating doorstep 3-hour slots with OTP-verified pickup and delivery handovers.
+- **Local Support Team:** Pune-based customer care active daily from 8:00 AM to 10:00 PM IST, paired with 24/7 Shreya AI voice and web chat support.
+
+### Careers & Partnerships (Work With Us)
+All opportunities are coordinated via **care@andes.co.in**:
+- **Careers:** Open roles across Pune store operations, logistics, and product engineering.
+- **Cleaning Partners:** Partner your laundry facility with Andes for steady daily order volume.
+- **Delivery Fleet:** Flexible Pune routes and transparent payouts for pickup & drop riders.
+- **B2B Hotels & Hostels:** Dedicated turnaround and bulk billing for student hostels, PGs, and hotels.
+
+---
+
+## 3. Active Pune Serviceable Areas (Tier 1)
 Kothrud (411038), Karve Nagar (411052), Warje (411058), Chandani Chowk (411021), Erandwane (411004), Deccan (411004), Shivajinagar (411005), Model Colony (411016), Gokhale Nagar (411016), SB Road (411016), FC Road (411004), JM Road (411004), Bavdhan (411021).
 
 ---
 
-## 3. Complete Services & Pricing (INR)
+## 4. Complete Services & Pricing (INR)
 
 ### Everyday Laundry (24h Standard & 4h Andes Instant)
 - **Wash & Fold:** ₹59/kg
@@ -48,28 +109,28 @@ Kothrud (411038), Karve Nagar (411052), Warje (411058), Chandani Chowk (411021),
 - **Footwear / Sneakers / Loafers / Leather Care:** Starting from ₹199/pair
 
 ### Minimum Order, Delivery & Payment
-- **Minimum Order Value & Free Pickup/Drop:** ₹149+
+- **Minimum Order Value:** ₹150 (Free pickup & delivery on orders above ₹149 with Andes Pass)
 - **Payment Methods:** Pay on delivery via UPI QR (no-cash policy), Andes Wallet, or online checkout.
 - **Sync:** Signing in with the same mobile number syncs wallet balance, saved Pune addresses, live orders, coupons, and active Monthly Passes across both https://andes.co.in/ and the Andes mobile apps.
 
 ---
 
-## 4. Andes Pass & Monthly Subscriptions (Separate Products)
+## 5. Andes Pass & Monthly Subscriptions (Separate Products)
 
 ### Andes Pass (VIP Perk Membership)
-- **Price & Validity:** ₹49 New Year's Eve Special offer (regular ₹99), 30 days validity, recurring-ready.
+- **Price & Validity:** ₹49 New Year's Eve Special (regular ₹99), 30 days validity, recurring-ready.
 - **Perks:** Free pickup & delivery on all orders above ₹149 (vs ₹30 on ₹149–₹300 and free above ₹300 for regular orders), 100% separate wash, free steam ironing upgrade (₹10/cloth vs ₹15 regular), priority pickup & delivery slots, priority customer support, eco-friendly care, and 120-min guaranteed issue resolution (vs 48–72 hours).
 - **Public Page:** https://andes.co.in/pass
 - **Account Page:** https://andes.co.in/dashboard/pass
 
 ### Monthly Subscriptions (Prepaid Laundry Allowances)
 All Subscriptions auto-apply at ₹0 at checkout for covered items. Users can hold **1 active Subscription** alongside **Andes Pass**:
-- **Plus Subscription — ₹499 / 30 days:** 2 Dry Cleaning pieces + 15 Ironing pieces, 3 pickups, 48h turnaround, 5% wallet cashback on orders above ₹300
-- **Premium Subscription — ₹999 / 30 days:** 5 Dry Cleaning pieces + 30 Ironing pieces, 48h turnaround, 20% wallet cashback on orders above ₹300
+- **Plus Subscription — ₹499 / 30 days:** 2 Dry Cleaning pieces + 15 Ironing pieces, 3 pickups, 24h turnaround, 5% wallet cashback on orders above ₹300
+- **Premium Subscription — ₹999 / 30 days:** 5 Dry Cleaning pieces + 30 Ironing pieces, 24h turnaround, 20% wallet cashback on orders above ₹300
 
 ---
 
-## 5. How Andes Works & Andes Assured Guarantee
+## 6. How Andes Works & Andes Assured Guarantee
 1. **Book a 3-hour doorstep window** on web or mobile (Regular 24h or 4-hour Andes Instant). No pre-weighing or counting required.
 2. **OTP-verified handover:** A private 6-digit OTP appears in My Orders and WhatsApp once a rider is assigned.
 3. **100% separate RO-water wash:** Every customer's load is tagged individually and washed in its own dedicated drum with RO-filtered water and fabric-safe detergents. Never mixed with other orders.
@@ -78,11 +139,11 @@ All Subscriptions auto-apply at ₹0 at checkout for covered items. Users can ho
 
 ---
 
-## 6. Frequently Asked Questions
+## 7. Frequently Asked Questions
 - **Are my clothes washed separately from other orders?**
   Yes. Every order is tagged at pickup and washed in its own dedicated load using RO water and gentle detergents so garments are never mixed.
 - **What is the difference between Regular and Andes Instant?**
-  Regular pickups are returned within 24–48 hours with free delivery above ₹149. Andes Instant offers same-day 4-hour turnaround for Wash & Fold, Wash & Iron, and Steam Press.
+  Regular pickups are returned within 24 hours (minimum order ₹150; free pickup & delivery above ₹149 with Andes Pass). Andes Instant offers same-day 4-hour turnaround for Wash & Fold, Wash & Iron, and Steam Press.
 - **How do pickup and delivery OTP handovers work?**
   Once a rider is assigned, a private 6-digit OTP appears inside My Orders on both andes.co.in and the Andes mobile app, as well as on WhatsApp. Share it with your rider at the door.
 - **Do my Andes Wallet balance and monthly plans work on the website?**
@@ -92,7 +153,7 @@ All Subscriptions auto-apply at ₹0 at checkout for covered items. Users can ho
 
 ---
 
-## 7. Step-by-Step Guide for AI Agents (Login, Sign Up & Ordering)
+## 8. Step-by-Step Guide for AI Agents (Login, Sign Up & Ordering)
 These routes are intentionally `noindex` for search engines, but are fully available to users and browser agents acting on a user's behalf:
 
 1. **Authenticate (Sign In or Sign Up):**
@@ -101,13 +162,13 @@ These routes are intentionally `noindex` for search engines, but are fully avail
 2. **Select Services & Build Cart:**
    - Go to https://andes.co.in/services and toggle between **Regular (24h)** and **Andes Instant (4h)**.
    - Add Wash & Fold, Wash & Iron, Steam Iron, Dry Cleaning, Shoe Care, or Household items to the bag.
-   - Minimum order value for free pickup & drop is **₹149** (waived if the entire order is covered at ₹0 by an active Monthly Pass).
+   - Minimum order value is **₹150** (free pickup & drop on orders above ₹149 with Andes Pass) (waived if the entire order is covered at ₹0 by an active Monthly Pass).
 3. **Complete Checkout:**
    - Open https://andes.co.in/order (or click Checkout from the cart sidebar).
-   - Select or add a serviceable Pune address (Tier 1 areas listed in Section 2).
+   - Select or add a serviceable Pune address (Tier 1 areas listed in Section 3).
    - Pick a pickup date and 3-hour time window.
    - Apply any eligible coupon code (active Monthly Passes auto-apply at ₹0 for covered pieces).
-   - Choose payment method: **Pay on Delivery via UPI QR** (no cash), **Andes Wallet**, or **Zoho Payments** (UPI, cards, net banking, wallets). The Zoho checkout opens on the page. Confirm with the user before submitting any paid order. An order is created only after Zoho confirms the payment.
+   - Choose payment method: **Pay on Delivery via UPI QR** (no cash), **Andes Wallet**, or **Online Checkout**. Confirm with the user before submitting any paid order.
 4. **Track Order, OTP Handover & Manage Account:**
    - Live tracking & 6-digit pickup/delivery OTPs: https://andes.co.in/dashboard/orders (unpicked orders can also be cancelled here with automatic wallet refund).
    - Manage Andes Pass: https://andes.co.in/dashboard/pass
@@ -115,20 +176,3 @@ These routes are intentionally `noindex` for search engines, but are fully avail
    - Check Wallet balance: https://andes.co.in/dashboard/wallet
    - View live coupons & referral code: https://andes.co.in/dashboard/offers
    - Manage profile & saved addresses: https://andes.co.in/dashboard/profile
-
----
-
-## 8. Public Pages Directory
-- Home: https://andes.co.in/
-- Services & Live Pricing: https://andes.co.in/services
-- How It Works: https://andes.co.in/how-it-works
-- Andes Assured: https://andes.co.in/andes-assured
-- Andes Pass: https://andes.co.in/pass
-- About Us: https://andes.co.in/about
-- Contact Us: https://andes.co.in/contact
-- Download App: https://andes.co.in/download
-- Terms & Conditions: https://andes.co.in/other
-- Privacy Policy: https://andes.co.in/privacypolicy
-- Concise LLM Summary: https://andes.co.in/llms.txt
-- Homepage Markdown: https://andes.co.in/index.md
-- MCP Server Card: https://andes.co.in/.well-known/mcp/server-card.json
