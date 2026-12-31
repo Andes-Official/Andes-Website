@@ -83,7 +83,7 @@ const AndesPassPage = () => {
         <title>Andes Pass — VIP Laundry Perks for ₹49 | Andes Laundry</title>
         <meta
           name="description"
-          content="Get Andes Pass for ₹49 during Christmas Week (regular ₹99) for 30 days: free pickup & delivery on ₹149+, 100% separate wash, ₹10 steam ironing, priority slots, and 120-min issue resolution."
+          content="Get Andes Pass for ₹49 with the New Year's Eve Special (regular ₹99) for 30 days: free pickup & delivery on ₹149+, 100% separate wash, ₹10 steam ironing, priority slots, and 120-min issue resolution."
         />
         <link rel="canonical" href="https://andes.co.in/pass" />
         <meta property="og:type" content="website" />
@@ -91,17 +91,17 @@ const AndesPassPage = () => {
         <meta property="og:title" content="Andes Pass — VIP Laundry Perks for ₹49 | Andes Laundry" />
         <meta
           property="og:description"
-          content="Get Andes Pass for ₹49 during Christmas Week (regular ₹99) for 30 days: free pickup & delivery on ₹149+, 100% separate wash, ₹10 steam ironing, priority slots, and 120-min issue resolution."
+          content="Get Andes Pass for ₹49 with the New Year's Eve Special (regular ₹99) for 30 days: free pickup & delivery on ₹149+, 100% separate wash, ₹10 steam ironing, priority slots, and 120-min issue resolution."
         />
-        <meta property="og:image" content="https://andes.co.in/og/pass.jpg?v=1" />
+        <meta property="og:image" content="https://andes.co.in/og/pass.jpg?v=2" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:url" content="https://andes.co.in/pass" />
         <meta name="twitter:title" content="Andes Pass — VIP Laundry Perks for ₹49 | Andes Laundry" />
         <meta
           name="twitter:description"
-          content="Get Andes Pass for ₹49 during Christmas Week (regular ₹99) for 30 days: free pickup & delivery on ₹149+, 100% separate wash, ₹10 steam ironing, priority slots, and 120-min issue resolution."
+          content="Get Andes Pass for ₹49 with the New Year's Eve Special (regular ₹99) for 30 days: free pickup & delivery on ₹149+, 100% separate wash, ₹10 steam ironing, priority slots, and 120-min issue resolution."
         />
-        <meta name="twitter:image" content="https://andes.co.in/og/pass.jpg?v=1" />
+        <meta name="twitter:image" content="https://andes.co.in/og/pass.jpg?v=2" />
       </Helmet>
 
       {/* Deep Andes Navy Editorial Hero */}
@@ -180,7 +180,7 @@ const AndesPassPage = () => {
               <div className="relative overflow-hidden rounded-3xl ring-1 ring-white/20 bg-[#0B5AD9] shadow-[0_28px_70px_-18px_rgba(0,0,0,0.65)] aspect-[9/16] w-full max-w-[225px] sm:max-w-[305px] mx-auto lg:ml-auto">
                 <video
                   ref={videoRef}
-                  src="/media/andes-pass-launch.mp4"
+                  src="/media/andes-pass-launch.mp4?v=nye2027"
                   autoPlay
                   loop
                   muted

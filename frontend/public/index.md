@@ -26,7 +26,7 @@
 - **Dry Cleaning:** From ₹49/piece (Blazers ₹249, Sarees ₹149, Suits, Ethnic & Winter wear)
 - **Household & Curtains:** Bed Sheets from ₹35, Blankets/Quilts from ₹80, Curtains from ₹149
 - **Shoe & Bag Care:** From ₹199/pair
-- **Andes Pass (30 days, separate from Subscriptions):** ₹49 Christmas Week offer (regular ₹99) — free pickup & delivery above ₹149, 100% separate wash, ₹10/cloth steam ironing, priority slots, priority support, 120-min guarantee
+- **Andes Pass (30 days, separate from Subscriptions):** ₹49 New Year's Eve Special offer (regular ₹99) — free pickup & delivery above ₹149, 100% separate wash, ₹10/cloth steam ironing, priority slots, priority support, 120-min guarantee
 - **Plus Subscription (30 days):** ₹499 (2 Dry Cleaning pieces + 15 Ironing pieces, 3 pickups, 5% cashback above ₹300)
 - **Premium Subscription (30 days):** ₹999 (5 Dry Cleaning pieces + 30 Ironing pieces, 20% cashback above ₹300)
 

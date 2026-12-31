@@ -1,6 +1,7 @@
 import { doc, getDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '../firebase';
+import { getWebsiteEnvironment } from './appConfigService';
 
 export const DEFAULT_ANDES_PASS_ID = 'andes_pass';
 
@@ -8,7 +9,7 @@ export const DEFAULT_ANDES_PASS = {
   id: DEFAULT_ANDES_PASS_ID,
   label: 'Andes Pass',
   subtitle: 'VIP laundry perks on every order',
-  promoTag: 'CHRISTMAS WEEK · ₹49 ONLY',
+  promoTag: "NEW YEAR'S EVE SPECIAL · ₹49 ONLY",
   price: 49,
   originalPrice: 99,
   validityDays: 30,
@@ -37,7 +38,7 @@ export const DEFAULT_ANDES_PASS = {
     {
       feature: 'Membership Price & Validity',
       regular: 'Free (pay per order)',
-      pass: '₹49 during Christmas Week (regular ₹99), 30 days validity',
+      pass: "₹49 New Year's Eve Special (regular ₹99), 30 days validity",
     },
     {
       feature: 'Pickup & Delivery Charges',
@@ -92,6 +93,29 @@ function toDateObj(v) {
   return null;
 }
 
+function applyPreviewOfferCopy(plan) {
+  if (!plan || getWebsiteEnvironment() !== 'preview') return plan;
+  const price = Number(plan.price) || 49;
+  const rawTag = String(plan.promoTag || '');
+  const promoTag = /christmas/i.test(rawTag)
+    ? `NEW YEAR'S EVE SPECIAL · ₹${price} ONLY`
+    : rawTag;
+  const replaceCopy = (val) =>
+    typeof val === 'string'
+      ? val
+          .replace(/during\s+christmas\s*week/gi, "New Year's Eve Special")
+          .replace(/christmas\s*week(?:\s*offer)?/gi, "New Year's Eve Special")
+      : val;
+  const comparisonRows = Array.isArray(plan.comparisonRows)
+    ? plan.comparisonRows.map((row) => ({
+        ...row,
+        pass: replaceCopy(row?.pass),
+        regular: replaceCopy(row?.regular),
+      }))
+    : plan.comparisonRows;
+  return { ...plan, promoTag, comparisonRows };
+}
+
 export async function fetchAndesPassPlan(force = false) {
   if (!force && passCache && Date.now() - passCacheAt < PASS_TTL_MS) {
     return passCache;
@@ -100,7 +124,7 @@ export async function fetchAndesPassPlan(force = false) {
     const snap = await getDoc(doc(db, 'andes_pass_plans', DEFAULT_ANDES_PASS_ID));
     if (snap.exists()) {
       const d = snap.data() || {};
-      passCache = {
+      passCache = applyPreviewOfferCopy({
         ...DEFAULT_ANDES_PASS,
         ...d,
         id: snap.id,
@@ -115,14 +139,14 @@ export async function fetchAndesPassPlan(force = false) {
           Array.isArray(d.comparisonRows) && d.comparisonRows.length > 0
             ? d.comparisonRows
             : DEFAULT_ANDES_PASS.comparisonRows,
-      };
+      });
       passCacheAt = Date.now();
       return passCache;
     }
   } catch {
     // Fall back safely to Dec 2026 PDF defaults
   }
-  passCache = { ...DEFAULT_ANDES_PASS };
+  passCache = applyPreviewOfferCopy({ ...DEFAULT_ANDES_PASS });
   passCacheAt = Date.now();
   return passCache;
 }

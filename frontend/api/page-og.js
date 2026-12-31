@@ -4,8 +4,8 @@ const PAGES = {
   pass: {
     title: 'Andes Pass — VIP Laundry Perks for ₹49 | Andes Laundry',
     description:
-      'Get Andes Pass for ₹49 during Christmas Week (regular ₹99) for 30 days: free pickup & delivery on ₹149+, 100% separate wash, ₹10 steam ironing, priority slots, and 120-min issue resolution.',
-    imagePath: '/og/pass.jpg?v=1',
+      "Get Andes Pass for ₹49 with the New Year's Eve Special (regular ₹99) for 30 days: free pickup & delivery on ₹149+, 100% separate wash, ₹10 steam ironing, priority slots, and 120-min issue resolution.",
+    imagePath: '/og/pass.jpg?v=2',
     imageAlt: 'Andes Pass — VIP laundry perks on every order in Pune',
     path: '/pass',
     themeColor: '#C5B089',
