@@ -8,7 +8,7 @@ export const DEFAULT_ANDES_PASS = {
   id: DEFAULT_ANDES_PASS_ID,
   label: 'Andes Pass',
   subtitle: 'VIP laundry perks on every order',
-  promoTag: 'CHRISTMAS WEEK · ₹49 ONLY',
+  promoTag: "NEW YEAR'S EVE SPECIAL · ₹49 ONLY",
   price: 49,
   originalPrice: 99,
   validityDays: 30,
@@ -37,7 +37,7 @@ export const DEFAULT_ANDES_PASS = {
     {
       feature: 'Membership Price & Validity',
       regular: 'Free (pay per order)',
-      pass: '₹49 during Christmas Week (regular ₹99), 30 days validity',
+      pass: "₹49 New Year's Eve Special (regular ₹99), 30 days validity",
     },
     {
       feature: 'Pickup & Delivery Charges',

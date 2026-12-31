@@ -768,7 +768,7 @@ const PaymentSummaryStep = ({
                         <>
                           {' · '}
                           <Link to="/pass" className="font-semibold text-[#0A6FD8] hover:underline">
-                            Save ₹{deliveryFee} right now — get Andes Pass for ₹49
+                            New Year&apos;s Eve Special · Save ₹{deliveryFee} now — get Andes Pass for ₹49
                           </Link>
                         </>
                       ) : null}

@@ -384,7 +384,7 @@ export const LOCAL_SEO_PAGES = {
       },
       {
         q: "What is the minimum order value for Kothrud laundry pickup?",
-        a: "The minimum order value is ₹150. With an active Andes Pass (₹49 Christmas Week offer, regular ₹99 for 30 days), you get free pickup & delivery on all orders above ₹149, plus priority slots and free steam-iron upgrade perks.",
+        a: "The minimum order value is ₹150. With an active Andes Pass (₹49 New Year's Eve Special, regular ₹99 for 30 days), you get free pickup & delivery on all orders above ₹149, plus priority slots and free steam-iron upgrade perks.",
       },
       {
         q: "Are my clothes washed separately from other Kothrud orders?",
@@ -458,7 +458,7 @@ export const LOCAL_SEO_PAGES = {
       },
       {
         q: "How much does laundry cost in Karve Nagar with Andes?",
-        a: "Wash & Fold starts at ₹59/kg, Wash & Iron at ₹89/kg, Steam Ironing at ₹10/piece, and Dry Cleaning from ₹49. Minimum order is ₹150, and Andes Pass (₹49 Christmas Week offer) unlocks free pickup & delivery above ₹149.",
+        a: "Wash & Fold starts at ₹59/kg, Wash & Iron at ₹89/kg, Steam Ironing at ₹10/piece, and Dry Cleaning from ₹49. Minimum order is ₹150, and Andes Pass (₹49 New Year's Eve Special) unlocks free pickup & delivery above ₹149.",
       },
       {
         q: "How long does standard laundry delivery take in Karve Nagar?",
@@ -602,7 +602,7 @@ export const LOCAL_SEO_PAGES = {
       },
       {
         q: "Is there a monthly plan for frequent laundry users in Shivaji Nagar?",
-        a: "Yes — choose Andes Pass (₹49 Christmas Week offer, regular ₹99 for 30 days) for free pickup & delivery above ₹149, or Plus (₹499) and Premium (₹999) monthly subscriptions.",
+        a: "Yes — choose Andes Pass (₹49 New Year's Eve Special, regular ₹99 for 30 days) for free pickup & delivery above ₹149, or Plus (₹499) and Premium (₹999) monthly subscriptions.",
       },
       {
         q: "How do OTP handovers work for apartment or hostel pickups?",
@@ -674,7 +674,7 @@ export const LOCAL_SEO_PAGES = {
       },
       {
         q: "What is the minimum order value for Nanded City?",
-        a: "Minimum order value is ₹150. Activate Andes Pass (₹49 Christmas Week offer, regular ₹99/30 days) for free pickup & delivery on all orders above ₹149 and priority slots.",
+        a: "Minimum order value is ₹150. Activate Andes Pass (₹49 New Year's Eve Special, regular ₹99/30 days) for free pickup & delivery on all orders above ₹149 and priority slots.",
       },
       {
         q: "Do you clean heavy curtains and blankets for Nanded City apartments?",
@@ -881,7 +881,7 @@ export const HOME_FAQS = [
   },
   {
     q: "What is the minimum order value and how does Andes Pass work?",
-    a: "Minimum order value is ₹150. Andes Pass (₹49 during Christmas Week, regular ₹99 for 30 days) gives you free pickup & delivery on orders above ₹149, priority slots, separate wash, free steam ironing upgrade, and 120-min issue resolution.",
+    a: "Minimum order value is ₹150. Andes Pass (₹49 New Year's Eve Special, regular ₹99 for 30 days) gives you free pickup & delivery on orders above ₹149, priority slots, separate wash, free steam ironing upgrade, and 120-min issue resolution.",
   },
   {
     q: "How do pickup and delivery OTP handovers work?",
@@ -995,7 +995,7 @@ export const CORE_PUBLIC_ROUTES = [
     path: "/pass",
     title: "Andes Pass — VIP Laundry Perks in Pune for ₹49 | Andes Laundry",
     description:
-      "Get Andes Pass for ₹49 during Christmas Week (regular ₹99) for 30 days: free pickup & delivery on orders above ₹149, priority slots, eco-friendly chemicals, separate wash, free steam ironing upgrade & 120-min issue resolution.",
+      "Get Andes Pass for ₹49 with the New Year's Eve Special (regular ₹99) for 30 days: free pickup & delivery on orders above ₹149, priority slots, eco-friendly chemicals, separate wash, free steam ironing upgrade & 120-min issue resolution.",
     ogImage: `${CANONICAL_ORIGIN}/og/pass.jpg?v=1`,
     ogImageAlt: "Andes Pass — VIP laundry perks on every order in Pune",
     themeColor: "#C5B089",

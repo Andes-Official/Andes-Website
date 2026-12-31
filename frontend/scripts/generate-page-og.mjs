@@ -41,8 +41,8 @@ const CARDS = [
     cropBottomPct: 0.07,
     vip: true,
     pillDot: '#E8D5B0',
-    pillText: 'Andes Pass · Christmas Week ₹49',
-    pillWidth: 314,
+    pillText: "Andes Pass · New Year's Eve ₹49",
+    pillWidth: 300,
     headlineLines: [
       { text: 'Every order,', color: '#FFFFFF' },
       { text: 'treated like VIP.', color: '#7CC4FF' },

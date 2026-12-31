@@ -914,6 +914,9 @@ const SubscriptionsPage = () => {
                 <span className="font-semibold text-[#081B33]">
                   Want VIP perks on pay-per-order?
                 </span>
+                <span className="rounded-full bg-[#FAF3E3] border border-[#E6D4AC] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#8A6421]">
+                  New Year&apos;s Eve Special
+                </span>
                 <span className="text-[#526071]">
                   Get Andes Pass for ₹{passCatalog.price}/mo (regular ₹{passCatalog.originalPrice}) — pairs cleanly with any Subscription.
                 </span>

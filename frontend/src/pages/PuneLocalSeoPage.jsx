@@ -243,7 +243,7 @@ const PuneLocalSeoPage = ({ routePath }) => {
           <div className="mt-10 rounded-3xl bg-[#081B33] text-white p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-2 max-w-2xl">
               <p className="text-xs font-bold uppercase tracking-wider text-[#7CC4FF]">
-                Andes Pass · ₹49 Christmas Week Offer (Regular ₹99 · 30 Days)
+                Andes Pass · ₹49 New Year's Eve Special (Regular ₹99 · 30 Days)
               </p>
               <h3 className="font-display text-xl sm:text-2xl font-bold">
                 Free pickup &amp; delivery on orders above ₹149 + priority slots
