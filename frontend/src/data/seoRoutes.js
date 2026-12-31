@@ -996,7 +996,7 @@ export const CORE_PUBLIC_ROUTES = [
     title: "Andes Pass — VIP Laundry Perks in Pune for ₹49 | Andes Laundry",
     description:
       "Get Andes Pass for ₹49 with the New Year's Eve Special (regular ₹99) for 30 days: free pickup & delivery on orders above ₹149, priority slots, eco-friendly chemicals, separate wash, free steam ironing upgrade & 120-min issue resolution.",
-    ogImage: `${CANONICAL_ORIGIN}/og/pass.jpg?v=1`,
+    ogImage: `${CANONICAL_ORIGIN}/og/pass.jpg?v=2`,
     ogImageAlt: "Andes Pass — VIP laundry perks on every order in Pune",
     themeColor: "#C5B089",
     h1: "Andes Pass — Priority Pune Laundry Perks for ₹49",
