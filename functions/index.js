@@ -303,7 +303,6 @@ exports.scheduleAndesOrder = onRequest(
                     timestamp: new Date().toISOString(),
                     userEnteredAddress: address
                 },
-                orderNumber: Math.floor(100000 + Math.random() * 900000),
                 orderTimestamp: Date.now(),
                 originalTotalCost: 0,
                 otherCharges: 0,

@@ -16,7 +16,7 @@ const SchedulingStep = ({ selectedSlot, setSelectedSlot, onNext, onBack }) => {
                         <span className="font-bold text-slate-900">Standard Pickup</span>
                         <FaCheck className="text-brand" />
                     </div>
-                    <div className="text-sm text-slate-500">6:00 PM - 9:00 AM</div>
+                    <div className="text-sm text-slate-500">18:00 - 09:00</div>
                     <div className="mt-2 text-xs text-brand font-medium bg-brand/10 inline-block px-2 py-1 rounded">
                         Only one slot available
                     </div>

@@ -363,13 +363,13 @@ const SubscriptionsPage = () => {
   return (
     <div className="space-y-6">
       <Helmet>
-        <title>Laundry Plans | Andes Laundry</title>
+        <title>Monthly Subscriptions | Andes Laundry</title>
       </Helmet>
 
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">
-            {activeSub.active && activeSub.unlimited ? 'Your Andes membership' : 'Andes laundry plans'}
+            {activeSub.active && activeSub.unlimited ? 'Your Andes membership' : 'Monthly Subscriptions'}
           </h1>
           <p className="text-sm text-[#475569] mt-0.5">
             {activeSub.active && activeSub.unlimited
@@ -624,11 +624,16 @@ const SubscriptionsPage = () => {
         </div>
       ) : (
         <div className="space-y-6">
-          {displayedPlans.some((p) => p.kind !== 'perks') && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {displayedPlans
-                .filter((p) => p.kind !== 'perks')
-                .map((plan) => {
+          {(() => {
+            const nonPerksPlans = displayedPlans.filter((p) => p.kind !== 'perks');
+            if (nonPerksPlans.length === 0) return null;
+            return (
+              <div
+                className={`grid grid-cols-1 gap-5 ${
+                  nonPerksPlans.length === 2 ? 'md:grid-cols-2 max-w-4xl' : 'md:grid-cols-2 lg:grid-cols-3'
+                }`}
+              >
+                {nonPerksPlans.map((plan) => {
                   const theme = getTierTheme(plan);
                   const isCurrentActivePlan =
                     hasRealSub &&
@@ -670,7 +675,7 @@ const SubscriptionsPage = () => {
                           </span>
                           {isCurrentActivePlan ? (
                             <span className={`text-[10.5px] font-semibold border px-2.5 py-0.5 rounded-full ${theme.pill}`}>
-                              Active pass
+                              Active subscription
                             </span>
                           ) : plan.badge ? (
                             <span className={`text-[10.5px] font-semibold border px-2.5 py-0.5 rounded-full ${theme.pill}`}>
@@ -702,12 +707,20 @@ const SubscriptionsPage = () => {
 
                         <ul className={`space-y-2 pt-3 border-t text-xs ${theme.innerRule} ${theme.isDark ? 'text-slate-200' : 'text-[#475569]'}`}>
                           {plan.cardLines && plan.cardLines.length > 0 ? (
-                            plan.cardLines.map((line) => (
-                              <li key={line} className="flex items-center gap-2">
-                                <FaCheckCircle className={`${theme.eyebrow} shrink-0`} size={11} />
-                                <span>{line}</span>
-                              </li>
-                            ))
+                            <>
+                              {plan.pieces?.dry_cleaning > 0 && (
+                                <li className="flex items-center gap-2 font-semibold">
+                                  <FaCheckCircle className={`${theme.eyebrow} shrink-0`} size={11} />
+                                  <span>Any {plan.pieces.dry_cleaning} dry cleaning pieces</span>
+                                </li>
+                              )}
+                              {plan.cardLines.map((line) => (
+                                <li key={line} className="flex items-center gap-2">
+                                  <FaCheckCircle className={`${theme.eyebrow} shrink-0`} size={11} />
+                                  <span>{line}</span>
+                                </li>
+                              ))}
+                            </>
                           ) : (
                             <>
                               {plan.kg > 0 && (
@@ -741,12 +754,14 @@ const SubscriptionsPage = () => {
                               </li>
                             </>
                           )}
-                          {plan.cardLines?.length > 0 && plan.pickupSummary && (
-                            <li className="flex items-center gap-2">
-                              <FaCalendarAlt className={`${theme.eyebrow} shrink-0`} size={11} />
-                              <span>{plan.pickupSummary}</span>
-                            </li>
-                          )}
+                          {plan.cardLines?.length > 0 &&
+                            plan.pickupSummary &&
+                            !plan.cardLines.some((line) => /pickup/i.test(line)) && (
+                              <li className="flex items-center gap-2">
+                                <FaCalendarAlt className={`${theme.eyebrow} shrink-0`} size={11} />
+                                <span>{plan.pickupSummary}</span>
+                              </li>
+                            )}
                           {appConfig.familySchedule?.enabled &&
                             `${plan.id} ${plan.label}`.toLowerCase().includes('family') && (
                               <li className={`flex items-center gap-2 font-medium ${theme.eyebrow}`}>
@@ -798,13 +813,14 @@ const SubscriptionsPage = () => {
                           ? '1 active subscription allowed'
                           : isSelected
                           ? 'Selected'
-                          : 'Select tier'}
+                          : 'Select subscription'}
                       </div>
                     </button>
                   );
                 })}
-            </div>
-          )}
+              </div>
+            );
+          })()}
         </div>
       ))}
 

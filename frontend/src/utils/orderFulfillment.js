@@ -183,12 +183,17 @@ export function extractOrderServiceEntries(order) {
       const weight = Number(item.weight ?? item.kg ?? bdKg?.weight ?? 0) || 0;
       const unit = cleanLower(item.unit || unitsMap[rawName] || unitsMap[name] || (bdKg || weight > 0 ? 'kg' : 'piece'));
       const rate = Number(item.rate ?? item.price ?? bdKg?.rate ?? bdPc?.rate ?? ratesMap[rawName] ?? ratesMap[name] ?? 0) || 0;
-      const isKg = unit === 'kg' && weight > 0;
-      const bdAmt = Number(isKg ? (bdKg?.subtotal ?? bdKg?.amount) : (bdPc?.subtotal ?? bdPc?.amount)) || 0;
-      const amount = bdAmt || Number(item.totalCost ?? item.totalPrice ?? item.subtotal ?? item.amount ?? costsMap[rawName] ?? costsMap[name] ?? 0) ||
-        (rate > 0 ? Math.round((isKg ? weight : (qty > 0 ? qty : 1)) * rate) : 0);
+      const isKg = unit === 'kg';
+      const isWeighedKg = isKg && weight > 0;
+      const bdAmt = Number(isWeighedKg ? (bdKg?.subtotal ?? bdKg?.amount) : (bdPc?.subtotal ?? bdPc?.amount)) || 0;
+      const explicitCost = Number(item.totalCost ?? item.totalPrice ?? item.subtotal ?? item.amount ?? costsMap[rawName] ?? costsMap[name] ?? 0) || 0;
+      const amount = isKg
+        ? (isWeighedKg ? (bdAmt || explicitCost || (rate > 0 ? Math.round(weight * rate) : 0)) : (bdAmt || explicitCost || 0))
+        : (bdAmt || explicitCost || (rate > 0 ? Math.round((qty > 0 ? qty : 1) * rate) : 0));
       const displayQty = isKg
-        ? `${weight} kg${qty > 0 ? ` (${qty} pcs)` : ''}`
+        ? (isWeighedKg
+            ? `${weight} kg${qty > 0 ? ` (${qty} pcs)` : ''}`
+            : (qty > 0 ? `Weight pending (${qty} pcs)` : 'Weight pending'))
         : `× ${qty > 0 ? qty : 1}`;
       out.push({
         key: `${name}_${idx}`,
@@ -218,19 +223,25 @@ export function extractOrderServiceEntries(order) {
         : Number(val) || 1;
       const weight = isObj ? Number(val.weight ?? val.kg ?? bdKg?.weight ?? 0) || 0 : Number(bdKg?.weight ?? 0) || 0;
       const rate = Number((isObj ? val.rate ?? val.price : null) ?? bdKg?.rate ?? bdPc?.rate ?? ratesMap[rawKey] ?? ratesMap[name] ?? 0) || 0;
-      const isKg = unit === 'kg' && weight > 0;
-      const bdAmt = Number(isKg ? (bdKg?.subtotal ?? bdKg?.amount) : (bdPc?.subtotal ?? bdPc?.amount)) || 0;
-      const amount = bdAmt || Number(costsMap[rawKey] ?? costsMap[name] ?? 0) || (rate > 0 ? Math.round((isKg ? weight : qty) * rate) : 0);
+      const isKg = unit === 'kg';
+      const isWeighedKg = isKg && weight > 0;
+      const bdAmt = Number(isWeighedKg ? (bdKg?.subtotal ?? bdKg?.amount) : (bdPc?.subtotal ?? bdPc?.amount)) || 0;
+      const explicitCost = Number(costsMap[rawKey] ?? costsMap[name] ?? 0) || 0;
+      const amount = isKg
+        ? (isWeighedKg ? (bdAmt || explicitCost || (rate > 0 ? Math.round(weight * rate) : 0)) : (bdAmt || explicitCost || 0))
+        : (bdAmt || explicitCost || (rate > 0 ? Math.round(qty * rate) : 0));
       out.push({
         key: rawKey,
         name,
-        qty,
+        qty: qty > 0 ? qty : isKg ? 0 : 1,
         weight,
         unit: isKg ? 'kg' : unit || 'piece',
         rate,
         amount,
         displayQty: isKg
-          ? `${weight} kg${qty > 0 ? ` (${qty} pcs)` : ''}`
+          ? (isWeighedKg
+              ? `${weight} kg${qty > 0 ? ` (${qty} pcs)` : ''}`
+              : (qty > 0 ? `Weight pending (${qty} pcs)` : 'Weight pending'))
           : `× ${qty}`,
       });
     });

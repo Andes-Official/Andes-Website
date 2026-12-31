@@ -65,7 +65,7 @@ const AndesPassPage = () => {
     {
       Icon: FaBolt,
       title: 'Priority slots',
-      body: 'Skip the fixed 6–10 PM queue with first access to your preferred pickup & drop timing.',
+      body: 'Skip the fixed 18:00–22:00 queue with first access to your preferred pickup & drop timing.',
     },
     {
       Icon: FaHeadset,

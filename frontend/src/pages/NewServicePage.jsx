@@ -172,6 +172,11 @@ const PARTY_WEAR_KEYWORDS = [
   'sharara',
   'jacket',
   'leather',
+  'coat',
+  'shawl',
+  'shoe',
+  'sneaker',
+  'loafer',
   'kurta',
 ];
 
@@ -376,7 +381,7 @@ const NewServicePage = () => {
     [cart, regularPlans, activeSubscription, activeMode]
   );
   const lowestPassPrice = useMemo(
-    () => (regularPlans.length > 0 ? Math.min(...regularPlans.map((p) => p.price)) : 499),
+    () => (regularPlans.length > 0 ? Math.min(...regularPlans.map((p) => p.price)) : 349),
     [regularPlans]
   );
 
@@ -478,7 +483,7 @@ const NewServicePage = () => {
   );
   const effectiveCashbackMinOrder = Math.max(
     Number(effectiveCashback.minOrder || 0),
-    Number(appConfig.minimumOrderValue || 150)
+    Number(appConfig.minimumOrderValue || 149)
   );
   const effectivePaidItemTotal = Math.max(0, totalPrice - Number(passSteamIroning?.discount || 0));
   const deliveryTerms = useMemo(

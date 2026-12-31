@@ -99,7 +99,7 @@ const OrderPlacement = () => {
   const [selectedWindow, setSelectedWindow] = useState(
     dateOptions[0]?.windows?.find((w) => !w.passed)?.label ||
       dateOptions[0]?.windows?.[0]?.label ||
-      '6:00 PM - 10:00 PM'
+      '18:00 - 22:00'
   );
 
   // Wallet state
@@ -323,7 +323,7 @@ const OrderPlacement = () => {
 
   const finalTotal = Math.max(0, subtotalBeforeWallet - walletApplied);
   const isBelowMOV =
-    !isUnlimitedBenefit && !isPlanCart && !planCover.fullyCovered && minOrderValue > 0 && totalPrice < minOrderValue;
+    !isUnlimitedBenefit && !isPlanCart && !planCover.fullyCovered && minOrderValue > 0 && effectivePaidItemSubtotal < minOrderValue;
   const hasIroningItems = useMemo(() => cart.some((item) => isIroningOnlyItem(item)), [cart]);
   const serviceability = useMemo(
     () => checkAddressServiceability(selectedAddress, appConfig),

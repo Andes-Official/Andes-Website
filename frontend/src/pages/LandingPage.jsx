@@ -103,7 +103,7 @@ const HOW_IT_WORKS = [
     tabLabel: "Book slot",
     title: "Schedule a doorstep window",
     description:
-      "Pick your Pune address, choose 24-hour Standard or 4-hour Instant, and lock your 6–10 PM slot. No weighing or pre-counting needed.",
+      "Pick your Pune address, choose 24-hour Standard or 4-hour Instant, and lock your 18:00–22:00 slot. No weighing or pre-counting needed.",
     points: [
       "Regular 24h or 4-hour Andes Instant",
       "Free pickup & drop on ₹300+ (₹149+ with Pass)",
@@ -240,7 +240,7 @@ const LandingPage = () => {
         if (item.step === "01") {
           return {
             ...item,
-            description: `Pick your Pune address, choose ${stdHours}-hour Standard or 4-hour Instant, and lock your 6–10 PM slot. No weighing or pre-counting needed.`,
+            description: `Pick your Pune address, choose ${stdHours}-hour Standard or 4-hour Instant, and lock your 18:00–22:00 slot. No weighing or pre-counting needed.`,
             points: [`Regular ${stdHours}h or 4-hour Andes Instant`, item.points[1]],
           };
         }
@@ -306,7 +306,7 @@ const LandingPage = () => {
     const opts = buildPickupDateOptions(isInstant);
     const firstDay = opts[0];
     const firstWin = firstDay?.windows?.[0]?.label;
-    return firstDay && firstWin ? `${firstDay.label}, ${firstWin}` : "Today, 6:00 PM - 10:00 PM";
+    return firstDay && firstWin ? `${firstDay.label}, ${firstWin}` : "Today, 18:00 - 22:00";
   }, [isInstant]);
 
   // Automatic location detection on mount

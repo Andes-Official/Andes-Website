@@ -304,7 +304,7 @@ const HostelOrdersPage = () => {
                 Request hostel pickup
               </h2>
               <p className="text-xs text-[#475569]">
-                Standard hostel collection window: 8:00 PM – 10:00 PM on pickup days
+                Standard hostel collection window: 20:00 – 22:00 on pickup days
               </p>
             </div>
           </div>

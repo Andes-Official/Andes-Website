@@ -226,7 +226,7 @@ function BeforePickupForm({ pickupTime, setPickupTime, deliveryDate, setDelivery
             onChange={(e) => setPickupTime(e.target.value)}
           />
           <span className="field-hint">
-            e.g. 11:45 AM — when pickup and delivery will be completed today
+            e.g. 14:45 — when pickup and delivery will be completed today
           </span>
         </div>
 
@@ -456,12 +456,9 @@ export default function TeamOrderSummary() {
   const beforePickupData = useMemo(() => {
     if (!pickupTime || !deliveryDate) return null;
 
-    // Format time from 24h to 12h
+    // Keep strict 24-hour HH:mm format
     const [hours, minutes] = pickupTime.split(':');
-    const h = parseInt(hours, 10);
-    const ampm = h >= 12 ? 'PM' : 'AM';
-    const h12 = h % 12 || 12;
-    const timeStr = `${h12}:${minutes} ${ampm}`;
+    const timeStr = `${String(parseInt(hours, 10) || 0).padStart(2, '0')}:${String(minutes || '00').padStart(2, '0')}`;
 
     const deliveryDateStr = formatDateReadable(deliveryDate);
 

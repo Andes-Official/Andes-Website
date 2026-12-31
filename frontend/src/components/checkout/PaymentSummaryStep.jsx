@@ -348,10 +348,25 @@ const PaymentSummaryStep = ({
         )}
       </section>
 
-      {/* 4. ACTIVE SUBSCRIPTION COVER BANNER */}
-      {activeSubscription?.active && (() => {
+      {/* 4. ACTIVE SUBSCRIPTION / ANDES PASS BANNER */}
+      {activePass?.active && !activePass?.inheritedFromEmployeeBenefit && (
+        <section className="rounded-2xl border border-[#E5E1D8] bg-[#FDFCFA] border-l-4 border-l-[#0A6FD8] px-4 py-3 flex items-center justify-between gap-3 text-xs">
+          <div>
+            <p className="font-bold text-[#081B33]">Andes Pass perks active</p>
+            <p className="text-[#526071]">
+              Free delivery ≥₹{activePass.freeDeliveryAbove ?? 149} · ₹{activePass.steamIroningRate ?? 10}/cloth steam iron · Priority slots &amp; 120-min guarantee
+            </p>
+          </div>
+          {passSteamIroning?.discount > 0 && (
+            <span className="rounded-lg bg-[#EAF4FF] text-[#0A4E9B] font-bold px-2.5 py-1 shrink-0">
+              Steam -₹{passSteamIroning.discount.toFixed(0)}
+            </span>
+          )}
+        </section>
+      )}
+      {activeSubscription?.active && activeSubscription.kind !== 'perks' && (() => {
         const t = getTierTheme(activeSubscription);
-        const isPerksPass = activeSubscription.kind === 'perks';
+        const isPerksPass = false;
         return (
           <section className={`rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border ${t.checkoutSurface}`}>
             <div className="flex items-center gap-3">
