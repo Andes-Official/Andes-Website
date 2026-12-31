@@ -27,13 +27,13 @@ function escHtml(val) {
     .replace(/'/g, "&#39;");
 }
 
-function replaceMeta(html, attr, key, content) {
+function replaceMeta(html, attr, key, content, extraAttrs = "") {
   const safe = escHtml(content);
   const re = new RegExp(
     `<meta\\s+${attr}="${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*>`,
     "i"
   );
-  const tag = `<meta ${attr}="${key}" content="${safe}" />`;
+  const tag = `<meta ${attr}="${key}" content="${safe}"${extraAttrs} />`;
   if (re.test(html)) {
     return html.replace(re, tag);
   }
@@ -176,7 +176,8 @@ function renderRouteHtml(baseHtml, opts) {
     "robots",
     opts.noindex
       ? "noindex, nofollow"
-      : "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"
+      : "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1",
+    ' data-rh="true"'
   );
   if (opts.themeColor) {
     out = replaceMeta(out, "name", "theme-color", opts.themeColor);

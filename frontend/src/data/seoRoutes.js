@@ -1149,4 +1149,5 @@ export const NOINDEX_ROUTES = [
   { path: "/order-confirmation", title: "Order Confirmed | Andes Laundry" },
   { path: "/dashboard", title: "My Dashboard | Andes Laundry" },
   { path: "/team", title: "Team Order Summary | Andes Laundry" },
+  { path: "/cococalculator", title: "Revenue Calculator | Andes Laundry" },
 ];
