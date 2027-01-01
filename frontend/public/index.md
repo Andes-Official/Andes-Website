@@ -9,6 +9,7 @@
 - [Andes Pass (VIP Perks)](https://andes.co.in/pass)
 - [About Us](https://andes.co.in/about)
 - [Software Interns](https://andes.co.in/about/interns)
+- [AI Communications Partner (Rezonna)](https://andes.co.in/about/rezonna)
 - [Contact Us](https://andes.co.in/contact)
 - [Download App](https://andes.co.in/download)
 - [Terms & Conditions](https://andes.co.in/other)
@@ -33,6 +34,9 @@
 ### Software Interns
 - [Satya Siba Nayak (Software Intern)](https://andes.co.in/about/satya): Building web, mobile, and dark-store engineering systems at Andes. · [LinkedIn](https://www.linkedin.com/in/nayak-satya/) · [X](https://x.com/SatyaNayak_dev)
 - [Saichandan Gorli (Software Intern)](https://andes.co.in/about/saichandan): Shipping Android, iOS, and backend features across Andes apps. · [LinkedIn](https://www.linkedin.com/in/saichandan-gorli-5ba638374/)
+
+### AI Communications Partner (Rezonna)
+- [AI Communications Partner — Rezonna](https://andes.co.in/about/rezonna): Shreya 24/7 voice & web AI powered by [Rezonna](https://rezonna.com) (BitB Labs LLP, Pune), built with co-founders [Shubham Gupta](https://www.linkedin.com/in/gshubham533) (Co-founder & CEO) and [Shlok Sawant](https://www.linkedin.com/in/shlok-sawant/) (Co-founder & CTO).
 
 ### Pune Operations & Store Employees
 - In-house Karvenagar (411052) dark-store garment care specialists (sorting, stain treatment, RO-water washing, steam pressing, 5-point QC), dedicated Pune pickup & delivery rider fleet, and local Pune customer support (8:00 AM–10:00 PM IST daily) alongside 24/7 Shreya AI.
@@ -62,7 +66,7 @@ Kothrud, Karve Nagar, Warje, Chandani Chowk, Erandwane, Deccan, Shivajinagar, Mo
 - **X (Twitter):** https://x.com/just_andes (@just_andes)
 - **Facebook:** https://www.facebook.com/people/Andes-Laundry/61589305306868/
 - **Apps:** [iOS](https://apps.apple.com/in/app/andes/id6747010488) · [Android](https://play.google.com/store/apps/details?id=com.andes.laundry) · [Google Reviews](https://maps.app.goo.gl/vyhuTfA5ZEgF4wi48?g_st=iw)
-- **24/7 Shreya AI Voice, Chat & WhatsApp:** +91 86260 76578
+- **24/7 Shreya AI Voice, Chat & WhatsApp:** +91 86260 76578 (powered by [Rezonna](https://rezonna.com))
 - **Pune Operations Hours:** 8:00 AM – 10:00 PM IST daily
 - **Email:** care@andes.co.in
 - **Legal Entity:** ANDES Services Private Limited

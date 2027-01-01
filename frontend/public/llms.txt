@@ -7,7 +7,7 @@
 - **Website:** https://andes.co.in/
 - **City served:** Pune, Maharashtra, India
 - **Active Pune areas:** Kothrud, Karve Nagar, Warje, Chandani Chowk, Erandwane, Deccan, Shivajinagar, Model Colony, Gokhale Nagar, SB Road, FC Road, JM Road, Bavdhan
-- **Customer care & Shreya AI:** +91 86260 76578 (Shreya AI available 24/7 on voice and web chat; Pune operations team active 8:00 AM to 10:00 PM IST daily)
+- **Customer care & Shreya AI:** +91 86260 76578 (Shreya AI powered by Rezonna, https://rezonna.com, available 24/7 on voice and web chat; Pune operations team active 8:00 AM to 10:00 PM IST daily)
 - **Email:** care@andes.co.in
 - **Minimum order value:** ₹150 (Free pickup & delivery on orders above ₹149 with Andes Pass)
 - **Tagline:** No laundry load with Andes on board
@@ -59,6 +59,7 @@
 - [Andes Pass](https://andes.co.in/pass): Independent ₹49/₹99 VIP perk membership (New Year's Eve Special; free delivery >₹149, ₹10 steam ironing, priority slots, 120-min guarantee)
 - [About Us](https://andes.co.in/about): Company story, Pune operations, hospitality partners, leadership, software interns, and careers
 - [Software Interns](https://andes.co.in/about/interns): Engineering interns building web, mobile, and dark-store systems in Pune
+- [AI Communications Partner — Rezonna](https://andes.co.in/about/rezonna): Shreya 24/7 voice & web AI powered by Rezonna (co-founders Shubham Gupta & Shlok Sawant)
 - [Contact Us](https://andes.co.in/contact): 24/7 Shreya AI voice line, Pune ops hours (8 AM – 10 PM), WhatsApp, and email
 - [Download App](https://andes.co.in/download): iOS and Android mobile app links
 - [Terms & Conditions](https://andes.co.in/other): Service terms and policies
@@ -75,6 +76,11 @@
 ### Software Interns
 - [Satya Siba Nayak — Software Intern](https://andes.co.in/about/satya): Building web, mobile, and dark-store engineering systems at Andes. · [LinkedIn](https://www.linkedin.com/in/nayak-satya/) · [X](https://x.com/SatyaNayak_dev)
 - [Saichandan Gorli — Software Intern](https://andes.co.in/about/saichandan): Shipping Android, iOS, and backend features across Andes apps. · [LinkedIn](https://www.linkedin.com/in/saichandan-gorli-5ba638374/)
+
+### AI Communications Partner (Rezonna)
+- [AI Communications Partner — Rezonna](https://andes.co.in/about/rezonna): Shreya, Andes's 24/7 voice and web AI assistant, is powered by [Rezonna](https://rezonna.com) (BitB Labs LLP, Pune), built with co-founders:
+  - **Shubham Gupta — Co-founder & CEO, Rezonna** · [LinkedIn](https://www.linkedin.com/in/gshubham533)
+  - **Shlok Sawant — Co-founder & CTO, Rezonna** · [LinkedIn](https://www.linkedin.com/in/shlok-sawant/)
 
 ### Pune Operations & Store Employees
 - In-house Karvenagar (411052) dark-store garment care specialists handling sorting, stain treatment, RO-water washing, steam pressing, and 5-point QC.

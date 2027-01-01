@@ -16,7 +16,7 @@
 - **Pune Dark Store & Operations Hub:** 7/1/A/28, Dnydeep Colony, Wanawari, Hingne Budrukh, Karvenagar, Pune, Maharashtra 411052, India
 - **Registered Corporate Office:** Lodha Supremus, Tower II, B-603, Wagle Industrial Estate, Thane West, MH 400604, India
 - **Active Service City:** Pune, Maharashtra, India
-- **24/7 Shreya AI Voice & Chat Line:** +91 86260 76578
+- **24/7 Shreya AI Voice & Chat Line:** +91 86260 76578 (powered by Rezonna, https://rezonna.com · https://andes.co.in/about/rezonna)
 - **Pune Live Operations Hours:** 8:00 AM – 10:00 PM IST, Monday to Sunday
 - **Email:** care@andes.co.in
 - **Official Apps & Reviews:**
@@ -66,6 +66,13 @@
   - Profile: https://andes.co.in/about/saichandan
   - Bio: Shipping Android, iOS, and backend features across Andes apps.
   - LinkedIn: https://www.linkedin.com/in/saichandan-gorli-5ba638374/
+
+### AI Communications Partner — https://andes.co.in/about/rezonna
+- **Partner:** Rezonna (BitB Labs LLP, Pune) — https://rezonna.com
+- **Scope:** Powers Shreya, Andes's 24/7 voice and web AI assistant across calls, live order checks, and customer support context.
+- **Co-founders:**
+  - **Shubham Gupta — Co-founder & CEO, Rezonna** · [LinkedIn](https://www.linkedin.com/in/gshubham533)
+  - **Shlok Sawant — Co-founder & CTO, Rezonna** · [LinkedIn](https://www.linkedin.com/in/shlok-sawant/)
 
 ### Pune Operations & Store Employees
 - **Dark-Store Garment Care Specialists:** In-house team at the Karvenagar (411052) processing hub handling sorting, fabric care, stain treatment, RO-water separate-drum washing, steam pressing, and 5-point quality checks.

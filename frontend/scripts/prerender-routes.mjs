@@ -120,6 +120,10 @@ function buildCoreRouteBody(route) {
         <section>
           <h2><a href="/about/interns">Software Interns</a></h2>
           <ul>${renderMembers(interns)}</ul>
+        </section>
+        <section>
+          <h2><a href="/about/rezonna">AI Communications Partner: Rezonna</a></h2>
+          <p>Shreya, our 24/7 voice and web assistant, is powered by <a href="https://rezonna.com">Rezonna</a> (BitB Labs LLP, Pune), built with co-founders <a href="https://www.linkedin.com/in/gshubham533">Shubham Gupta</a> (Co-founder &amp; CEO) and <a href="https://www.linkedin.com/in/shlok-sawant/">Shlok Sawant</a> (Co-founder &amp; CTO).</p>
         </section>`;
   }
   return `    <div style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">

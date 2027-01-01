@@ -1,5 +1,8 @@
-import React from "react";
-import { FaArrowRight, FaLinkedinIn } from "react-icons/fa";
+import React, { useEffect, useRef, useState } from "react";
+import { FaArrowRight, FaCheck, FaLink, FaLinkedinIn } from "react-icons/fa";
+import { toast } from "react-toastify";
+
+const SHARE_URL = "https://andes.co.in/about/rezonna";
 
 const REZONNA_FOUNDERS = [
   {
@@ -14,9 +17,36 @@ const REZONNA_FOUNDERS = [
   },
 ];
 
-const TechnologyPartner = () => {
+const TechnologyPartner = ({ highlighted = false }) => {
+  const sectionRef = useRef(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!highlighted || !sectionRef.current) return;
+    const t = setTimeout(() => {
+      sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 120);
+    return () => clearTimeout(t);
+  }, [highlighted]);
+
+  const handleCopyPartnerLink = () => {
+    try {
+      window.history.replaceState(null, "", "/about/rezonna");
+    } catch {
+      // ignore history errors
+    }
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(SHARE_URL).catch(() => {});
+    }
+    setCopied(true);
+    toast.success("Copied link for Rezonna AI Partner", { autoClose: 2200 });
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   return (
     <section
+      ref={sectionRef}
+      id="ai-partner"
       aria-labelledby="ai-partner-heading"
       className="bg-[#F6F4EF] border-y border-[#E5E1D8] py-14 sm:py-20 font-sans"
     >
@@ -28,7 +58,9 @@ const TechnologyPartner = () => {
             </p>
             <h2
               id="ai-partner-heading"
-              className="font-display text-2xl sm:text-3xl lg:text-[2.15rem] font-extrabold text-[#081B33] tracking-[-0.03em] leading-[1.15] flex flex-wrap items-center gap-x-2.5 gap-y-2"
+              onDoubleClick={handleCopyPartnerLink}
+              title="Double-click to copy shareable link"
+              className="font-display text-2xl sm:text-3xl lg:text-[2.15rem] font-extrabold text-[#081B33] tracking-[-0.03em] leading-[1.15] flex flex-wrap items-center gap-x-2.5 gap-y-2 select-none"
             >
               <span>AI communications, powered by</span>
               <a
@@ -53,7 +85,7 @@ const TechnologyPartner = () => {
             <p className="text-sm sm:text-base text-[#526071] leading-relaxed max-w-xl">
               Shreya, our 24/7 voice and web assistant, runs on Rezonna, a Pune-based omnichannel AI platform helping Andes answer calls, check live orders, and keep customer context intact round the clock.
             </p>
-            <div className="pt-1">
+            <div className="pt-1 flex flex-wrap items-center gap-x-6 gap-y-2">
               <a
                 href="https://rezonna.com/?utm_source=andes&utm_medium=about"
                 target="_blank"
@@ -67,11 +99,27 @@ const TechnologyPartner = () => {
                   aria-hidden="true"
                 />
               </a>
+              <button
+                type="button"
+                onClick={handleCopyPartnerLink}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#526071] hover:text-[#0A6FD8] transition-colors cursor-pointer bg-transparent border-0 p-0"
+              >
+                {copied ? (
+                  <FaCheck size={11} className="text-emerald-600" aria-hidden="true" />
+                ) : (
+                  <FaLink size={11} aria-hidden="true" />
+                )}
+                <span>{copied ? "Link copied" : "Copy preview link"}</span>
+              </button>
             </div>
           </div>
 
           <div className="lg:col-span-5">
-            <div className="rounded-3xl bg-white border border-[#E5E1D8] p-6 sm:p-7">
+            <div
+              className={`rounded-3xl bg-white border border-[#E5E1D8] p-6 sm:p-7 transition-shadow ${
+                highlighted ? "ring-2 ring-[#0A6FD8]/30 shadow-md" : ""
+              }`}
+            >
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#526071]">
                 Built with Rezonna’s co-founders
               </p>

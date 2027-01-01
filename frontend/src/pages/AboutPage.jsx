@@ -21,26 +21,49 @@ const AboutPage = () => {
     !highlightedMember &&
     (location.pathname.replace(/\/+$/, "").toLowerCase() === "/about/interns" ||
       ["interns", "software-interns", "engineering"].includes(normalizedSlug));
+  const isPartnerSection =
+    !highlightedMember &&
+    !isInternsSection &&
+    (location.pathname.replace(/\/+$/, "").toLowerCase() === "/about/rezonna" ||
+      [
+        "rezonna",
+        "ai-partner",
+        "partner",
+        "ai-communications",
+        "shreya-ai",
+        "shubham",
+        "shlok",
+        "shubham-gupta",
+        "shlok-sawant",
+      ].includes(normalizedSlug));
 
   const pageTitle = highlightedMember
     ? `${highlightedMember.name} — ${highlightedMember.title} | Andes Laundry`
     : isInternsSection
     ? "Software Interns | Andes Laundry"
+    : isPartnerSection
+    ? "AI Communications Powered by Rezonna | Andes Laundry"
     : "About Us | Andes Laundry";
   const pageDescription = highlightedMember
     ? `${highlightedMember.name}, ${highlightedMember.title} at Andes Laundry in Pune.`
     : isInternsSection
     ? "Meet our software interns in Pune, Satya Siba Nayak and Saichandan Gorli, building web, mobile, and dark-store systems at Andes."
+    : isPartnerSection
+    ? "Shreya, Andes's 24/7 voice and web AI assistant in Pune, is powered by Rezonna, built with co-founders Shubham Gupta and Shlok Sawant."
     : "Our leadership team in Pune running daily store operations, logistics, experience, and engineering.";
   const canonicalUrl = highlightedMember
     ? `https://andes.co.in/about/${highlightedMember.slug}`
     : isInternsSection
     ? "https://andes.co.in/about/interns"
+    : isPartnerSection
+    ? "https://andes.co.in/about/rezonna"
     : "https://andes.co.in/about";
   const ogImageUrl = highlightedMember
     ? `https://andes.co.in${highlightedMember.ogImage}`
     : isInternsSection
     ? "https://andes.co.in/og/about-interns.jpg?v=2"
+    : isPartnerSection
+    ? "https://andes.co.in/og/about-rezonna.jpg?v=1"
     : "https://andes.co.in/og/about-team.jpg?v=2";
 
   return (
@@ -193,7 +216,7 @@ const AboutPage = () => {
         highlightedSlug={highlightedMember?.slug || null}
         focusSection={isInternsSection ? "interns" : null}
       />
-      <TechnologyPartner />
+      <TechnologyPartner highlighted={isPartnerSection} />
       <WorkWithUs />
     </div>
   );
