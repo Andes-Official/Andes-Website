@@ -20,6 +20,16 @@ const INTERNS_META = {
   ogType: 'website',
 };
 
+const REZONNA_META = {
+  title: 'AI Communications Powered by Rezonna | Andes Laundry',
+  description:
+    "Shreya, Andes's 24/7 voice and web AI assistant in Pune, is powered by Rezonna, built with co-founders Shubham Gupta and Shlok Sawant.",
+  ogImage: `${CANONICAL_ORIGIN}/og/about-rezonna.jpg?v=1`,
+  ogImageAlt: 'AI communications powered by Rezonna, built with Shubham Gupta and Shlok Sawant',
+  url: `${CANONICAL_ORIGIN}/about/rezonna`,
+  ogType: 'website',
+};
+
 const TEAM = [
   {
     slug: 'aryan',
@@ -166,7 +176,7 @@ function buildBreadcrumbSchema(items) {
   };
 }
 
-function buildJsonLd(member, isInternsSection) {
+function buildJsonLd(member, isInternsSection, isRezonnaSection) {
   if (member) {
     const crumbs = [
       { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
@@ -216,6 +226,48 @@ function buildJsonLd(member, isInternsSection) {
     };
   }
 
+  if (isRezonnaSection) {
+    return {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'WebPage',
+          '@id': `${CANONICAL_ORIGIN}/about/rezonna#page`,
+          url: `${CANONICAL_ORIGIN}/about/rezonna`,
+          name: REZONNA_META.title,
+          description: REZONNA_META.description,
+          about: { '@id': 'https://rezonna.com/#organization' },
+        },
+        {
+          '@type': 'Organization',
+          '@id': 'https://rezonna.com/#organization',
+          name: 'Rezonna',
+          legalName: 'BitB Labs LLP',
+          url: 'https://rezonna.com',
+          founder: [
+            {
+              '@type': 'Person',
+              name: 'Shubham Gupta',
+              jobTitle: 'Co-founder & CEO',
+              sameAs: ['https://www.linkedin.com/in/gshubham533'],
+            },
+            {
+              '@type': 'Person',
+              name: 'Shlok Sawant',
+              jobTitle: 'Co-founder & CTO',
+              sameAs: ['https://www.linkedin.com/in/shlok-sawant/'],
+            },
+          ],
+        },
+        buildBreadcrumbSchema([
+          { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
+          { name: 'About Us', url: `${CANONICAL_ORIGIN}/about` },
+          { name: 'AI Communications Partner (Rezonna)', url: `${CANONICAL_ORIGIN}/about/rezonna` },
+        ]),
+      ],
+    };
+  }
+
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -226,6 +278,7 @@ function buildJsonLd(member, isInternsSection) {
         name: DEFAULT_META.title,
         description: DEFAULT_META.description,
         mainEntity: { '@id': `${CANONICAL_ORIGIN}/#organization` },
+        hasPart: [{ '@id': `${CANONICAL_ORIGIN}/about/rezonna#page` }],
       },
       {
         '@type': 'Organization',
@@ -243,7 +296,7 @@ function buildJsonLd(member, isInternsSection) {
   };
 }
 
-function buildPrerenderBody(member, isInternsSection) {
+function buildPrerenderBody(member, isInternsSection, isRezonnaSection) {
   const nav = `      <header>
         <nav aria-label="Primary">
           <a href="/">Home</a>
@@ -280,6 +333,22 @@ ${nav}
     </div>`;
   }
 
+  if (isRezonnaSection) {
+    return `    <div style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">
+${nav}
+      <main>
+        <p><a href="/about">About Andes</a></p>
+        <h1>AI Communications Powered by Rezonna</h1>
+        <p>${escHtml(REZONNA_META.description)}</p>
+        <p><a href="https://rezonna.com">Visit rezonna.com</a></p>
+        <ul>
+          <li><a href="https://www.linkedin.com/in/gshubham533"><strong>Shubham Gupta</strong> - Co-founder &amp; CEO, Rezonna</a></li>
+          <li><a href="https://www.linkedin.com/in/shlok-sawant/"><strong>Shlok Sawant</strong> - Co-founder &amp; CTO, Rezonna</a></li>
+        </ul>
+      </main>
+    </div>`;
+  }
+
   const listPeople = isInternsSection ? TEAM.filter((m) => m.group === 'interns') : TEAM;
   const heading = isInternsSection
     ? 'Software Interns at Andes Laundry Pune'
@@ -298,7 +367,7 @@ ${nav}
         <h1>${escHtml(heading)}</h1>
         <p>${escHtml(summary)}</p>
         <ul>${itemsHtml}</ul>
-        ${isInternsSection ? '<p><a href="/about">Back to About Andes</a></p>' : '<p><a href="/about/interns">Meet our Software Interns</a></p>'}
+        ${isInternsSection ? '<p><a href="/about">Back to About Andes</a></p>' : '<p><a href="/about/interns">Meet our Software Interns</a></p><p><a href="/about/rezonna">AI Communications Partner: Rezonna</a></p>'}
       </main>
     </div>`;
 }
@@ -498,6 +567,20 @@ export default async function handler(req, res) {
       ['interns', 'software-interns', 'engineering'].includes(
         String(rawCandidate || '').trim().toLowerCase()
       ));
+  const isRezonnaSection =
+    !member &&
+    !isInternsSection &&
+    [
+      'rezonna',
+      'ai-partner',
+      'partner',
+      'ai-communications',
+      'shreya-ai',
+      'shubham',
+      'shlok',
+      'shubham-gupta',
+      'shlok-sawant',
+    ].includes(String(rawCandidate || '').trim().toLowerCase());
 
   const meta = member
     ? {
@@ -510,10 +593,12 @@ export default async function handler(req, res) {
       }
     : isInternsSection
     ? INTERNS_META
+    : isRezonnaSection
+    ? REZONNA_META
     : DEFAULT_META;
 
-  const jsonLdObj = buildJsonLd(member, isInternsSection);
-  const prerenderBody = buildPrerenderBody(member, isInternsSection);
+  const jsonLdObj = buildJsonLd(member, isInternsSection, isRezonnaSection);
+  const prerenderBody = buildPrerenderBody(member, isInternsSection, isRezonnaSection);
 
   const host = resolveSafeHost(req);
   let html;

@@ -3,6 +3,7 @@ import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import WhoWeAre from "../components/WhoWeAre";
 import TeamSection from "../components/TeamSection";
+import TechnologyPartner from "../components/TechnologyPartner";
 import WorkWithUs from "../components/WorkWithUs";
 import TrustedBy from "../components/TrustedBy";
 import washFoldPhoto from "../assets/editorial/wash_fold.webp";
@@ -27,26 +28,49 @@ const AboutPage = () => {
     !highlightedMember &&
     (location.pathname.replace(/\/+$/, "").toLowerCase() === "/about/interns" ||
       ["interns", "software-interns", "engineering"].includes(normalizedSlug));
+  const isPartnerSection =
+    !highlightedMember &&
+    !isInternsSection &&
+    (location.pathname.replace(/\/+$/, "").toLowerCase() === "/about/rezonna" ||
+      [
+        "rezonna",
+        "ai-partner",
+        "partner",
+        "ai-communications",
+        "shreya-ai",
+        "shubham",
+        "shlok",
+        "shubham-gupta",
+        "shlok-sawant",
+      ].includes(normalizedSlug));
 
   const pageTitle = highlightedMember
     ? `${highlightedMember.name} — ${highlightedMember.title} | Andes Laundry`
     : isInternsSection
     ? "Software Interns | Andes Laundry"
+    : isPartnerSection
+    ? "AI Communications Powered by Rezonna | Andes Laundry"
     : "About Andes — Pune's 24-Hour Doorstep Laundry & Dry Cleaning Team";
   const pageDescription = highlightedMember
     ? `${highlightedMember.name}, ${highlightedMember.title} at Andes Laundry in Pune.`
     : isInternsSection
     ? "Meet our software interns in Pune, Satya Siba Nayak and Saichandan Gorli, building web, mobile, and dark-store systems at Andes."
+    : isPartnerSection
+    ? "Shreya, Andes's 24/7 voice and web AI assistant in Pune, is powered by Rezonna, built with co-founders Shubham Gupta and Shlok Sawant."
     : "No laundry load with Andes on board. Meet the Pune team running our Karvenagar dark store, doorstep logistics, garment care & engineering across Kothrud, Karve Nagar & Pune.";
   const canonicalUrl = highlightedMember
     ? `https://andes.co.in/about/${highlightedMember.slug}`
     : isInternsSection
     ? "https://andes.co.in/about/interns"
+    : isPartnerSection
+    ? "https://andes.co.in/about/rezonna"
     : "https://andes.co.in/about";
   const ogImageUrl = highlightedMember
     ? `https://andes.co.in${highlightedMember.ogImage}`
     : isInternsSection
     ? "https://andes.co.in/og/about-interns.jpg?v=2"
+    : isPartnerSection
+    ? "https://andes.co.in/og/about-rezonna.jpg?v=1"
     : "https://andes.co.in/og/about-team.jpg?v=2";
 
   const structuredData = (() => {
@@ -117,6 +141,48 @@ const AboutPage = () => {
         ],
       };
     }
+    if (isPartnerSection) {
+      return {
+        "@context": "https://schema.org",
+        "@graph": [
+          buildOrganizationSchema(),
+          {
+            "@type": "WebPage",
+            "@id": `${CANONICAL_ORIGIN}/about/rezonna#page`,
+            url: `${CANONICAL_ORIGIN}/about/rezonna`,
+            name: pageTitle,
+            description: pageDescription,
+            about: { "@id": "https://rezonna.com/#organization" },
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://rezonna.com/#organization",
+            name: "Rezonna",
+            legalName: "BitB Labs LLP",
+            url: "https://rezonna.com",
+            founder: [
+              {
+                "@type": "Person",
+                name: "Shubham Gupta",
+                jobTitle: "Co-founder & CEO",
+                sameAs: ["https://www.linkedin.com/in/gshubham533"],
+              },
+              {
+                "@type": "Person",
+                name: "Shlok Sawant",
+                jobTitle: "Co-founder & CTO",
+                sameAs: ["https://www.linkedin.com/in/shlok-sawant/"],
+              },
+            ],
+          },
+          buildBreadcrumbSchema([
+            { name: "Home", url: `${CANONICAL_ORIGIN}/` },
+            { name: "About Us", url: `${CANONICAL_ORIGIN}/about` },
+            { name: "AI Communications Partner (Rezonna)", url: `${CANONICAL_ORIGIN}/about/rezonna` },
+          ]),
+        ],
+      };
+    }
     return {
       "@context": "https://schema.org",
       "@graph": [
@@ -133,6 +199,7 @@ const AboutPage = () => {
           name: pageTitle,
           description: pageDescription,
           mainEntity: { "@id": `${CANONICAL_ORIGIN}/#organization` },
+          hasPart: [{ "@id": `${CANONICAL_ORIGIN}/about/rezonna#page` }],
         },
         ...ABOUT_TEAM_DIRECTORY.map(buildTeamPersonSchema),
         buildBreadcrumbSchema([
@@ -294,6 +361,7 @@ const AboutPage = () => {
         highlightedSlug={highlightedMember?.slug || null}
         focusSection={isInternsSection ? "interns" : null}
       />
+      <TechnologyPartner highlighted={isPartnerSection} />
       <WorkWithUs />
     </div>
   );

@@ -56,6 +56,7 @@ const STATIC_ROUTES = {
   '/pass': { page_name: 'Andes Pass', page_category: 'monetization', page_group: 'pass', route_pattern: '/pass', track_scroll: true },
   '/about': { page_name: 'About Us', page_category: 'brand', page_group: 'about', route_pattern: '/about', track_scroll: true },
   '/about/interns': { page_name: 'About Software Interns', page_category: 'brand', page_group: 'about', route_pattern: '/about/interns', track_scroll: true },
+  '/about/rezonna': { page_name: 'About AI Partner (Rezonna)', page_category: 'brand', page_group: 'about', route_pattern: '/about/rezonna', track_scroll: true },
   '/contact': { page_name: 'Contact Us', page_category: 'support', page_group: 'contact', route_pattern: '/contact', track_scroll: true },
   '/download': { page_name: 'Download App', page_category: 'acquisition', page_group: 'download', route_pattern: '/download', track_scroll: true },
   '/other': { page_name: 'Terms & Conditions', page_category: 'legal', page_group: 'terms', route_pattern: '/other', track_scroll: true },

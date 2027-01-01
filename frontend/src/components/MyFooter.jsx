@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { LOCAL_SEO_LINKS } from "../data/seoRoutes";
 import {
   FaInstagram,
   FaLinkedin,
+  FaLinkedinIn,
   FaWhatsapp,
   FaFacebookF,
   FaEnvelope,
@@ -20,6 +22,7 @@ import SnowCap from "./holiday/SnowCap";
 import { trackEvent } from "../utils/analytics";
 
 const MyFooter = () => {
+  const [rezonnaOpen, setRezonnaOpen] = useState(false);
   const { isWinter, isNewYear, features, newYearFeatures } = useHoliday();
   const showFooterWinter = isWinter && features?.footerScene !== false;
   const showFooterNewYear = isNewYear && newYearFeatures?.footerScene !== false;
@@ -303,9 +306,127 @@ const MyFooter = () => {
 
       {/* Bottom Bar */}
       <div className="border-t border-white/10 bg-[#051223]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-slate-400">
-          <p>© {currentYear} ANDES Services Private Limited. All rights reserved.</p>
-          <p>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col md:flex-row justify-between items-center gap-3 text-xs text-slate-400">
+          <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-2.5 gap-y-1.5">
+            <span>© {currentYear} ANDES Services Private Limited. All rights reserved.</span>
+            <span className="hidden sm:inline text-slate-600" aria-hidden="true">·</span>
+
+            <div
+              className="relative inline-flex items-center group"
+              onMouseLeave={() => setRezonnaOpen(false)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setRezonnaOpen(false);
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setRezonnaOpen((v) => !v)}
+                aria-expanded={rezonnaOpen}
+                className="inline-flex items-center text-xs text-slate-400 hover:text-slate-200 transition-colors cursor-pointer bg-transparent border-0 p-0 font-sans"
+              >
+                AI communications powered by
+              </button>
+              <a
+                href="https://rezonna.com/?utm_source=andes&utm_medium=footer"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Rezonna (opens in a new tab)"
+                className="inline-flex items-center ml-1.5 align-middle opacity-80 hover:opacity-100 transition-opacity"
+              >
+                <img
+                  src="/media/rezonna-wordmark.png"
+                  alt="Rezonna"
+                  width={832}
+                  height={161}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-[13px] w-auto block"
+                  style={{ filter: "brightness(0) invert(0.92)" }}
+                />
+              </a>
+
+              <div
+                className={`absolute bottom-full left-1/2 -translate-x-1/2 md:left-0 md:translate-x-0 pb-2.5 z-40 transition-all duration-150 ${
+                  rezonnaOpen
+                    ? "opacity-100 visible translate-y-0 pointer-events-auto"
+                    : "opacity-0 invisible translate-y-1 pointer-events-none group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:pointer-events-auto"
+                }`}
+              >
+                <div className="w-64 rounded-2xl bg-[#081A31] border border-white/15 shadow-2xl p-4 text-left">
+                  <div className="flex items-center justify-between gap-2">
+                    <img
+                      src="/media/rezonna-wordmark.png"
+                      alt="Rezonna"
+                      width={832}
+                      height={161}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-[13px] w-auto block"
+                      style={{ filter: "brightness(0) invert(1)" }}
+                    />
+                    <a
+                      href="https://rezonna.com/?utm_source=andes&utm_medium=footer"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[11px] font-medium text-[#7CC4FF] hover:text-white transition-colors whitespace-nowrap"
+                    >
+                      rezonna.com ↗
+                    </a>
+                  </div>
+                  <p className="text-[11.5px] text-slate-300 leading-relaxed mt-2">
+                    Powers Shreya AI across voice and web chat for Andes.
+                  </p>
+                  <div className="border-t border-white/10 mt-3 pt-2.5 space-y-2">
+                    <p className="text-[10px] uppercase tracking-[0.12em] font-semibold text-slate-400">
+                      Co-founders
+                    </p>
+                    <a
+                      href="https://www.linkedin.com/in/gshubham533"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group/person flex items-center justify-between gap-2 rounded-lg py-0.5 text-slate-200 hover:text-white transition-colors"
+                    >
+                      <span className="min-w-0">
+                        <span className="block text-[12px] font-semibold leading-tight">
+                          Shubham Gupta
+                        </span>
+                        <span className="block text-[10.5px] text-slate-400 leading-tight mt-0.5">
+                          Co-founder &amp; CEO
+                        </span>
+                      </span>
+                      <FaLinkedinIn
+                        size={12}
+                        className="shrink-0 text-slate-400 group-hover/person:text-[#7CC4FF] transition-colors"
+                        aria-hidden="true"
+                      />
+                    </a>
+                    <a
+                      href="https://www.linkedin.com/in/shlok-sawant/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group/person flex items-center justify-between gap-2 rounded-lg py-0.5 text-slate-200 hover:text-white transition-colors"
+                    >
+                      <span className="min-w-0">
+                        <span className="block text-[12px] font-semibold leading-tight">
+                          Shlok Sawant
+                        </span>
+                        <span className="block text-[10.5px] text-slate-400 leading-tight mt-0.5">
+                          Co-founder &amp; CTO
+                        </span>
+                      </span>
+                      <FaLinkedinIn
+                        size={12}
+                        className="shrink-0 text-slate-400 group-hover/person:text-[#7CC4FF] transition-colors"
+                        aria-hidden="true"
+                      />
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p className="shrink-0">
             {showFooterNewYear
               ? "Happy New Year 2027 · "
               : showFooterWinter

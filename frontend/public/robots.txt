@@ -60,3 +60,4 @@ Sitemap: https://andes.co.in/sitemap.xml
 # AI-readable summaries:
 # https://andes.co.in/llms.txt
 # https://andes.co.in/llms-full.txt
+# AI communications (Shreya AI) powered by Rezonna: https://andes.co.in/about/rezonna
