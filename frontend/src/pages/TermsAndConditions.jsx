@@ -281,8 +281,8 @@ const TermsAndConditions = () => {
                             read, understood, and agree to be bound by these Terms.
                         </p>
                         <div className="flex flex-wrap gap-2.5 mt-5 pt-5 border-t border-[#EDE9E0]">
-                            <div className="flex items-center gap-2 text-xs font-semibold text-[#526071] bg-[#F6F4EF] px-3 py-1.5 rounded-full border border-[#E5E1D8]"><FaFileContract className="text-[#0A6FD8]"/> Version 1.0</div>
-                            <div className="flex items-center gap-2 text-xs font-semibold text-[#526071] bg-[#F6F4EF] px-3 py-1.5 rounded-full border border-[#E5E1D8]"><FaClock className="text-[#0A6FD8]"/> Effective: March 2025</div>
+                            <div className="flex items-center gap-2 text-xs font-semibold text-[#526071] bg-[#F6F4EF] px-3 py-1.5 rounded-full border border-[#E5E1D8]"><FaFileContract className="text-[#0A6FD8]"/> Version 1.1</div>
+                            <div className="flex items-center gap-2 text-xs font-semibold text-[#526071] bg-[#F6F4EF] px-3 py-1.5 rounded-full border border-[#E5E1D8]"><FaClock className="text-[#0A6FD8]"/> Effective: January 2027</div>
                             <div className="flex items-center gap-2 text-xs font-semibold text-[#526071] bg-[#F6F4EF] px-3 py-1.5 rounded-full border border-[#E5E1D8]"><FaMapMarkerAlt className="text-[#0A6FD8]"/> Thane West, Maharashtra</div>
                         </div>
                     </div>
