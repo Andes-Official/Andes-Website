@@ -214,13 +214,23 @@ const LandingPage = () => {
 
   const [mode, setMode] = useState("regular");
   const [stdHours, setStdHours] = useState(DEFAULT_APP_CONFIG.standardTurnaroundHours);
+  const [instantEnabled, setInstantEnabled] = useState(DEFAULT_APP_CONFIG.instantEnabled);
+  const [instantPausedMessage, setInstantPausedMessage] = useState(DEFAULT_APP_CONFIG.instantPausedMessage);
 
   useEffect(() => {
     let alive = true;
     fetchAppConfig()
       .then((cfg) => {
-        if (alive && cfg?.standardTurnaroundHours) {
+        if (!alive) return;
+        if (cfg?.standardTurnaroundHours) {
           setStdHours(Number(cfg.standardTurnaroundHours));
+        }
+        if (typeof cfg?.instantEnabled === "boolean") {
+          setInstantEnabled(cfg.instantEnabled);
+          if (!cfg.instantEnabled) setMode("regular");
+        }
+        if (cfg?.instantPausedMessage) {
+          setInstantPausedMessage(cfg.instantPausedMessage);
         }
       })
       .catch(() => {});
@@ -231,17 +241,21 @@ const LandingPage = () => {
 
   const howItWorks = useMemo(
     () =>
-      HOW_IT_WORKS.map((item) => ({
-        ...item,
-        description: item.description.replace(
-          "48-hour Standard",
-          `${stdHours}-hour Standard`
-        ),
-        points: item.points.map((pt) =>
-          pt.replace("Regular 48h", `Regular ${stdHours}h`)
-        ),
-        caption: item.caption.replace("in 48 hours", `in ${stdHours} hours`),
-      })),
+      HOW_IT_WORKS.map((item) => {
+        if (item.step === "01") {
+          return {
+            ...item,
+            description: `Pick your Pune address, choose ${stdHours}-hour Standard or 4-hour Instant, and lock your 18:00–22:00 slot. No pre-weighing or counting needed before pickup — our rider weighs and counts at your doorstep.`,
+            points: [`Regular ${stdHours}h or 4-hour Andes Instant`, item.points[1]],
+          };
+        }
+        return {
+          ...item,
+          description: item.description.replace("48-hour Standard", `${stdHours}-hour Standard`),
+          points: item.points.map((pt) => pt.replace("Regular 48h", `Regular ${stdHours}h`)),
+          caption: item.caption.replace("in 48 hours", `in ${stdHours} hours`),
+        };
+      }),
     [stdHours]
   );
   const [areaQuery, setAreaQuery] = useState("");
@@ -691,7 +705,7 @@ const LandingPage = () => {
         <title>Andes Laundry — Pune&apos;s Doorstep Laundry &amp; Dry Cleaning</title>
         <meta
           name="description"
-          content="Schedule doorstep laundry, wash & iron, steam press, and dry cleaning in Pune. Automatic location check, free pickup & delivery, 48-hour standard or 4-hour Andes Instant."
+          content={`Schedule doorstep laundry, wash & iron, steam press, and dry cleaning in Pune. Automatic location check, free pickup & delivery, ${stdHours}-hour standard or 4-hour Andes Instant. Min order ₹149.`}
         />
         <link rel="canonical" href="https://andes.co.in/" />
       </Helmet>
@@ -800,15 +814,21 @@ const LandingPage = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setMode("instant")}
+                    onClick={() => {
+                      if (!instantEnabled) {
+                        toast.info(instantPausedMessage);
+                        return;
+                      }
+                      setMode("instant");
+                    }}
                     className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
                       isInstant
                         ? "bg-[#0A6FD8] text-white shadow-sm"
                         : "text-white/80 hover:text-white"
-                    }`}
+                    } ${!instantEnabled ? "opacity-75" : ""}`}
                   >
                     <FaBolt size={10} className={isInstant ? "text-amber-300" : ""} />
-                    <span>Instant · 4h</span>
+                    <span>{instantEnabled ? "Instant · 4h" : "Instant · Paused"}</span>
                   </button>
                 </div>
 

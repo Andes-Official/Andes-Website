@@ -167,7 +167,7 @@ ${buildFooterHtml()}
 function renderRouteHtml(baseHtml, opts) {
   const canonicalUrl = `${CANONICAL_ORIGIN}${opts.path === "/" ? "/" : opts.path}`;
   let out = baseHtml;
-  out = out.replace(/<title>[\s\S]*?<\/title>/i, `<title data-rh="true">${escHtml(opts.title)}</title>`);
+  out = out.replace(/<title[^>]*>[\s\S]*?<\/title>/i, `<title data-rh="true">${escHtml(opts.title)}</title>`);
   out = replaceMeta(out, "name", "title", opts.title);
   out = replaceMeta(out, "name", "description", opts.description);
   out = replaceMeta(

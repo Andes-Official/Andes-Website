@@ -22,7 +22,7 @@ const PAGES = {
   'how-it-works': {
     title: 'How It Works — 4 Steps from Doorstep to Crisp | Andes Laundry',
     description:
-      'Schedule a 3-hour slot, hand over with your private 6-digit OTP, get 100% separate RO-water washing, and receive neatly packed laundry back in 48h Standard or 4h Instant.',
+      'Schedule a 4-hour slot, hand over with your private 6-digit OTP, get 100% separate RO-water washing, and receive neatly packed laundry back in 48h Standard or 4h Instant.',
     imagePath: '/og/how-it-works.jpg?v=1',
     imageAlt: 'How Andes doorstep laundry works in Pune',
     path: '/how-it-works',
@@ -109,7 +109,7 @@ function replaceMeta(html, attr, key, content) {
     `<meta\\s+${attr}="${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>`,
     'i'
   );
-  const tag = `<meta ${attr}="${key}" content="${safe}" />`;
+  const tag = `<meta ${attr}="${key}" content="${safe}" data-rh="true" />`;
   if (re.test(html)) {
     return html.replace(re, tag);
   }
@@ -119,7 +119,7 @@ function replaceMeta(html, attr, key, content) {
 function replaceCanonical(html, url) {
   const safe = escHtml(url);
   const re = /<link\s+rel="canonical"[^>]*>/i;
-  const tag = `<link rel="canonical" href="${safe}" />`;
+  const tag = `<link rel="canonical" href="${safe}" data-rh="true" />`;
   if (re.test(html)) {
     return html.replace(re, tag);
   }
@@ -129,10 +129,10 @@ function replaceCanonical(html, url) {
 function injectOgMeta(html, meta) {
   let out = html;
   const titleSafe = escHtml(meta.title);
-  if (/<title>[\s\S]*?<\/title>/i.test(out)) {
-    out = out.replace(/<title>[\s\S]*?<\/title>/i, `<title>${titleSafe}</title>`);
+  if (/<title[^>]*>[\s\S]*?<\/title>/i.test(out)) {
+    out = out.replace(/<title[^>]*>[\s\S]*?<\/title>/i, `<title data-rh="true">${titleSafe}</title>`);
   } else {
-    out = out.replace('</head>', `  <title>${titleSafe}</title>\n</head>`);
+    out = out.replace('</head>', `  <title data-rh="true">${titleSafe}</title>\n</head>`);
   }
 
   out = replaceMeta(out, 'name', 'title', meta.title);
@@ -165,28 +165,28 @@ function buildFallbackHtml(meta) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>${escHtml(meta.title)}</title>
-  <meta name="title" content="${escHtml(meta.title)}" />
-  <meta name="description" content="${escHtml(meta.description)}" />
-  <meta name="theme-color" content="${escHtml(meta.themeColor)}" />
+  <title data-rh="true">${escHtml(meta.title)}</title>
+  <meta name="title" content="${escHtml(meta.title)}" data-rh="true" />
+  <meta name="description" content="${escHtml(meta.description)}" data-rh="true" />
+  <meta name="theme-color" content="${escHtml(meta.themeColor)}" data-rh="true" />
   <meta property="og:site_name" content="Andes Laundry" />
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="${safeUrl}" />
-  <meta property="og:title" content="${escHtml(meta.title)}" />
-  <meta property="og:description" content="${escHtml(meta.description)}" />
-  <meta property="og:image" content="${escHtml(meta.ogImage)}" />
-  <meta property="og:image:secure_url" content="${escHtml(meta.ogImage)}" />
+  <meta property="og:type" content="website" data-rh="true" />
+  <meta property="og:url" content="${safeUrl}" data-rh="true" />
+  <meta property="og:title" content="${escHtml(meta.title)}" data-rh="true" />
+  <meta property="og:description" content="${escHtml(meta.description)}" data-rh="true" />
+  <meta property="og:image" content="${escHtml(meta.ogImage)}" data-rh="true" />
+  <meta property="og:image:secure_url" content="${escHtml(meta.ogImage)}" data-rh="true" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="${escHtml(meta.ogImageAlt)}" />
-  <meta name="twitter:card" content="summary_large_image" />
+  <meta property="og:image:alt" content="${escHtml(meta.ogImageAlt)}" data-rh="true" />
+  <meta name="twitter:card" content="summary_large_image" data-rh="true" />
   <meta name="twitter:site" content="@just_andes" />
-  <meta name="twitter:url" content="${safeUrl}" />
-  <meta name="twitter:title" content="${escHtml(meta.title)}" />
-  <meta name="twitter:description" content="${escHtml(meta.description)}" />
-  <meta name="twitter:image" content="${escHtml(meta.ogImage)}" />
-  <link rel="canonical" href="${safeCanonical}" />
+  <meta name="twitter:url" content="${safeUrl}" data-rh="true" />
+  <meta name="twitter:title" content="${escHtml(meta.title)}" data-rh="true" />
+  <meta name="twitter:description" content="${escHtml(meta.description)}" data-rh="true" />
+  <meta name="twitter:image" content="${escHtml(meta.ogImage)}" data-rh="true" />
+  <link rel="canonical" href="${safeCanonical}" data-rh="true" />
 </head>
 <body>
   <h1>${escHtml(meta.title)}</h1>
