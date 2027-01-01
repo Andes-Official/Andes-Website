@@ -57,7 +57,7 @@ const sections = [
                 "• Prices vary depending on garment type, fabric, and treatment required.",
                 "• Final pricing is determined after inspection at our facility.",
                 "• Customers will be informed of any changes, if applicable.",
-                "Accepted payment methods: UPI | Debit/Credit Cards | Wallets | Cash",
+                "Accepted payment methods: UPI | Online Payment",
                 "ANDES reserves the right to revise pricing without prior notice."
             ]
         },
@@ -66,7 +66,8 @@ const sections = [
             title: "Delivery Terms",
             icon: FaClock,
             content: [
-                "• Standard delivery timelines: 24–48 hours.",
+                "• Standard delivery timelines: 24–48 hours depending on selected store configuration.",
+                "• Effective: January 2027 · Version 1.1",
                 "• Timelines may vary based on service type and operational conditions.",
                 "Delivery Attempts: Up to three (3) attempts will be made. If unsuccessful due to customer unavailability, the order may be marked as completed and additional charges may apply."
             ]
@@ -293,6 +294,7 @@ const TermsAndConditions = () => {
                             return (
                                 <div
                                     key={section.number}
+                                id={section.number === "12" ? "refunds" : undefined}
                                     className="bg-white rounded-3xl p-6 sm:p-7 relative border border-[#E5E1D8] hover:border-[#0A6FD8]/30 transition-colors flex flex-col h-full"
                                 >
                                     <div className="flex items-center gap-4 mb-4 pb-4 border-b border-[#EDE9E0]">

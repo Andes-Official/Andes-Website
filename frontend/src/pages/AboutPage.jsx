@@ -124,6 +124,64 @@ const AboutPage = () => {
         </div>
       </section>
 
+      {directoryEntry && (
+        <section className="bg-[#F6F4EF] border-b border-[#E5E1D8] py-12 sm:py-16">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="rounded-3xl bg-white border border-[#E5E1D8] p-6 sm:p-10 shadow-sm flex flex-col sm:flex-row gap-6 sm:gap-8 items-start">
+              {highlightedMember?.image && (
+                <img
+                  src={highlightedMember.image}
+                  alt={directoryEntry.name}
+                  width="160"
+                  height="160"
+                  className="w-28 h-28 sm:w-40 sm:h-40 rounded-2xl object-cover object-top shrink-0 border border-[#E5E1D8]"
+                />
+              )}
+              <div className="space-y-3 min-w-0">
+                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#0859B0]">
+                  {directoryEntry.group === "interns" ? "Software Intern" : "Leadership Team"}
+                </p>
+                <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#081B33] tracking-tight">
+                  {directoryEntry.name}
+                </h2>
+                <p className="text-sm font-semibold text-[#526071]">{directoryEntry.role}</p>
+                <p className="text-sm sm:text-base text-[#334155] leading-relaxed">
+                  {highlightedMember?.bio || directoryEntry.bio}
+                </p>
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  {(highlightedMember?.linkedin || directoryEntry.linkedin) && (
+                    <a
+                      href={highlightedMember?.linkedin || directoryEntry.linkedin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center px-4 py-2 rounded-full bg-[#0859B0] hover:bg-[#06478E] text-white text-xs font-semibold transition-colors"
+                    >
+                      LinkedIn Profile
+                    </a>
+                  )}
+                  {(highlightedMember?.x || directoryEntry.x) && (
+                    <a
+                      href={highlightedMember?.x || directoryEntry.x}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center px-4 py-2 rounded-full bg-[#081B33] hover:bg-[#0859B0] text-white text-xs font-semibold transition-colors"
+                    >
+                      X Profile
+                    </a>
+                  )}
+                  <a
+                    href="#team"
+                    className="inline-flex items-center px-4 py-2 rounded-full border border-[#E5E1D8] hover:border-[#0859B0] text-[#081B33] text-xs font-semibold transition-colors"
+                  >
+                    Meet the full team ↓
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       <WhoWeAre />
       <div className="bg-[#F6F4EF] border-y border-[#E5E1D8] py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

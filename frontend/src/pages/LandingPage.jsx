@@ -106,7 +106,7 @@ const HOW_IT_WORKS = [
     tabLabel: "Book slot",
     title: "Schedule a doorstep window",
     description:
-      "Pick your Pune address, choose 48-hour Standard or 4-hour Instant, and lock your 18:00–22:00 slot. No weighing or pre-counting needed.",
+      "Pick your Pune address, choose 24-hour Standard or 4-hour Instant, and lock your 18:00–22:00 slot. No pre-weighing or counting needed before pickup — our rider weighs and counts at your doorstep.",
     points: [
       "Regular 48h or 4-hour Andes Instant",
       "Free pickup & drop on ₹300+ (₹149+ with Pass)",
@@ -537,7 +537,7 @@ const LandingPage = () => {
         category: "home",
         title: "Home & Curtains",
         turnaround: `${stdHours}h care`,
-        price: curtain ? Math.round(Number(curtain.price)) : 149,
+        price: 35,
         unit: "pc",
         pricePrefix: "From ",
         description: "Bedsheets from ₹35 and heavy curtains from ₹149.",
@@ -702,22 +702,24 @@ const LandingPage = () => {
       <section className="relative min-h-[100svh] sm:min-h-[640px] lg:min-h-[86vh] flex flex-col justify-between bg-[#07172C] text-white overflow-hidden">
         {/* Full-Bleed Ambient Video Layer */}
         <div className="absolute inset-0 overflow-hidden">
+          <img
+            src={PrimaryElement}
+            alt="Freshly folded laundry beside an Andes navy canvas pickup bag"
+            width="1200"
+            height="800"
+            className="w-full h-full object-cover object-center scale-[1.06] sm:hidden"
+          />
           <video
             autoPlay
             loop
             muted
             playsInline
-            preload="metadata"
+            preload="none"
             poster={PrimaryElement}
-            className="w-full h-full object-cover object-center scale-[1.12]"
+            className="hidden sm:block w-full h-full object-cover object-center scale-[1.12]"
           >
             <source src="/media/hero-ambient.mp4" type="video/mp4" />
           </video>
-          <img
-            src={PrimaryElement}
-            alt="Freshly folded laundry beside an Andes navy canvas pickup bag"
-            className="hidden"
-          />
           {/* Directional Editorial Scrim: Deep Ink Left -> Clear Warm Photo Right */}
           <div
             className="absolute inset-0"
@@ -744,7 +746,7 @@ const LandingPage = () => {
                 <>
                   <FaStar className="text-amber-300 shrink-0 holiday-ny-shimmer" size={11} />
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-300 shrink-0" />
-                  <span>New Year 2027 · {nyCountdown}</span>
+                  <span>{nyCountdown}</span>
                 </>
               ) : showAccents ? (
                 <>
@@ -768,7 +770,7 @@ const LandingPage = () => {
             {/* Bold Confident Display Headline */}
             <div className="space-y-2.5 sm:space-y-4">
               <h1 className="font-display text-[2.1rem] sm:text-[3.75rem] lg:text-[4.45rem] font-extrabold text-white leading-[1.06] sm:leading-[1.02] tracking-[-0.035em] sm:tracking-[-0.04em]">
-                The smartest way to do laundry{" "}
+                The smartest way to do laundry&nbsp;{" "}
                 <span className="text-[#7CC4FF]">
                   {isInstant ? "in 4 hours." : "in Pune."}
                 </span>
@@ -825,7 +827,9 @@ const LandingPage = () => {
                 <SnowCap variant="pill" />
                 <div ref={inputWrapRef} className="relative flex-1">
                   <FaMapMarkerAlt className="absolute left-4 top-1/2 -translate-y-1/2 text-[#0A6FD8] text-sm pointer-events-none" />
+                  <label htmlFor="hero-area-search" className="sr-only">Enter Pune area or pincode</label>
                   <input
+                    id="hero-area-search"
                     type="text"
                     value={areaQuery}
                     onFocus={(e) => {
@@ -843,9 +847,9 @@ const LandingPage = () => {
                     placeholder={
                       detectingLoc
                         ? "Detecting your Pune location..."
-                        : "Enter Pune area or pincode (e.g. 411038)"
+                        : "Area or pincode (411038)"
                     }
-                    className="w-full pl-10 pr-20 py-3 sm:py-3.5 rounded-full bg-transparent text-[16px] sm:text-sm font-medium text-[#081B33] placeholder:text-slate-400 outline-none"
+                    className="w-full pl-10 pr-24 py-3 sm:py-3.5 rounded-full bg-transparent text-[16px] sm:text-sm font-medium text-[#081B33] placeholder:text-slate-500 outline-none"
                   />
 
                   <button

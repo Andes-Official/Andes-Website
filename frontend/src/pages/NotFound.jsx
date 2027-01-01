@@ -63,7 +63,7 @@ const NotFound = () => {
           name="description"
           content="This page seems to have gone missing in the wash. Return to Andes Laundry Pune."
         />
-        <meta name="robots" content="noindex, follow" />
+        <meta name="robots" content="noindex, nofollow" />
       </Helmet>
 
       <div className="max-w-5xl mx-auto w-full">
@@ -201,11 +201,6 @@ const NotFound = () => {
           {/* Right: Editorial Copy & Recovery Actions */}
           <div className="lg:col-span-7 p-7 sm:p-10 lg:p-12 flex flex-col justify-between gap-8">
             <div className="space-y-4">
-              <div className="inline-flex items-center gap-2 max-w-full px-3 py-1 rounded-full bg-[#F6F4EF] border border-[#E5E1D8] text-xs font-mono text-[#526071] truncate">
-                <span className="text-[#0A6FD8] font-bold">GET</span>
-                <span className="truncate">{missingPath}</span>
-              </div>
-
               <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold text-[#081B33] tracking-[-0.035em] leading-[1.08]">
                 Looks like this page went missing in the wash.
               </h1>

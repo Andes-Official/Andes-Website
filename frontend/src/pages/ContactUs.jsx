@@ -31,10 +31,17 @@ const CONTACT_DETAILS = [
     icon: FaEnvelope,
   },
   {
-    label: "Registered office",
+    label: "Pune Dark Store & Operations Hub",
+    value: "7/1/A/28, Dnydeep Colony, Wanawari, Hingne Budrukh, Karvenagar, Pune, Maharashtra 411052",
+    helper: "Serving Kothrud, Karve Nagar, Bavdhan, Shivaji Nagar, Nanded City & 10 km Pune radius",
+    href: "https://www.google.com/maps/search/?api=1&query=7%2F1%2FA%2F28%2C%20Dnydeep%20Colony%2C%20Hingne%20Budrukh%2C%20Karvenagar%2C%20Pune%2C%20Maharashtra%20411052",
+    icon: FaMapMarkerAlt,
+  },
+  {
+    label: "Registered Corporate Office",
     value: "Lodha Supremus, Tower II, B-603, Wagle Industrial Estate, Thane West, Maharashtra 400604",
-    helper: "ANDES Services Private Limited · Serving Pune (411xxx)",
-    href: "https://maps.google.com/?q=Lodha+Supremus+Tower+II+Wagle+Industrial+Estate+Thane+West+400604",
+    helper: "ANDES Services Private Limited · Corporate & Legal Correspondence",
+    href: "https://www.google.com/maps/search/?api=1&query=Lodha%20Supremus%20Tower%20II%20Wagle%20Industrial%20Estate%20Thane%20West%20400604",
     icon: FaMapMarkerAlt,
   },
 ];
@@ -46,7 +53,9 @@ const SHREYA_CAPABILITIES = [
   "Seamless handoff to our local care team",
 ];
 
-const PUNE_LOCALITIES = [...Object.keys(PUNE_AREA_COORDS), "Other Pune area"];
+const PUNE_LOCALITIES = Array.from(
+  new Set([...Object.keys(PUNE_AREA_COORDS), "Baner", "Pashan", "Dhayari", "Other Pune area"])
+);
 
 const ContactUs = () => {
   const [form, setForm] = useState({ name: "", email: "", location: "Kothrud", message: "" });
@@ -378,7 +387,7 @@ const ContactUs = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                   <button
                     type="submit"
-                    className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-colors shadow-sm"
+                    className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full bg-[#0F6B3E] hover:bg-[#0B5531] text-white font-semibold text-sm transition-colors shadow-sm"
                   >
                     <FaWhatsapp size={15} />
                     <span>Send on WhatsApp</span>

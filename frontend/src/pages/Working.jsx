@@ -141,14 +141,21 @@ const Working = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
             <div className="lg:col-span-6">
               <div className="aspect-[16/11] rounded-3xl overflow-hidden bg-[#EAE5DB] shadow-[0_24px_60px_-24px_rgba(8,27,51,0.18)]">
+                <img
+                  src={washIronPhoto}
+                  alt="Andes doorstep laundry delivery in Pune"
+                  width="1200"
+                  height="825"
+                  className="w-full h-full object-cover scale-[1.02] sm:hidden"
+                />
                 <video
                   autoPlay
                   loop
                   muted
                   playsInline
-                  preload="metadata"
+                  preload="none"
                   poster={washIronPhoto}
-                  className="w-full h-full object-cover scale-[1.03]"
+                  className="hidden sm:block w-full h-full object-cover scale-[1.03]"
                 >
                   <source src="/media/delivery.mp4" type="video/mp4" />
                 </video>

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { FaStar, FaCheckCircle, FaExternalLinkAlt } from 'react-icons/fa';
 import { reviewsData } from '../data/reviewsData';
 
-const GOOGLE_REVIEW_URL = 'https://maps.app.goo.gl/vyhuTfA5ZEgF4wi48?g_st=iw';
+const GOOGLE_REVIEW_URL = 'https://maps.app.goo.gl/vyhuTfA5ZEgF4wi48';
 
 const CUSTOMER_META = [
   { area: 'Kothrud, Pune', service: 'Wash & Fold' },
@@ -22,6 +22,9 @@ const CustomerReviews = () => {
   const [featuredIdx, setFeaturedIdx] = useState(1);
   const featured = reviewsData[featuredIdx] || reviewsData[0];
   const featuredMeta = CUSTOMER_META[featuredIdx % CUSTOMER_META.length];
+  const otherReviews = reviewsData
+    .map((r, i) => ({ review: r, idx: i, meta: CUSTOMER_META[i % CUSTOMER_META.length] }))
+    .filter((x) => x.idx !== featuredIdx);
 
   return (
     <section>
@@ -124,32 +127,24 @@ const CustomerReviews = () => {
 
         {/* Hairline-Separated Customer Selector (5 cols) */}
         <div className="lg:col-span-5 divide-y divide-[#DFD9CC] border-y border-[#DFD9CC]">
-          {reviewsData.map((review, index) => {
-            const meta = CUSTOMER_META[index % CUSTOMER_META.length];
-            const active = index === featuredIdx;
+          {otherReviews.map(({ review, idx, meta }) => {
             return (
               <button
                 key={review.name}
                 type="button"
-                onClick={() => setFeaturedIdx(index)}
-                className={`w-full text-left py-4 px-3 -mx-3 rounded-xl transition-colors flex items-start justify-between gap-4 ${
-                  active ? 'bg-white/80' : 'hover:bg-white/40'
-                }`}
+                onClick={() => setFeaturedIdx(idx)}
+                className="w-full text-left py-4 px-3 -mx-3 rounded-xl transition-colors flex items-start justify-between gap-4 hover:bg-white/60"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-bold text-[#081B33]">{review.name}</span>
-                    <span className="text-[11px] font-mono text-[#8A8478]">{meta.area.split(',')[0]}</span>
+                    <span className="text-[11px] font-mono text-[#64748B]">{meta.area.split(',')[0]}</span>
                   </div>
                   <p className="text-xs text-[#526071] mt-1 line-clamp-2 leading-relaxed">
                     {review.text}
                   </p>
                 </div>
-                <span
-                  className={`mt-1 w-2 h-2 rounded-full shrink-0 transition-colors ${
-                    active ? 'bg-[#0A6FD8]' : 'bg-[#D8D2C5]'
-                  }`}
-                />
+                <span className="mt-1 w-2 h-2 rounded-full shrink-0 transition-colors bg-[#D8D2C5]" />
               </button>
             );
           })}

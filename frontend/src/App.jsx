@@ -194,6 +194,7 @@ function App() {
                 <Route path="/about/:personSlug" element={<AboutPage />} />
                 <Route path="/how-it-works" element={<Working />} />
                 <Route path="/working" element={<Navigate to="/how-it-works" replace />} />
+                <Route path="/terms" element={<Navigate to="/other" replace />} />
                 <Route path="/andes-assured" element={<AndesAssured />} />
                 <Route path="/pass" element={<AndesPassPage />} />
                 <Route path="/other" element={<TermsAndConditions />} />

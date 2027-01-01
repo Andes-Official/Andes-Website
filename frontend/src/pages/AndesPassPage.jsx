@@ -185,6 +185,7 @@ const AndesPassPage = () => {
                   loop
                   muted
                   playsInline
+                  preload="none"
                   className="w-full h-full object-contain"
                 />
                 <button
