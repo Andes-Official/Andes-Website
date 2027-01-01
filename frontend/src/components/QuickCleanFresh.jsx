@@ -8,14 +8,21 @@ const QuickCleanFresh = () => {
     <section className="relative bg-[#07172C] text-white overflow-hidden pt-32 pb-16 sm:pt-36 sm:pb-20 lg:pt-40 lg:pb-24">
       {/* Subtle Ambient Motion Backdrop */}
       <div className="absolute inset-0 overflow-hidden">
+        <img
+          src={washIronPhoto}
+          alt="Freshly steam-pressed garments at Andes Pune"
+          width="1200"
+          height="800"
+          className="w-full h-full object-cover object-center scale-[1.04] sm:hidden"
+        />
         <video
           autoPlay
           loop
           muted
           playsInline
-          preload="metadata"
+          preload="none"
           poster={washIronPhoto}
-          className="w-full h-full object-cover object-center scale-[1.08]"
+          className="hidden sm:block w-full h-full object-cover object-center scale-[1.08]"
         >
           <source src="/media/steam-press.mp4" type="video/mp4" />
         </video>

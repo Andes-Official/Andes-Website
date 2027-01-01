@@ -27,7 +27,7 @@ function escHtml(val) {
     .replace(/'/g, "&#39;");
 }
 
-function replaceMeta(html, attr, key, content, extraAttrs = "") {
+function replaceMeta(html, attr, key, content, extraAttrs = ' data-rh="true"') {
   const safe = escHtml(content);
   const re = new RegExp(
     `<meta\\s+${attr}="${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*>`,
@@ -43,7 +43,7 @@ function replaceMeta(html, attr, key, content, extraAttrs = "") {
 function replaceCanonical(html, url) {
   const safe = escHtml(url);
   const re = /<link\s+rel="canonical"[^>]*>/i;
-  const tag = `<link rel="canonical" href="${safe}" />`;
+  const tag = `<link rel="canonical" href="${safe}" data-rh="true" />`;
   if (re.test(html)) {
     return html.replace(re, tag);
   }
@@ -56,7 +56,7 @@ function replaceJsonLd(html, jsonLdObj) {
     return html.replace(re, "");
   }
   const serialized = JSON.stringify(jsonLdObj, null, 2).replace(/<\//g, "<\\/");
-  const tag = `<script type="application/ld+json" id="andes-route-schema">\n${serialized}\n  </script>`;
+  const tag = `<script type="application/ld+json" id="andes-route-schema" data-rh="true">\n${serialized}\n  </script>`;
   if (re.test(html)) {
     return html.replace(re, tag);
   }
@@ -167,7 +167,7 @@ ${buildFooterHtml()}
 function renderRouteHtml(baseHtml, opts) {
   const canonicalUrl = `${CANONICAL_ORIGIN}${opts.path === "/" ? "/" : opts.path}`;
   let out = baseHtml;
-  out = out.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escHtml(opts.title)}</title>`);
+  out = out.replace(/<title>[\s\S]*?<\/title>/i, `<title data-rh="true">${escHtml(opts.title)}</title>`);
   out = replaceMeta(out, "name", "title", opts.title);
   out = replaceMeta(out, "name", "description", opts.description);
   out = replaceMeta(

@@ -80,6 +80,15 @@ const sections = [
     },
     {
         number: "08",
+        title: "Cookies & Analytics",
+        icon: FaShieldAlt,
+        content: [
+            "We use cookies and analytics services including Google Analytics, Meta Pixel, and Amplitude to understand site traffic, improve performance, and measure campaign effectiveness.",
+            "You can manage, restrict, or delete cookies anytime through your browser settings. Disabling certain cookies will not block core laundry booking or order tracking."
+        ]
+    },
+    {
+        number: "08",
         title: "Contact & Support",
         icon: FaEnvelope,
         content: [

@@ -41,18 +41,18 @@ export const DEFAULT_ANDES_PASS = {
     },
     {
       feature: 'Pickup & Delivery Charges',
-      regular: '₹30 on orders ₹149 to ₹300; free only above ₹300',
-      pass: 'Free pickup & delivery on all orders above ₹149',
+      regular: '₹30 on orders ₹149 to ₹299; free on ₹300+',
+      pass: 'Free pickup & delivery on all orders ₹149+',
     },
     {
       feature: 'Wash Type',
-      regular: 'Mixed wash if load is high',
-      pass: '100% separate wash',
+      regular: '100% separate RO-water wash (standard queue)',
+      pass: 'Priority 100% separate RO-water wash',
     },
     {
       feature: 'Steam Ironing',
       regular: '₹15 per cloth',
-      pass: 'Free steam ironing upgrade, ₹10 per cloth',
+      pass: 'Steam ironing at ₹10 per cloth (normally ₹15)',
     },
     {
       feature: 'Customer Support',
@@ -61,7 +61,7 @@ export const DEFAULT_ANDES_PASS = {
     },
     {
       feature: 'Pickup & Delivery Slots',
-      regular: 'Fixed 6 to 10 slot only',
+      regular: 'Fixed slot: 6 PM to 10 PM',
       pass: 'Priority slots (preferred timing)',
     },
     {

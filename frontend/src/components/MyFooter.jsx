@@ -72,7 +72,7 @@ const MyFooter = () => {
                 <FaMapMarkerAlt className="text-slate-500 mt-1 shrink-0" />
                 <span>
                   <strong className="text-slate-200 font-semibold">Registered Office:</strong>{" "}
-                  Lodha Supremus, Tower II, B-603, Wagle Industrial Estate, Thane West, Maharashtra 400604
+                  Lodha Supremus, Tower II, <span className="whitespace-nowrap">B&#8209;603</span>, Wagle Industrial Estate, Thane West, Maharashtra 400604
                 </span>
               </li>
               <li className="flex items-center gap-3">
@@ -144,7 +144,7 @@ const MyFooter = () => {
           <div className="grid grid-cols-2 gap-6 sm:contents">
           {/* Column 2: Company */}
           <div className="lg:col-span-2">
-            <h4 className="font-display text-white font-bold text-sm mb-4">Company</h4>
+            <h3 className="font-display text-white font-bold text-sm mb-4">Company</h3>
             <ul className="space-y-2.5 text-sm text-slate-400">
               <li>
                 <Link to="/about" className="hover:text-white transition-colors">
@@ -168,10 +168,8 @@ const MyFooter = () => {
               </li>
               <li>
                 <a
-                  href="https://docs.google.com/forms/d/e/1FAIpQLSfz3SVf8P3Wknst4ySpVrTamafRS1FldXWoWv5CtP1oAMCGHA/viewform?usp=sharing"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-white transition-colors"
+                  href="mailto:care@andes.co.in?subject=Careers%20at%20Andes"
+                  className="inline-block py-1 hover:text-white transition-colors"
                 >
                   Careers
                 </a>
@@ -181,7 +179,7 @@ const MyFooter = () => {
 
           {/* Column 3: Support & Legal */}
           <div className="lg:col-span-2">
-            <h4 className="font-display text-white font-bold text-sm mb-4">Support</h4>
+            <h3 className="font-display text-white font-bold text-sm mb-4">Support</h3>
             <ul className="space-y-2.5 text-sm text-slate-400">
               <li>
                 <Link to="/andes-assured" className="hover:text-white transition-colors">
@@ -194,12 +192,17 @@ const MyFooter = () => {
                 </Link>
               </li>
               <li>
-                <Link to="/other" className="hover:text-white transition-colors">
+                <Link to="/other" className="inline-flex items-center min-h-[28px] hover:text-white transition-colors">
                   Terms &amp; damage policy
                 </Link>
               </li>
               <li>
-                <Link to="/privacypolicy" className="hover:text-white transition-colors">
+                <Link to="/other#refunds" className="inline-flex items-center min-h-[28px] hover:text-white transition-colors">
+                  Refund &amp; cancellation policy
+                </Link>
+              </li>
+              <li>
+                <Link to="/privacypolicy" className="inline-flex items-center min-h-[28px] hover:text-white transition-colors">
                   Privacy policy
                 </Link>
               </li>
@@ -210,29 +213,34 @@ const MyFooter = () => {
           {/* Column 4: Newsletter & Official App Store Badges */}
           <div className="lg:col-span-4 space-y-6">
             <div>
-              <h4 className="font-display text-white font-bold text-sm mb-2">Stay updated</h4>
+              <h3 className="font-display text-white font-bold text-sm mb-2">Stay updated</h3>
               <p className="text-sm text-slate-400 mb-3.5">
                 Occasional Pune offers and seasonal care tips.
               </p>
               <form className="flex" onSubmit={handleSubscribe}>
+                <label htmlFor="footer-newsletter-email" className="sr-only">Email address</label>
                 <input
+                  id="footer-newsletter-email"
                   type="email"
                   placeholder="Enter your email"
-                  className="bg-white/[0.06] text-white px-4 py-2.5 rounded-l-xl w-full text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0A6FD8] border border-white/10 placeholder:text-slate-500"
+                  className="bg-white/[0.06] text-white px-4 py-2.5 rounded-l-xl w-full text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0A6FD8] border border-white/10 placeholder:text-slate-400"
                   required
                 />
                 <button
                   type="submit"
                   aria-label="Subscribe"
-                  className="bg-[#0A6FD8] text-white px-4 py-2.5 rounded-r-xl hover:bg-[#0859B0] transition-colors shrink-0"
+                  className="bg-[#0859B0] text-white px-4 py-2.5 rounded-r-xl hover:bg-[#06478E] transition-colors shrink-0"
                 >
                   <FaPaperPlane size={12} />
                 </button>
               </form>
+              <p className="text-[11px] text-slate-400 mt-2">
+                Unsubscribe anytime. See our <Link to="/privacypolicy" className="underline hover:text-white">Privacy Policy</Link>.
+              </p>
             </div>
 
             <div>
-              <h4 className="font-display text-white font-bold text-sm mb-3">Get the Andes app</h4>
+              <h3 className="font-display text-white font-bold text-sm mb-3">Get the Andes app</h3>
               <div className="flex flex-wrap items-center gap-2.5">
                 <a
                   href="https://apps.apple.com/in/app/andes/id6747010488"

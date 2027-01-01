@@ -104,9 +104,42 @@ const Navbar = () => {
   }, [currentUser?.uid]);
 
   const isActive = (path) => location.pathname === path;
-  const DARK_HERO_ROUTES = ["/", "/how-it-works", "/andes-assured", "/pass", "/about", "/contact", "/other", "/privacypolicy"];
-  const isHeroOverlay = DARK_HERO_ROUTES.includes(location.pathname) && !scrolled && !isOpen;
+  const DARK_HERO_ROUTES = [
+    "/",
+    "/how-it-works",
+    "/andes-assured",
+    "/pass",
+    "/about",
+    "/contact",
+    "/other",
+    "/terms",
+    "/privacypolicy",
+    "/laundry-in-kothrud",
+    "/laundry-in-karve-nagar",
+    "/laundry-in-bavdhan",
+    "/laundry-in-shivaji-nagar",
+    "/laundry-in-nanded-city",
+    "/dry-cleaning-in-pune",
+    "/shoe-care-in-pune",
+  ];
+  const isDarkHeroRoute =
+    DARK_HERO_ROUTES.includes(location.pathname) ||
+    location.pathname.startsWith("/about/");
+  const isHeroOverlay = isDarkHeroRoute && !scrolled && !isOpen;
   const closeMenu = () => setIsOpen(false);
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.body.dataset.mobileMenuOpen = isOpen ? "true" : "false";
+    }
+    if (!isOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isOpen]);
   const handleNavClick = (path) => {
     closeMenu();
     if (location.pathname === path) {

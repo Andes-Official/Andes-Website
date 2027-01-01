@@ -1482,7 +1482,12 @@ const TeamIceCard = ({
             onDoubleClick={handleCopyShareLink}
             className="font-display text-base sm:text-lg font-bold text-[#081B33] leading-snug truncate select-none"
           >
-            {member.name}
+            <a
+              href={member.slug ? `/about/${member.slug}` : '#team'}
+              className="hover:text-[#0859B0] transition-colors"
+            >
+              {member.name}
+            </a>
           </h3>
           <p className="text-xs sm:text-sm text-[#526071] mt-0.5 truncate">{member.title}</p>
         </div>

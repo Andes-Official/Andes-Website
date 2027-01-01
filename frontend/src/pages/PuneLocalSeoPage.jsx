@@ -107,10 +107,10 @@ const PuneLocalSeoPage = ({ routePath }) => {
 
             <div className="flex flex-wrap items-center gap-3 pt-2" data-amp-section="local_seo_hero">
               <Link
-                to="/order"
+                to="/services"
                 data-amp-event="CTA Clicked"
                 data-amp-tag={`seo_book_${page.slug}`}
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#1390f1] hover:bg-[#0A6FD8] text-white font-semibold text-sm shadow-lg transition-all"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#0859B0] hover:bg-[#06478E] text-white font-semibold text-sm shadow-lg transition-all"
               >
                 <span>Book Doorstep Pickup</span>
                 <FaArrowRight size={12} />
@@ -151,11 +151,11 @@ const PuneLocalSeoPage = ({ routePath }) => {
               </div>
               <div className="flex items-center gap-2">
                 <FaCheckCircle className="text-[#7CC4FF] shrink-0" />
-                <span>Min Order ₹150</span>
+                <span>Min Order ₹149</span>
               </div>
               <div className="flex items-center gap-2">
                 <FaPhoneAlt className="text-emerald-400 shrink-0" />
-                <span>24×7 Support</span>
+                <span>24×7 AI Support</span>
               </div>
             </div>
           </div>
@@ -222,15 +222,15 @@ const PuneLocalSeoPage = ({ routePath }) => {
                     <h3 className="font-display text-lg font-bold text-[#081B33]">
                       {svc.name}
                     </h3>
-                    <span className="px-3 py-1 rounded-full bg-[#0A6FD8]/10 text-[#0A6FD8] text-xs font-bold tabular-nums">
+                    <span className="px-3 py-1 rounded-full bg-[#0859B0]/10 text-[#074E9C] text-xs font-bold tabular-nums">
                       {svc.price}
                     </span>
                   </div>
                   <p className="text-sm text-[#475569] leading-relaxed">{svc.detail}</p>
                 </div>
                 <Link
-                  to="/order"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#081B33] hover:text-[#0A6FD8] transition-colors"
+                  to="/services"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#081B33] hover:text-[#0859B0] transition-colors"
                 >
                   <span>Schedule pickup</span>
                   <FaArrowRight size={10} />
@@ -246,15 +246,15 @@ const PuneLocalSeoPage = ({ routePath }) => {
                 Andes Pass · ₹49 New Year's Eve Special (Regular ₹99 · 30 Days)
               </p>
               <h3 className="font-display text-xl sm:text-2xl font-bold">
-                Free pickup &amp; delivery on orders above ₹149 + priority slots
+                Free pickup &amp; delivery on orders ₹149+ &amp; priority slots
               </h3>
               <p className="text-sm text-slate-300">
-                Built for students, working professionals, and families across {page.areaName} &amp; Pune — includes eco-friendly chemicals, separate washing &amp; drying, free steam ironing upgrade, 24×7 support, and 120-min issue resolution.
+                Built for students, working professionals, and families {page.areaName.toLowerCase() === "pune" ? "across Pune" : `across ${page.areaName} & Pune`} — includes eco-friendly chemicals, separate washing &amp; drying, steam ironing at ₹10/cloth (normally ₹15), 24×7 AI support, and 120-min issue resolution.
               </p>
             </div>
             <Link
               to="/pass"
-              className="shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#1390f1] hover:bg-[#0A6FD8] text-white font-semibold text-sm transition-colors"
+              className="shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#0859B0] hover:bg-[#06478E] text-white font-semibold text-sm transition-colors"
             >
               <span>Explore Andes Pass</span>
               <FaArrowRight size={12} />
@@ -288,7 +288,15 @@ const PuneLocalSeoPage = ({ routePath }) => {
                 Also serving nearby Pune neighbourhoods within 10 km
               </p>
               <p className="text-sm text-[#475569]">
-                {page.nearbyAreas.join(" · ")} · Paud Road · Sinhagad Road · Pashan · Baner · Dhayari
+                {Array.from(
+                  new Set(
+                    [...page.nearbyAreas, "Paud Road", "Sinhagad Road", "Pashan", "Baner", "Dhayari"]
+                      .map((a) => String(a || "").trim())
+                      .filter(Boolean)
+                  )
+                ).filter((item, idx, arr) =>
+                  arr.findIndex((x) => x.toLowerCase().replace(/\s+/g, "") === item.toLowerCase().replace(/\s+/g, "")) === idx
+                ).join(" · ")}
               </p>
             </div>
           </div>

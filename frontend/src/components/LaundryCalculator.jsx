@@ -143,7 +143,7 @@ const LaundryCalculator = () => {
                 onChange={(e) => setHourlyWage(Number(e.target.value))}
                 className="w-full accent-brand cursor-pointer"
               />
-              <div className="flex justify-between text-[11px] font-medium text-slate-400">
+              <div className="flex justify-between text-[11px] font-medium text-slate-600">
                 <span>₹100/hr</span>
                 <span>₹1,000/hr</span>
                 <span>₹2,000/hr</span>
@@ -165,7 +165,7 @@ const LaundryCalculator = () => {
                 </p>
                 <p className="font-display text-3xl sm:text-4xl font-extrabold text-[#0B2545] mt-2 tabular-nums">
                   {results.hoursSavedMonthly} hrs
-                  <span className="text-sm font-semibold text-slate-500 ml-1">/ month</span>
+                  <span className="text-sm font-semibold text-slate-600 ml-1">/month</span>
                 </p>
               </div>
 
@@ -175,7 +175,7 @@ const LaundryCalculator = () => {
                 </p>
                 <p className="font-display text-3xl sm:text-4xl font-extrabold text-emerald-900 mt-2 tabular-nums">
                   ₹{fmt(results.monthlySavings > 0 ? results.monthlySavings : results.monthlyAndesCost)}
-                  <span className="text-sm font-semibold text-emerald-700/80 ml-1">/ month</span>
+                  <span className="text-sm font-semibold text-emerald-700 ml-1">/month</span>
                 </p>
               </div>
             </div>

@@ -929,13 +929,13 @@ const NewServicePage = () => {
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#7CC4FF] font-semibold">
-                      <FaCrown size={9} /> Monthly Passes · From ₹{lowestPassPrice}
+                      <FaCrown size={9} /> Andes Pass · From ₹{lowestPassPrice}
                     </p>
                     <p className="font-display text-[13.5px] font-bold leading-snug mt-0.5">
-                      Dry cleaning + bonus ironing included
+                      Free delivery ₹149+ &amp; ₹10 steam iron
                     </p>
                     <p className="text-[11px] text-slate-300 mt-0.5">
-                      Save up to 35% every month vs pay-per-order
+                      Monthly plans (from ₹499) save up to 33% vs pay-per-order
                     </p>
                   </div>
                   <FaArrowRight

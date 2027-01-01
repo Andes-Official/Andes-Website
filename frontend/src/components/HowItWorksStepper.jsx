@@ -9,7 +9,7 @@ const STEPS = [
   {
     num: '02',
     title: 'We collect',
-    description: 'Our Andes rider picks up your laundry at your chosen 3-hour slot with OTP handover.',
+    description: 'Our Andes rider picks up your laundry at your chosen 4-hour slot (18:00–22:00) with OTP handover.',
   },
   {
     num: '03',

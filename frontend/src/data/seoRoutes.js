@@ -22,7 +22,7 @@ export const PUNE_DARK_STORE = {
   latitude: 18.49,
   longitude: 73.8165,
   mapsUrl:
-    "https://maps.google.com/?q=7/1/A/28,+Dnydeep+Colony,+Hingne+Budrukh,+Karvenagar,+Pune,+Maharashtra+411052",
+    "https://www.google.com/maps/search/?api=1&query=7%2F1%2FA%2F28%2C%20Dnydeep%20Colony%2C%20Hingne%20Budrukh%2C%20Karvenagar%2C%20Pune%2C%20Maharashtra%20411052",
 };
 
 export const CORPORATE_OFFICE = {
@@ -98,7 +98,7 @@ export function buildOrganizationSchema() {
     url: `${CANONICAL_ORIGIN}/`,
     logo: {
       "@type": "ImageObject",
-      url: `${CANONICAL_ORIGIN}/og-image.jpg`,
+      url: `${CANONICAL_ORIGIN}/apple-touch-icon.png`,
     },
     email: SUPPORT_EMAIL,
     telephone: SUPPORT_PHONE_SCHEMA,
@@ -130,12 +130,12 @@ export function buildLocalBusinessSchema(overrides = {}) {
     slogan: BRAND_TAGLINE,
     description:
       overrides.description ||
-      "No laundry load with Andes on board. Doorstep laundry, wash & fold, steam press, dry cleaning, and shoe care across Kothrud, Karve Nagar, Bavdhan, Shivaji Nagar, Nanded City, and nearby Pune within 10 km. Back in 24 hours (or 4-hour Andes Instant), 100% separate RO-water wash drums, minimum order ₹150.",
+      "No laundry load with Andes on board. Doorstep laundry, wash & fold, steam press, dry cleaning, and shoe care across Kothrud, Karve Nagar, Bavdhan, Shivaji Nagar, Nanded City, and nearby Pune within 10 km. Back in 24 hours (or 4-hour Andes Instant), 100% separate RO-water wash drums, minimum order ₹149.",
     image: `${CANONICAL_ORIGIN}/og-image.jpg`,
     url: overrides.url || `${CANONICAL_ORIGIN}/`,
     telephone: SUPPORT_PHONE_SCHEMA,
     email: SUPPORT_EMAIL,
-    priceRange: "₹10 - ₹999",
+    priceRange: "₹9 - ₹999",
     parentOrganization: { "@id": `${CANONICAL_ORIGIN}/#organization` },
     address: {
       "@type": "PostalAddress",
@@ -333,7 +333,7 @@ export const LOCAL_SEO_PAGES = {
     eyebrow: "Kothrud, Pune · 411038 · Back in 24 Hours",
     title: "Laundry & Dry Cleaning in Kothrud, Pune — Back in 24 Hours | Andes",
     description:
-      "No laundry load with Andes on board. Doorstep laundry, wash & fold (₹59/kg), steam press (₹10/pc), dry cleaning & shoe care in Kothrud, Paud Road & Vanaz. Back in 24 hours, min order ₹150.",
+      "No laundry load with Andes on board. Doorstep laundry, wash & fold (₹59/kg), steam press (₹10/pc), dry cleaning & shoe care in Kothrud, Paud Road & Vanaz. Back in 24 hours, min order ₹149.",
     h1: "Laundry & Dry Cleaning in Kothrud, Pune",
     h1Accent: "Back at your door in 24 hours.",
     heroSubtitle:
@@ -358,7 +358,7 @@ export const LOCAL_SEO_PAGES = {
       },
       {
         title: "Built for Kothrud Families & MIT Students",
-        body: "From weekly family wash-and-fold loads to hostel beds, crisp office shirts, ethnic sarees, and white sneakers — order from ₹150 minimum with zero bucket hassle.",
+        body: "From weekly family wash-and-fold loads to hostel beds, crisp office shirts, ethnic sarees, and white sneakers — order from ₹149 minimum with zero bucket hassle.",
       },
       {
         title: "100% Separate Wash & Steam Ironing",
@@ -384,7 +384,7 @@ export const LOCAL_SEO_PAGES = {
       },
       {
         q: "What is the minimum order value for Kothrud laundry pickup?",
-        a: "The minimum order value is ₹150. With an active Andes Pass (₹49 New Year's Eve Special, regular ₹99 for 30 days), you get free pickup & delivery on all orders above ₹149, plus priority slots and free steam-iron upgrade perks.",
+        a: "The minimum order value is ₹149. With an active Andes Pass (₹49 New Year's Eve Special, regular ₹99 for 30 days), you get free pickup & delivery on all orders above ₹149, plus priority slots and free steam-iron upgrade perks.",
       },
       {
         q: "Are my clothes washed separately from other Kothrud orders?",
@@ -407,7 +407,7 @@ export const LOCAL_SEO_PAGES = {
     eyebrow: "Karve Nagar & Hingne Budrukh · 411052 · Home of Andes Pune Dark Store",
     title: "Laundry & Dry Cleaning in Karve Nagar, Pune — Back in 24 Hours | Andes",
     description:
-      "Doorstep laundry, dry cleaning, steam ironing & shoe care in Karve Nagar & Hingne Budrukh (411052), Pune. Operated directly from our Karvenagar dark store — back in 24 hours, min order ₹150.",
+      "Doorstep laundry, dry cleaning, steam ironing & shoe care in Karve Nagar & Hingne Budrukh (411052), Pune. Operated directly from our Karvenagar dark store — back in 24 hours, min order ₹149.",
     h1: "Laundry & Dry Cleaning in Karve Nagar, Pune",
     h1Accent: "Right from our Karvenagar dark store in 24 hours.",
     heroSubtitle:
@@ -436,7 +436,7 @@ export const LOCAL_SEO_PAGES = {
       },
       {
         title: "Loved by Karve Nagar Families & Cummins Students",
-        body: "Separate RO-water washing, transparent per-kg & per-piece pricing starting at ₹10 steam press, and ₹150 minimum order value.",
+        body: "Separate RO-water washing, transparent per-kg & per-piece pricing starting at ₹10 steam press, and ₹149 minimum order value.",
       },
     ],
     services: [
@@ -458,7 +458,7 @@ export const LOCAL_SEO_PAGES = {
       },
       {
         q: "How much does laundry cost in Karve Nagar with Andes?",
-        a: "Wash & Fold starts at ₹59/kg, Wash & Iron at ₹89/kg, Steam Ironing at ₹10/piece, and Dry Cleaning from ₹49. Minimum order is ₹150, and Andes Pass (₹49 New Year's Eve Special) unlocks free pickup & delivery above ₹149.",
+        a: "Wash & Fold starts at ₹59/kg, Wash & Iron at ₹89/kg, Steam Ironing at ₹10/piece, and Dry Cleaning from ₹49. Minimum order is ₹149, and Andes Pass (₹49 New Year's Eve Special) unlocks free pickup & delivery above ₹149.",
       },
       {
         q: "How long does standard laundry delivery take in Karve Nagar?",
@@ -481,7 +481,7 @@ export const LOCAL_SEO_PAGES = {
     eyebrow: "Bavdhan & Chandani Chowk · 411021 · Back in 24 Hours",
     title: "Laundry & Dry Cleaning in Bavdhan, Pune — Back in 24 Hours | Andes",
     description:
-      "Doorstep laundry, wash & fold, steam press, dry cleaning & shoe care in Bavdhan, NDA Road & Chandani Chowk, Pune (411021). 100% separate RO wash, back in 24 hours, min order ₹150.",
+      "Doorstep laundry, wash & fold, steam press, dry cleaning & shoe care in Bavdhan, NDA Road & Chandani Chowk, Pune (411021). 100% separate RO wash, back in 24 hours, min order ₹149.",
     h1: "Laundry & Dry Cleaning in Bavdhan, Pune",
     h1Accent: "Doorstep pickup, back crisp in 24 hours.",
     heroSubtitle:
@@ -534,7 +534,7 @@ export const LOCAL_SEO_PAGES = {
       },
       {
         q: "How do I book a pickup in Bavdhan?",
-        a: "Book in 30 seconds on the Andes App (iOS & Android) or right here on andes.co.in. Minimum order is ₹150.",
+        a: "Book in 30 seconds on the Andes App (iOS & Android) or right here on andes.co.in. Minimum order is ₹149.",
       },
     ],
     relatedPaths: [
@@ -553,7 +553,7 @@ export const LOCAL_SEO_PAGES = {
     eyebrow: "Shivaji Nagar, FC Road & Deccan · 411005 · Back in 24 Hours",
     title: "Laundry & Dry Cleaning in Shivaji Nagar, Pune — Back in 24 Hours | Andes",
     description:
-      "Fast 24-hour doorstep laundry, dry cleaning, steam ironing & sneaker care in Shivaji Nagar, FC Road, JM Road, Model Colony, Deccan & Erandwane, Pune. Min order ₹150.",
+      "Fast 24-hour doorstep laundry, dry cleaning, steam ironing & sneaker care in Shivaji Nagar, FC Road, JM Road, Model Colony, Deccan & Erandwane, Pune. Min order ₹149.",
     h1: "Laundry & Dry Cleaning in Shivaji Nagar, Pune",
     h1Accent: "Fresh clothes across Central Pune in 24 hours.",
     heroSubtitle:
@@ -579,7 +579,7 @@ export const LOCAL_SEO_PAGES = {
         body: "From Fergusson & BMCC hostel wardrobes to SB Road office formals and Model Colony family loads — transparent rates starting at ₹59/kg and ₹10 steam press.",
       },
       {
-        title: "24-Hour Delivery & 24×7 Support",
+        title: "24-Hour Delivery & 24×7 AI Support",
         body: "Your clothes come back clean, folded, or steam-pressed in 24 hours (or 4h Instant), backed by Shreya AI and our Pune care team.",
       },
     ],
@@ -625,7 +625,7 @@ export const LOCAL_SEO_PAGES = {
     eyebrow: "Nanded City & Sinhagad Road · 411041 / 411068 · Back in 24 Hours",
     title: "Laundry & Dry Cleaning in Nanded City, Pune — Back in 24 Hours | Andes",
     description:
-      "Doorstep laundry, wash & fold, steam ironing, dry cleaning & shoe care in Nanded City, Sinhagad Road & Dhayari, Pune (411041 / 411068). Separate RO wash, back in 24 hours, min order ₹150.",
+      "Doorstep laundry, wash & fold, steam ironing, dry cleaning & shoe care in Nanded City, Sinhagad Road & Dhayari, Pune (411041 / 411068). Separate RO wash, back in 24 hours, min order ₹149.",
     h1: "Laundry & Dry Cleaning in Nanded City, Pune",
     h1Accent: "Township doorstep pickup, back in 24 hours.",
     heroSubtitle:
@@ -648,7 +648,7 @@ export const LOCAL_SEO_PAGES = {
       },
       {
         title: "Built for Township Families & Busy Weekdays",
-        body: "No laundry load with Andes on board — hand over weekly wash-and-fold, school uniforms, festive sarees, curtains, and sneakers from ₹150 minimum order.",
+        body: "No laundry load with Andes on board — hand over weekly wash-and-fold, school uniforms, festive sarees, curtains, and sneakers from ₹149 minimum order.",
       },
       {
         title: "100% Separate Wash & Eco-Friendly Chemicals",
@@ -674,7 +674,7 @@ export const LOCAL_SEO_PAGES = {
       },
       {
         q: "What is the minimum order value for Nanded City?",
-        a: "Minimum order value is ₹150. Activate Andes Pass (₹49 New Year's Eve Special, regular ₹99/30 days) for free pickup & delivery on all orders above ₹149 and priority slots.",
+        a: "Minimum order value is ₹149. Activate Andes Pass (₹49 New Year's Eve Special, regular ₹99/30 days) for free pickup & delivery on all orders above ₹149 and priority slots.",
       },
       {
         q: "Do you clean heavy curtains and blankets for Nanded City apartments?",
@@ -697,7 +697,7 @@ export const LOCAL_SEO_PAGES = {
     eyebrow: "Specialist Dry Cleaning · Kothrud, Karve Nagar & 10 km Pune Radius",
     title: "Dry Cleaning in Pune — Doorstep Pickup in Kothrud & Karve Nagar | Andes",
     description:
-      "Premium doorstep dry cleaning in Pune for silk sarees (₹149), blazers (₹249), suits, ethnic & winter wear. Serving Kothrud, Karve Nagar, Bavdhan, Shivaji Nagar & Nanded City. Min order ₹150.",
+      "Premium doorstep dry cleaning in Pune for silk sarees (₹149), blazers (₹249), suits, ethnic & winter wear. Serving Kothrud, Karve Nagar, Bavdhan, Shivaji Nagar & Nanded City. Min order ₹149.",
     h1: "Dry Cleaning in Pune",
     h1Accent: "Doorstep pickup in Kothrud, Karve Nagar & nearby Pune.",
     heroSubtitle:
@@ -733,12 +733,12 @@ export const LOCAL_SEO_PAGES = {
       { name: "Blazer & Suit Dry Clean", price: "₹249", detail: "Structured shoulder pressing and odour/stain removal for corporate & wedding suits." },
       { name: "Ethnic & Wedding Wear", price: "From ₹199", detail: "Lehengas, sherwanis, anarkalis & heavy dupattas cleaned and packed safely." },
       { name: "Winter Jackets & Coats", price: "From ₹199", detail: "Puffers, woollen overcoats, hoodies & suede/leather jacket care." },
-      { name: "Curtains & Blankets", price: "From ₹80", detail: "Deep dust & allergen removal for heavy drapes, quilts & comforters." },
+      { name: "Blankets & Curtains", price: "Blankets ₹80 · Curtains ₹149", detail: "Deep dust & allergen removal for heavy drapes, quilts & comforters." },
     ],
     faqs: [
       {
         q: "How much does dry cleaning cost in Pune with Andes?",
-        a: "Dry cleaning starts at ₹49 for everyday garments, ₹149 for sarees, and ₹249 for blazers. Minimum order value is ₹150, with free pickup & delivery above ₹149 for Andes Pass holders.",
+        a: "Dry cleaning starts at ₹49 for everyday garments, ₹149 for sarees, and ₹249 for blazers. Minimum order value is ₹149, with free pickup & delivery above ₹149 for Andes Pass holders.",
       },
       {
         q: "Which Pune areas do you offer doorstep dry cleaning pickup in?",
@@ -802,10 +802,10 @@ export const LOCAL_SEO_PAGES = {
     services: [
       { name: "White Sneaker Deep Clean", price: "From ₹199", detail: "Upper, tongue, laces, insole & midsole brightening for everyday white kicks." },
       { name: "Sports & Running Shoes", price: "From ₹199", detail: "Sweat, mud & odour removal safe for knit mesh and cushioned soles." },
-      { name: "Suede & Nubuck Care", price: "From ₹299", detail: "Dry-brush nap restoration and gentle stain lift without water damage." },
-      { name: "Formal Leather Shoes", price: "From ₹249", detail: "Deep clean, conditioning & rich polish for office and occasion leather pairs." },
+      { name: "Sandals & Crocs Care", price: "From ₹299", detail: "Dry-brush nap restoration and gentle stain lift without water damage." },
+      { name: "Loafers & Sneakers", price: "From ₹249", detail: "Deep clean, conditioning & rich polish for office and occasion leather pairs." },
       { name: "Canvas & Casual Loafers", price: "From ₹199", detail: "Colour-safe hand cleaning to remove scuffs and grime." },
-      { name: "Combo with Doorstep Laundry", price: "From ₹150 min", detail: "Add your shoes to any regular 24-hour Pune laundry pickup in one tap." },
+      { name: "Combo with Doorstep Laundry", price: "From ₹149 min", detail: "Add your shoes to any regular 24-hour Pune laundry pickup in one tap." },
     ],
     faqs: [
       {
@@ -881,7 +881,7 @@ export const HOME_FAQS = [
   },
   {
     q: "What is the minimum order value and how does Andes Pass work?",
-    a: "Minimum order value is ₹150. Andes Pass (₹49 New Year's Eve Special, regular ₹99 for 30 days) gives you free pickup & delivery on orders above ₹149, priority slots, separate wash, free steam ironing upgrade, and 120-min issue resolution.",
+    a: "Minimum order value is ₹149. Andes Pass (₹49 New Year's Eve Special, regular ₹99 for 30 days) gives you free pickup & delivery on orders above ₹149, priority slots, separate wash, free steam ironing upgrade, and 120-min issue resolution.",
   },
   {
     q: "How do pickup and delivery OTP handovers work?",
@@ -899,13 +899,13 @@ export const CORE_PUBLIC_ROUTES = [
     path: "/",
     title: "Andes Laundry Pune — Laundry, Dry Cleaning & Shoe Care in Kothrud & Karve Nagar",
     description:
-      "No laundry load with Andes on board. Doorstep laundry, steam ironing, dry cleaning & shoe care in Kothrud, Karve Nagar, Bavdhan, Shivaji Nagar, Nanded City & Pune. Back in 24 hours, separate RO wash, min order ₹150.",
+      "No laundry load with Andes on board. Doorstep laundry, steam ironing, dry cleaning & shoe care in Kothrud, Karve Nagar, Bavdhan, Shivaji Nagar, Nanded City & Pune. Back in 24 hours, separate RO wash, min order ₹149.",
     ogImage: `${CANONICAL_ORIGIN}/og-image.jpg`,
     ogImageAlt: "Andes Laundry — No laundry load with Andes on board | Pune Doorstep Laundry, Dry Cleaning & Shoe Care",
     themeColor: "#0A6FD8",
     h1: "No laundry load with Andes on board — Doorstep Laundry, Dry Cleaning & Shoe Care in Pune",
     intro:
-      "Back in 24 hours across Kothrud, Karve Nagar, Hingne Budrukh, Bavdhan, Shivaji Nagar, Nanded City, Warje, Paud Road, Erandwane, Deccan Gymkhana, Sinhagad Road, Pashan, Baner & Dhayari. Separate RO-water drums, eco-friendly chemicals, Wash & Fold ₹59/kg, Wash & Iron ₹89/kg, Steam Press ₹10/pc, Dry Cleaning from ₹49, Shoe Care from ₹199. Minimum order ₹150.",
+      "Back in 24 hours across Kothrud, Karve Nagar, Hingne Budrukh, Bavdhan, Shivaji Nagar, Nanded City, Warje, Paud Road, Erandwane, Deccan Gymkhana, Sinhagad Road, Pashan, Baner & Dhayari. Separate RO-water drums, eco-friendly chemicals, Wash & Fold ₹59/kg, Wash & Iron ₹89/kg, Steam Press ₹10/pc, Dry Cleaning from ₹49, Shoe Care from ₹199. Minimum order ₹149.",
     jsonLd: {
       "@context": "https://schema.org",
       "@graph": [
@@ -934,7 +934,7 @@ export const CORE_PUBLIC_ROUTES = [
     themeColor: "#0A6FD8",
     h1: "Doorstep Laundry, Dry Cleaning & Shoe Care Pricing in Pune",
     intro:
-      "Transparent per-kg and per-piece rates across Kothrud, Karve Nagar, Bavdhan, Shivaji Nagar, Nanded City & nearby Pune. 24-hour Standard or 4-hour Andes Instant turnaround. Minimum order ₹150.",
+      "Transparent per-kg and per-piece rates across Kothrud, Karve Nagar, Bavdhan, Shivaji Nagar, Nanded City & nearby Pune. 24-hour Standard or 4-hour Andes Instant turnaround. Minimum order ₹149.",
     jsonLd: {
       "@context": "https://schema.org",
       "@graph": [
