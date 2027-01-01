@@ -261,8 +261,41 @@ const MyFooter = () => {
 
       {/* Bottom Bar */}
       <div className="border-t border-white/10 bg-[#051223]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-slate-400">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col lg:flex-row justify-between items-center gap-3.5 text-xs text-slate-400">
           <p>© {currentYear} ANDES Services Private Limited. All rights reserved.</p>
+
+          <a
+            href="https://rezonna.com/?utm_source=andes&utm_medium=footer"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Shreya AI powered by Rezonna (opens in a new tab)"
+            className="group inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-white/10 bg-[#0A0809]/45 hover:border-[#FD4402]/50 hover:bg-[#0A0809]/75 transition-all"
+          >
+            <span
+              className="w-1.5 h-1.5 rounded-full bg-[#FD4402] shrink-0"
+              aria-hidden="true"
+            />
+            <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#CFC3B7] whitespace-nowrap">
+              Shreya AI powered by
+            </span>
+            <img
+              src="/media/rezonna-wordmark.png"
+              alt="Rezonna"
+              width={832}
+              height={161}
+              loading="lazy"
+              decoding="async"
+              className="h-[14px] w-auto shrink-0 opacity-95 group-hover:opacity-100 transition-opacity"
+              style={{ filter: "brightness(0) invert(0.96)" }}
+            />
+            <span
+              className="text-[11px] leading-none text-[#A2968B] group-hover:text-[#FD4402] transition-colors"
+              aria-hidden="true"
+            >
+              ↗
+            </span>
+          </a>
+
           <p>
             {showFooterNewYear
               ? "Happy New Year 2027 · "
