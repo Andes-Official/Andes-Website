@@ -3,6 +3,7 @@ import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import WhoWeAre from "../components/WhoWeAre";
 import TeamSection from "../components/TeamSection";
+import TechnologyPartner from "../components/TechnologyPartner";
 import WorkWithUs from "../components/WorkWithUs";
 import TrustedBy from "../components/TrustedBy";
 import washFoldPhoto from "../assets/editorial/wash_fold.webp";
@@ -192,6 +193,7 @@ const AboutPage = () => {
         highlightedSlug={highlightedMember?.slug || null}
         focusSection={isInternsSection ? "interns" : null}
       />
+      <TechnologyPartner />
       <WorkWithUs />
     </div>
   );
