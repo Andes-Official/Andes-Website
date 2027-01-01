@@ -219,13 +219,23 @@ const LandingPage = () => {
   const [coupons, setCoupons] = useState(DEFAULT_HOME_COUPONS);
   const [copiedCode, setCopiedCode] = useState(null);
   const [stdHours, setStdHours] = useState(DEFAULT_APP_CONFIG.standardTurnaroundHours);
+  const [instantEnabled, setInstantEnabled] = useState(DEFAULT_APP_CONFIG.instantEnabled);
+  const [instantPausedMessage, setInstantPausedMessage] = useState(DEFAULT_APP_CONFIG.instantPausedMessage);
 
   useEffect(() => {
     let alive = true;
     fetchAppConfig()
       .then((cfg) => {
-        if (alive && cfg?.standardTurnaroundHours) {
+        if (!alive) return;
+        if (cfg?.standardTurnaroundHours) {
           setStdHours(Number(cfg.standardTurnaroundHours));
+        }
+        if (typeof cfg?.instantEnabled === "boolean") {
+          setInstantEnabled(cfg.instantEnabled);
+          if (!cfg.instantEnabled) setMode("regular");
+        }
+        if (cfg?.instantPausedMessage) {
+          setInstantPausedMessage(cfg.instantPausedMessage);
         }
       })
       .catch(() => {});
@@ -240,7 +250,7 @@ const LandingPage = () => {
         if (item.step === "01") {
           return {
             ...item,
-            description: `Pick your Pune address, choose ${stdHours}-hour Standard or 4-hour Instant, and lock your 18:00–22:00 slot. No weighing or pre-counting needed.`,
+            description: `Pick your Pune address, choose ${stdHours}-hour Standard or 4-hour Instant, and lock your 18:00–22:00 slot. No pre-weighing or counting needed before pickup — our rider weighs and counts at your doorstep.`,
             points: [`Regular ${stdHours}h or 4-hour Andes Instant`, item.points[1]],
           };
         }
@@ -693,7 +703,7 @@ const LandingPage = () => {
         <title>Andes Laundry Pune — Laundry, Dry Cleaning &amp; Shoe Care in Kothrud &amp; Karve Nagar</title>
         <meta
           name="description"
-          content="No laundry load with Andes on board. Doorstep laundry, steam ironing, dry cleaning &amp; shoe care in Kothrud, Karve Nagar, Bavdhan, Shivaji Nagar, Nanded City &amp; Pune. Back in 24 hours, separate RO wash, min order ₹150."
+          content={`No laundry load with Andes on board. Doorstep laundry, steam ironing, dry cleaning & shoe care in Kothrud, Karve Nagar, Bavdhan, Shivaji Nagar, Nanded City & Pune. Back in ${stdHours} hours, separate RO wash, min order ₹149.`}
         />
         <link rel="canonical" href="https://andes.co.in/" />
       </Helmet>
@@ -802,15 +812,21 @@ const LandingPage = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setMode("instant")}
+                    onClick={() => {
+                      if (!instantEnabled) {
+                        toast.info(instantPausedMessage);
+                        return;
+                      }
+                      setMode("instant");
+                    }}
                     className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
                       isInstant
                         ? "bg-[#0A6FD8] text-white shadow-sm"
                         : "text-white/80 hover:text-white"
-                    }`}
+                    } ${!instantEnabled ? "opacity-75" : ""}`}
                   >
                     <FaBolt size={10} className={isInstant ? "text-amber-300" : ""} />
-                    <span>Instant · 4h</span>
+                    <span>{instantEnabled ? "Instant · 4h" : "Instant · Paused"}</span>
                   </button>
                 </div>
 

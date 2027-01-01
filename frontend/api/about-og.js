@@ -351,7 +351,7 @@ function replaceMeta(html, attr, key, content) {
     `<meta\\s+${attr}="${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>`,
     'i'
   );
-  const tag = `<meta ${attr}="${key}" content="${safe}" />`;
+  const tag = `<meta ${attr}="${key}" content="${safe}" data-rh="true" />`;
   if (re.test(html)) {
     return html.replace(re, tag);
   }
@@ -361,7 +361,7 @@ function replaceMeta(html, attr, key, content) {
 function replaceCanonical(html, url) {
   const safe = escHtml(url);
   const re = /<link\s+rel="canonical"[^>]*>/i;
-  const tag = `<link rel="canonical" href="${safe}" />`;
+  const tag = `<link rel="canonical" href="${safe}" data-rh="true" />`;
   if (re.test(html)) {
     return html.replace(re, tag);
   }
@@ -371,7 +371,7 @@ function replaceCanonical(html, url) {
 function replaceJsonLd(html, jsonLdObj) {
   const re = /<script\s+type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/i;
   const serialized = JSON.stringify(jsonLdObj, null, 2).replace(/<\//g, '<\\/');
-  const tag = `<script type="application/ld+json" id="andes-route-schema">\n${serialized}\n  </script>`;
+  const tag = `<script type="application/ld+json" id="andes-route-schema" data-rh="true">\n${serialized}\n  </script>`;
   if (re.test(html)) {
     return html.replace(re, tag);
   }
@@ -390,10 +390,10 @@ function replacePrerenderBody(html, innerHtml) {
 function injectOgMeta(html, meta, jsonLdObj, prerenderBody) {
   let out = html;
   const titleSafe = escHtml(meta.title);
-  if (/<title>[\s\S]*?<\/title>/i.test(out)) {
-    out = out.replace(/<title>[\s\S]*?<\/title>/i, `<title>${titleSafe}</title>`);
+  if (/<title[^>]*>[\s\S]*?<\/title>/i.test(out)) {
+    out = out.replace(/<title[^>]*>[\s\S]*?<\/title>/i, `<title data-rh="true">${titleSafe}</title>`);
   } else {
-    out = out.replace('</head>', `  <title>${titleSafe}</title>\n</head>`);
+    out = out.replace('</head>', `  <title data-rh="true">${titleSafe}</title>\n</head>`);
   }
 
   out = replaceMeta(out, 'name', 'title', meta.title);
@@ -433,36 +433,36 @@ function injectOgMeta(html, meta, jsonLdObj, prerenderBody) {
 function buildFallbackHtml(meta, jsonLdObj, prerenderBody) {
   const safeUrl = escHtml(meta.url);
   const schemaTag = jsonLdObj
-    ? `<script type="application/ld+json">${JSON.stringify(jsonLdObj).replace(/<\//g, '<\\/')}</script>`
+    ? `<script type="application/ld+json" id="andes-route-schema" data-rh="true">${JSON.stringify(jsonLdObj).replace(/<\//g, '<\\/')}</script>`
     : '';
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>${escHtml(meta.title)}</title>
-  <meta name="title" content="${escHtml(meta.title)}" />
-  <meta name="description" content="${escHtml(meta.description)}" />
-  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
-  <meta name="theme-color" content="#081B33" />
+  <title data-rh="true">${escHtml(meta.title)}</title>
+  <meta name="title" content="${escHtml(meta.title)}" data-rh="true" />
+  <meta name="description" content="${escHtml(meta.description)}" data-rh="true" />
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" data-rh="true" />
+  <meta name="theme-color" content="#081B33" data-rh="true" />
   <meta property="og:site_name" content="Andes Laundry" />
-  <meta property="og:type" content="${escHtml(meta.ogType)}" />
-  <meta property="og:url" content="${safeUrl}" />
-  <meta property="og:title" content="${escHtml(meta.title)}" />
-  <meta property="og:description" content="${escHtml(meta.description)}" />
-  <meta property="og:image" content="${escHtml(meta.ogImage)}" />
-  <meta property="og:image:secure_url" content="${escHtml(meta.ogImage)}" />
+  <meta property="og:type" content="${escHtml(meta.ogType)}" data-rh="true" />
+  <meta property="og:url" content="${safeUrl}" data-rh="true" />
+  <meta property="og:title" content="${escHtml(meta.title)}" data-rh="true" />
+  <meta property="og:description" content="${escHtml(meta.description)}" data-rh="true" />
+  <meta property="og:image" content="${escHtml(meta.ogImage)}" data-rh="true" />
+  <meta property="og:image:secure_url" content="${escHtml(meta.ogImage)}" data-rh="true" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="${escHtml(meta.ogImageAlt)}" />
-  <meta name="twitter:card" content="summary_large_image" />
+  <meta property="og:image:alt" content="${escHtml(meta.ogImageAlt)}" data-rh="true" />
+  <meta name="twitter:card" content="summary_large_image" data-rh="true" />
   <meta name="twitter:site" content="@just_andes" />
-  <meta name="twitter:url" content="${safeUrl}" />
-  <meta name="twitter:title" content="${escHtml(meta.title)}" />
-  <meta name="twitter:description" content="${escHtml(meta.description)}" />
-  <meta name="twitter:image" content="${escHtml(meta.ogImage)}" />
-  <link rel="canonical" href="${safeUrl}" />
+  <meta name="twitter:url" content="${safeUrl}" data-rh="true" />
+  <meta name="twitter:title" content="${escHtml(meta.title)}" data-rh="true" />
+  <meta name="twitter:description" content="${escHtml(meta.description)}" data-rh="true" />
+  <meta name="twitter:image" content="${escHtml(meta.ogImage)}" data-rh="true" />
+  <link rel="canonical" href="${safeUrl}" data-rh="true" />
   ${schemaTag}
 </head>
 <body>

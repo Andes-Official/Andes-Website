@@ -160,9 +160,9 @@ const SignUp = () => {
             <div data-snow-pile className="relative max-w-md w-full space-y-6 bg-white p-8 rounded-2xl shadow-soft border border-slate-100">
                 <SnowCap variant="ledge" />
                 <div className="text-center">
-                    <h2 className="text-3xl font-extrabold text-slate-900">
+                    <h1 className="text-3xl font-extrabold text-slate-900">
                         Create your account
-                    </h2>
+                    </h1>
                     <p className="mt-2 text-sm text-slate-600">
                         One Andes account across web and mobile
                     </p>
@@ -215,6 +215,12 @@ const SignUp = () => {
                         <Button type="submit" className="w-full" isLoading={loading} variant="primary">
                             Send OTP &amp; Continue
                         </Button>
+                        <p className="text-center text-xs text-slate-500">
+                            By continuing, you agree to our{' '}
+                            <Link to="/other" className="underline hover:text-slate-700">Terms &amp; Conditions</Link>{' '}
+                            and{' '}
+                            <Link to="/privacypolicy" className="underline hover:text-slate-700">Privacy Policy</Link>.
+                        </p>
                     </form>
                 ) : (
                     <form className="space-y-5" onSubmit={handleVerifyOtp}>

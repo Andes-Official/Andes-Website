@@ -92,6 +92,24 @@ function toDateObj(v) {
   return null;
 }
 
+function normalizePassComparisonRows(rows) {
+  if (!Array.isArray(rows)) return DEFAULT_ANDES_PASS.comparisonRows;
+  const sanitize = (val) =>
+    typeof val === 'string'
+      ? val
+          .replace(/mixed\s+wash\s+if\s+load\s+is\s+high/gi, '100% separate RO-water wash (standard queue)')
+          .replace(/free\s+steam\s+ironing\s+upgrade,\s*₹?\s*10\s*per\s*cloth/gi, 'Steam ironing at ₹10 per cloth (normally ₹15)')
+          .replace(/fixed\s+6\s+to\s+10\s+slot\s+only/gi, 'Fixed slot: 6 PM to 10 PM')
+          .replace(/free\s+only\s+above\s+₹?\s*300/gi, 'free on ₹300+')
+          .replace(/all\s+orders\s+above\s+₹?\s*149/gi, 'all orders ₹149+')
+      : val;
+  return rows.map((row) => ({
+    ...row,
+    regular: sanitize(row?.regular),
+    pass: sanitize(row?.pass),
+  }));
+}
+
 export async function fetchAndesPassPlan(force = false) {
   if (!force && passCache && Date.now() - passCacheAt < PASS_TTL_MS) {
     return passCache;
@@ -111,10 +129,11 @@ export async function fetchAndesPassPlan(force = false) {
         steamIroningRate: Number(d.steamIroningRate ?? DEFAULT_ANDES_PASS.steamIroningRate),
         regularSteamIroningRate: Number(d.regularSteamIroningRate ?? DEFAULT_ANDES_PASS.regularSteamIroningRate),
         orderPerks: Array.isArray(d.orderPerks) && d.orderPerks.length > 0 ? d.orderPerks : DEFAULT_ANDES_PASS.orderPerks,
-        comparisonRows:
+        comparisonRows: normalizePassComparisonRows(
           Array.isArray(d.comparisonRows) && d.comparisonRows.length > 0
             ? d.comparisonRows
-            : DEFAULT_ANDES_PASS.comparisonRows,
+            : DEFAULT_ANDES_PASS.comparisonRows
+        ),
       };
       passCacheAt = Date.now();
       return passCache;
@@ -122,7 +141,10 @@ export async function fetchAndesPassPlan(force = false) {
   } catch {
     // Fall back safely to Dec 2026 PDF defaults
   }
-  passCache = { ...DEFAULT_ANDES_PASS };
+  passCache = {
+    ...DEFAULT_ANDES_PASS,
+    comparisonRows: normalizePassComparisonRows(DEFAULT_ANDES_PASS.comparisonRows),
+  };
   passCacheAt = Date.now();
   return passCache;
 }
